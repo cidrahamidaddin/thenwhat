@@ -27,7 +27,6 @@
   --shine: rgba(255, 255, 255, 0.9);
   --lid-ridge: rgba(255, 255, 255, 0.45);
   --marble-unchecked: #CFCAC0; /* current month, before its check-in */
-  --backdrop: rgba(10, 20, 20, 0.45); /* dims the page behind a pop-up */
   --danger: #B8432F;       /* Delete button (white text on it: 5.4:1) */
 
   /* Category text colors (all 4.5:1 or better on the card) */
@@ -69,7 +68,6 @@
     --shine: rgba(255, 255, 255, 0.16);
     --lid-ridge: rgba(255, 255, 255, 0.4);
     --marble-unchecked: #4A4E51;
-    --backdrop: rgba(0, 0, 0, 0.7);
 
     --cat-academic: #F2D06B;
     --cat-career: #8FD3CF;

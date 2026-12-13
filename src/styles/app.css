@@ -253,7 +253,9 @@ svg { display: block; }
   color: var(--text);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
-.modal::backdrop { background: var(--backdrop); }
+.modal::backdrop { background: rgba(10, 20, 20, 0.45); }
+/* Written out rather than var(--...): older Safari doesn't pass CSS variables to ::backdrop */
+@media (prefers-color-scheme: dark) { .modal::backdrop { background: rgba(0, 0, 0, 0.7); } }
 .modal form { padding: 22px 20px 18px; }
 .modal h2 { font-size: 19px; margin-bottom: 8px; }
 .modal-message { color: var(--text-soft); font-size: 15px; }

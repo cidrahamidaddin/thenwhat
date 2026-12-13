@@ -14,16 +14,17 @@ import './styles/tokens.css';
 import './styles/app.css';
 
 import { YEAR, getToday } from './lib/dates.js';
-import { SAMPLE_GOALS } from './lib/goals.js';
+import { getGoals } from './lib/store.js';
 import { sampleCheckedIn, sampleNotes } from './lib/sample.js';
 import { renderHome } from './screens/home.js';
 import { renderJar, mountJar } from './screens/jar.js';
+import { renderEditor, mountEditor } from './screens/editor.js';
 
 const app = document.getElementById('app');
 
 // ---- Testing helpers (from the URL) ----------------------------------------
 //  ?date=2027-03-15  pretend it's that day
-//  ?empty            no goals, to see the empty state
+//  ?sample           fill an empty app with the sample goals
 //  ?test             show the jar view's day slider
 const params = new URLSearchParams(location.search);
 const testMode = params.has('test');
@@ -34,11 +35,12 @@ const today = () => testDate || getToday();
 // Day 0 = Dec 31, 2026 (empty jar); day 1 = Jan 1, 2027; ... day 365 = Dec 31.
 const dateForDay = (n) => new Date(YEAR, 0, n);
 
-// Everything a screen needs for a given day. In step 4 this comes from Firestore.
+// Everything a screen needs for a given day. Goals come from store.js
+// (this device for now, Firestore from step 4).
 function context(date) {
   return {
     today: date,
-    goals: params.has('empty') ? [] : SAMPLE_GOALS,
+    goals: getGoals(),
     checkedIn: sampleCheckedIn(date),
     notes: sampleNotes(date),
     testMode,
@@ -67,7 +69,8 @@ const routes = {
       }),
     };
   },
-  '/goal': () => comingSoon('Goal', 3),
+  // "#/goal/new" adds a goal, "#/goal/<id>" edits one
+  '/goal': (rest) => ({ html: renderEditor(rest[0] || 'new'), mount: mountEditor }),
   '/menu': () => comingSoon('Account', 4),
   '/share': () => comingSoon('Share my 2027 goals', 6),
 };
@@ -75,8 +78,9 @@ const routes = {
 function render() {
   const path = location.hash.slice(1) || '/home';
   // "/goal/g1" → "/goal": match on the first part of the path
-  const base = '/' + (path.split('/')[1] || 'home');
-  const screen = (routes[base] || routes['/home'])();
+  const [, first, ...rest] = path.split('/');
+  const base = '/' + (first || 'home');
+  const screen = (routes[base] || routes['/home'])(rest.map(decodeURIComponent));
   const { html, mount } = typeof screen === 'string' ? { html: screen } : screen;
   app.innerHTML = html;
   mount?.(app);

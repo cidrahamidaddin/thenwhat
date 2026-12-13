@@ -1,0 +1,60 @@
+rules_version = '2';
+
+// Firestore security rules.
+//
+// Google's servers check these on EVERY read and write. The app's code runs
+// on people's phones, where anyone could change it, so these rules are what
+// really protect the data.
+//
+// Data layout:
+//   users/{uid}                 one document per person (categories, theme)
+//   users/{uid}/goals/{goalId}  their goals
+//
+// {uid} is the person's sign-in id. request.auth.uid is the id of whoever is
+// making the request. They must match, so you can only touch your own data.
+// Anything not allowed below is denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function optionalString(data, key, max) {
+      return !(key in data) || (data[key] is string && data[key].size() <= max);
+    }
+
+    // The person's own settings document.
+    function validProfile(data) {
+      return data.keys().hasOnly(['customCategories', 'theme', 'timezone'])
+        && (!('customCategories' in data) || (data.customCategories is list && data.customCategories.size() <= 30))
+        && (!('theme' in data) || data.theme in ['light', 'dark', 'auto'])
+        && optionalString(data, 'timezone', 60);
+    }
+
+    // A goal must look like what the app saves, with sensible sizes,
+    // so nobody can stuff huge or strange data into the database.
+    function validGoal(data) {
+      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'createdAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 80
+        && data.kind in ['number', 'steps', 'yesno']
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 40
+        && optionalString(data, 'why', 140)
+        && optionalString(data, 'unit', 20)
+        && optionalString(data, 'createdAt', 40)
+        && (data.kind != 'number' || (data.target is int && data.target >= 1 && data.current is int && data.current >= 0))
+        && (data.kind != 'steps' || (data.steps is list && data.steps.size() >= 2 && data.steps.size() <= 12));
+    }
+
+    match /users/{uid} {
+      allow read: if signedInAs(uid);
+      allow create, update: if signedInAs(uid) && validProfile(request.resource.data);
+
+      match /goals/{goalId} {
+        allow read, delete: if signedInAs(uid);
+        allow create, update: if signedInAs(uid) && validGoal(request.resource.data);
+      }
+    }
+  }
+}

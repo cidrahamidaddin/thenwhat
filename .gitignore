@@ -1,6 +1,9 @@
-node_modules
-dist
+*.log
 .DS_Store
 .firebase
-*.log
+dist
+firebase-debug.log
+firestore-debug.log
+node_modules
 screenshots
+ui-debug.log

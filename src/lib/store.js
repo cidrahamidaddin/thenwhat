@@ -1,77 +1,144 @@
 /*
-  Where goals are saved.
+  Where goals are saved: Firestore, under the signed-in person's account.
 
-  For now: localStorage, a small key/value store the browser keeps for each
-  website, on this device only. It only holds text, so we turn our data into
-  JSON text when saving (JSON.stringify) and back when loading (JSON.parse).
+    users/{uid}                 settings: custom categories, theme, time zone
+    users/{uid}/goals/{goalId}  one document per goal
 
-  Every screen goes through these functions and never touches localStorage
-  directly. In step 4 we swap the insides of this file for Firestore and the
-  screens don't need to change much.
+  Screens call the same small functions as before (getGoals, addGoal, ...).
+  Reads come from a local copy that onSnapshot keeps up to date: Firestore
+  calls it with the latest data whenever anything changes, even when the
+  change was made on another device. Writes update the local copy straight
+  away and sync to the server in the background (they also work offline).
 */
+import {
+  collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, arrayUnion,
+} from 'firebase/firestore';
+import { db, usingEmulator } from './firebase.js';
 import { SAMPLE_GOALS, CATEGORIES } from './goals.js';
 
-const KEY = 'thenwhat.v1';
+let uid = null;
+let goals = [];
+let profile = {};
+let goalsLoaded = false;
+let unsubscribers = [];
+let onChange = () => {};
 
-function load() {
-  try {
-    const data = JSON.parse(localStorage.getItem(KEY));
-    if (data && Array.isArray(data.goals)) return { customCategories: [], ...data };
-  } catch {
-    // Broken or missing data: start fresh rather than crash.
+const goalsCol = () => collection(db, 'users', uid, 'goals');
+const goalDoc = (id) => doc(db, 'users', uid, 'goals', id);
+const userDoc = () => doc(db, 'users', uid);
+
+// Oldest first, so goals stay in the order they were added.
+const byCreated = (a, b) => (a.createdAt || '').localeCompare(b.createdAt || '');
+
+// Firestore refuses "undefined" values, so drop them before saving.
+const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
+
+function report(err) {
+  console.error('Saving failed:', err);
+}
+
+// ---- Start / stop ------------------------------------------------------------
+
+// Called after sign-in. changed() runs whenever the data changes.
+export function startSync(userId, changed) {
+  stopSync();
+  uid = userId;
+  onChange = changed;
+
+  unsubscribers.push(onSnapshot(goalsCol(), (snap) => {
+    goals = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byCreated);
+    // Only decide "this account has no goals" from the server's answer,
+    // not from an empty offline copy.
+    if (!goalsLoaded && !snap.metadata.fromCache) {
+      goalsLoaded = true;
+      if (goals.length === 0) firstTimeSetup();
+    }
+    onChange();
+  }, report));
+
+  unsubscribers.push(onSnapshot(userDoc(), (snap) => {
+    profile = snap.data() || {};
+    onChange();
+  }, report));
+
+  // Remember the time zone, for sending check-in reminders at the right hour.
+  setDoc(userDoc(), { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, { merge: true }).catch(report);
+}
+
+export function stopSync() {
+  unsubscribers.forEach((stop) => stop());
+  unsubscribers = [];
+  uid = null;
+  goals = [];
+  profile = {};
+  goalsLoaded = false;
+}
+
+// A brand-new account: bring over goals made on this device before sign-in
+// (step 3 saved them in localStorage), or sample goals when testing.
+const OLD_KEY = 'thenwhat.v1';
+function firstTimeSetup() {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(OLD_KEY)); } catch { /* ignore */ }
+
+  let toAdd = local?.goals || [];
+  if (!toAdd.length && usingEmulator && new URLSearchParams(location.search).has('sample')) {
+    toAdd = SAMPLE_GOALS.map((g) => ({ ...g, createdAt: '2026-12-01T00:00:00.000Z' }));
   }
-  return { goals: [], customCategories: [] };
+  if (!toAdd.length) return;
+
+  // A batch saves several documents in one go: all of them, or none.
+  const batch = writeBatch(db);
+  for (const { id, ...goal } of toAdd) {
+    batch.set(doc(goalsCol()), clean({ createdAt: new Date().toISOString(), ...goal }));
+  }
+  if (local?.customCategories?.length) {
+    batch.set(userDoc(), { customCategories: arrayUnion(...local.customCategories) }, { merge: true });
+  }
+  batch.commit().then(() => localStorage.removeItem(OLD_KEY), report);
 }
 
-let data = load();
+// ---- Reading -----------------------------------------------------------------
 
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(data));
-}
+export const isSignedIn = () => uid !== null;
+export const getGoals = () => goals;
+export const getGoal = (id) => goals.find((g) => g.id === id) || null;
+export const getCustomCategories = () => profile.customCategories || [];
+export const getSavedTheme = () => profile.theme;
 
-// ?sample in the URL fills an empty app with the sample goals, for testing.
-if (new URLSearchParams(location.search).has('sample') && data.goals.length === 0) {
-  data.goals = structuredClone(SAMPLE_GOALS);
-  save();
-}
-
-export function getGoals() {
-  return data.goals;
-}
-
-export function getGoal(id) {
-  return data.goals.find((g) => g.id === id) || null;
-}
+// ---- Writing -----------------------------------------------------------------
 
 export function addGoal(goal) {
-  // crypto.randomUUID() makes a unique id like "3b241101-e2bb-4255-8caf-4136c566a962"
-  const saved = { ...goal, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-  data.goals.push(saved);
+  const ref = doc(goalsCol()); // a new document with a random id
+  const saved = clean({ ...goal, createdAt: new Date().toISOString() });
+  goals = [...goals, { id: ref.id, ...saved }]; // show it right away
+  setDoc(ref, saved).catch(report);
   rememberCategory(goal.category);
-  save();
-  return saved;
 }
 
-// Replaces the goal's fields (keeping its id and creation date), so if the
-// kind changed, the old kind's fields don't linger.
+// Replaces the goal's fields (keeping its creation date), so if the kind
+// changed, the old kind's fields don't linger.
 export function updateGoal(id, changes) {
-  data.goals = data.goals.map((g) => (g.id === id ? { id: g.id, createdAt: g.createdAt, ...changes } : g));
+  const old = getGoal(id);
+  const saved = clean({ ...changes, createdAt: old?.createdAt || new Date().toISOString() });
+  goals = goals.map((g) => (g.id === id ? { id, ...saved } : g));
+  setDoc(goalDoc(id), saved).catch(report);
   rememberCategory(changes.category);
-  save();
 }
 
 export function deleteGoal(id) {
-  data.goals = data.goals.filter((g) => g.id !== id);
-  save();
+  goals = goals.filter((g) => g.id !== id);
+  deleteDoc(goalDoc(id)).catch(report);
 }
 
-// Categories the user made themselves, so they show up in the list next time.
-export function getCustomCategories() {
-  return data.customCategories;
+export function saveTheme(theme) {
+  profile = { ...profile, theme };
+  setDoc(userDoc(), { theme }, { merge: true }).catch(report);
 }
 
 function rememberCategory(name) {
-  if (name && !CATEGORIES[name] && !data.customCategories.includes(name)) {
-    data.customCategories.push(name);
+  if (name && !CATEGORIES[name] && !getCustomCategories().includes(name)) {
+    // arrayUnion adds to the list on the server without overwriting it
+    setDoc(userDoc(), { customCategories: arrayUnion(name) }, { merge: true }).catch(report);
   }
 }

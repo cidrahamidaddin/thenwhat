@@ -2,12 +2,12 @@
   Design tokens: every color, font and size the app uses, in one place.
   Change a value here and it changes everywhere.
 
-  Light mode is the default. The @media block below swaps in the dark
-  colors when the phone is set to dark mode, so the app follows the
-  phone's setting with no JavaScript.
+  Light mode is the default. The [data-theme="dark"] block below swaps in
+  the dark colors. src/lib/theme.js sets data-theme on <html> from the
+  Light / Dark / Automatic choice (Automatic follows the phone).
 */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* From the plan (light mode) */
   --bg: #FAF6ED;           /* background */
@@ -49,33 +49,32 @@
   --tap: 44px;           /* minimum touch target */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* From the plan (dark mode) */
-    --bg: #161718;
-    --card: #1F2122;
-    --text: #F0EFEC;
-    --text-soft: #ADB0B2;
-    --accent: #6AB0AF;
-    --on-accent: #161718;
-    --lid: #F5A89A;
-    --border: #2E3133;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* From the plan (dark mode) */
+  --bg: #161718;
+  --card: #1F2122;
+  --text: #F0EFEC;
+  --text-soft: #ADB0B2;
+  --accent: #6AB0AF;
+  --on-accent: #161718;
+  --lid: #F5A89A;
+  --border: #2E3133;
 
-    --track: #2E3133;
-    --press: #26292A;
-    --glass: rgba(255, 255, 255, 0.03);
-    --glass-line: #55595C;
-    --shine: rgba(255, 255, 255, 0.16);
-    --lid-ridge: rgba(255, 255, 255, 0.4);
-    --marble-unchecked: #4A4E51;
+  --track: #2E3133;
+  --press: #26292A;
+  --glass: rgba(255, 255, 255, 0.03);
+  --glass-line: #55595C;
+  --shine: rgba(255, 255, 255, 0.16);
+  --lid-ridge: rgba(255, 255, 255, 0.4);
+  --marble-unchecked: #4A4E51;
 
-    --cat-academic: #F2D06B;
-    --cat-career: #8FD3CF;
-    --cat-health: #6FC7C2;
-    --cat-personal: #F5A89A;
-    --cat-relationships: #F2A7BC;
-    --cat-money: #D9D48A;
-    --cat-religion: #9DBFD3;
-    --cat-other: #ADB0B2;
-  }
+  --cat-academic: #F2D06B;
+  --cat-career: #8FD3CF;
+  --cat-health: #6FC7C2;
+  --cat-personal: #F5A89A;
+  --cat-relationships: #F2A7BC;
+  --cat-money: #D9D48A;
+  --cat-religion: #9DBFD3;
+  --cat-other: #ADB0B2;
 }

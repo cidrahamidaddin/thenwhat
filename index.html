@@ -4,9 +4,17 @@
     <meta charset="UTF-8" />
     <!-- viewport-fit=cover lets the app draw under the iPhone notch; we add safe-area padding in CSS -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- color of the iPhone status bar area, light and dark -->
-    <meta name="theme-color" content="#FAF6ED" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#161718" media="(prefers-color-scheme: dark)" />
+    <!-- color of the iPhone status bar area (src/lib/theme.js keeps it in step) -->
+    <meta name="theme-color" content="#FAF6ED" />
+    <script>
+      // Runs before the page is drawn, so it never flashes the wrong colors.
+      // Same logic as src/lib/theme.js.
+      (function () {
+        var choice = localStorage.getItem('thenwhat.theme') || 'auto';
+        var dark = choice === 'dark' || (choice === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
     <meta name="description" content="Then What? Keep your 2027 goals alive for the other 364 days." />
     <title>Then What?</title>
   </head>

@@ -15,7 +15,7 @@
   --text: #1F4746;         /* text */
   --text-soft: #4C6A69;    /* secondary text */
   --accent: #6AB0AF;       /* check-in box, progress bars */
-  --on-accent: #1F4746;    /* text on the accent */
+  --on-accent: #163635;    /* text on the accent (a touch darker than the plan for 4.9:1 contrast) */
   --lid: #F5A89A;          /* jar lid */
   --border: #ECE5D6;       /* borders */
 
@@ -64,7 +64,7 @@
     --press: #26292A;
     --glass: rgba(255, 255, 255, 0.03);
     --glass-line: #55595C;
-    --shine: rgba(255, 255, 255, 0.28);
+    --shine: rgba(255, 255, 255, 0.16);
     --lid-ridge: rgba(255, 255, 255, 0.4);
     --marble-unchecked: #4A4E51;
 

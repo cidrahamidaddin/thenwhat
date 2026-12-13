@@ -75,7 +75,7 @@ svg { display: block; }
 /* Jar colors come from tokens.css, so they switch with dark mode */
 .jar-glass { fill: var(--glass); }
 .jar-outline { fill: none; stroke: var(--glass-line); stroke-width: 1.6; stroke-linejoin: round; }
-.jar-shine { fill: none; stroke: var(--shine); stroke-width: 3; stroke-linecap: round; }
+.jar-shine { fill: none; stroke: var(--shine); stroke-width: 2.4; stroke-linecap: round; }
 .jar-lid { fill: var(--lid); }
 .jar-ridges { stroke: var(--lid-ridge); stroke-width: 1; }
 .marble-unchecked { fill: var(--marble-unchecked); }
@@ -125,3 +125,42 @@ svg { display: block; }
 .empty h3 { font-size: 16px; margin-bottom: 4px; }
 
 .nowrap { white-space: nowrap; }
+
+/* ---------- Full jar view ---------- */
+.jar-screen .app-bar h1 { font-size: 19px; }
+.app-bar-spacer { width: var(--tap); }          /* balances the back button so the title stays centred */
+
+.jar-big { width: min(62vw, 240px); margin: 8px auto 0; }
+.jar-big .jar-svg { width: 100%; height: auto; }
+.jar-big circle { transition: opacity 0.2s; }
+/* Highlight the selected month: fade every marble that isn't in it.
+   .focus-3 + circles without class m3 → faded. One rule per month. */
+.focus-0 circle:not(.m0), .focus-1 circle:not(.m1), .focus-2 circle:not(.m2),
+.focus-3 circle:not(.m3), .focus-4 circle:not(.m4), .focus-5 circle:not(.m5),
+.focus-6 circle:not(.m6), .focus-7 circle:not(.m7), .focus-8 circle:not(.m8),
+.focus-9 circle:not(.m9), .focus-10 circle:not(.m10), .focus-11 circle:not(.m11) { opacity: 0.3; }
+
+.jar-count { text-align: center; font-size: 13px; color: var(--text-soft); margin: 8px 0 20px; }
+
+/* 12 month chips: 6 per row, each at least 44px tall */
+.chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+.chip {
+  min-height: var(--tap);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid var(--border); border-radius: var(--radius-small);
+  background: var(--card); color: var(--text);
+  font: 500 13px var(--font-body);
+  cursor: pointer;
+}
+.chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--marble-unchecked); }
+.chip.is-missed .dot { background: transparent; border: 1.5px solid var(--marble-unchecked); }
+.chip.is-future { opacity: 0.45; cursor: default; }
+.chip.is-future .dot { background: transparent; border: 1.5px dashed var(--marble-unchecked); }
+.chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.note-card h3 { font-size: 16px; margin-bottom: 4px; }
+.note-text { font-size: 15px; }
+
+/* Test slider (only with ?test in the URL) */
+.test-slider { display: flex; flex-direction: column; gap: 6px; margin-top: 20px; font-size: 13px; color: var(--text-soft); }
+.test-slider input { width: 100%; min-height: var(--tap); accent-color: var(--accent); }

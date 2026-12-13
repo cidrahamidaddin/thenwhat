@@ -101,10 +101,12 @@ export function jarSvg({ day, checkedIn, label = 'Jar of marbles' }) {
     const m = DAY_MONTH[i];
     const { x, y } = slots[i];
     const pos = `cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r.toFixed(2)}"`;
-    // Unchecked marbles get a CSS class so their gray can change in dark mode.
+    // Every marble gets a class for its month (m0 = January ... m11 = December)
+    // so the full jar view can highlight one month's layer with CSS.
+    // Unchecked marbles also get a class so their gray can change in dark mode.
     marbles += checkedIn.has(m)
-      ? `<circle ${pos} fill="${MONTH_COLORS[m]}"/>`
-      : `<circle ${pos} class="marble-unchecked"/>`;
+      ? `<circle ${pos} class="m${m}" fill="${MONTH_COLORS[m]}"/>`
+      : `<circle ${pos} class="m${m} marble-unchecked"/>`;
   }
 
   // Lid ridges: thin light lines around the lid, like the sketch.

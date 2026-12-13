@@ -70,7 +70,7 @@ const routes = {
     };
   },
   // "#/goal/new" adds a goal, "#/goal/<id>" edits one
-  '/goal': (rest) => ({ html: renderEditor(rest[0] || 'new'), mount: mountEditor }),
+  '/goal': (rest) => ({ html: renderEditor(rest[0] || 'new', today()), mount: mountEditor }),
   '/menu': () => comingSoon('Account', 4),
   '/share': () => comingSoon('Share my 2027 goals', 6),
 };

@@ -7,7 +7,8 @@
    - "Add your own..." in the category list shows a text box
    - Save checks the form, then saves and goes back home
 */
-import { CATEGORIES } from '../lib/goals.js';
+import { CATEGORIES, canDelete } from '../lib/goals.js';
+import { confirmDialog } from '../components/dialog.js';
 import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
 
@@ -38,6 +39,16 @@ function stepRow(step = { text: '', done: false }) {
     </li>`;
 }
 
+// The bottom of the edit screen: a Delete button when deleting is allowed,
+// otherwise a line saying when it will be.
+function deleteArea(goal, today) {
+  if (canDelete(goal, today)) {
+    return '<button type="button" class="text-btn danger delete-goal">Delete goal</button>';
+  }
+  return `<p class="meta delete-note">You can delete goals in June, at the halfway point.
+          In December's review you can also let any goal go.</p>`;
+}
+
 function notFound() {
   return `
   <div class="screen">
@@ -47,7 +58,7 @@ function notFound() {
   </div>`;
 }
 
-export function renderEditor(id) {
+export function renderEditor(id, today) {
   const isNew = id === 'new';
   const goal = isNew ? null : getGoal(id);
   if (!isNew && !goal) return notFound();
@@ -133,7 +144,7 @@ export function renderEditor(id) {
       </label>
 
       <button type="submit" class="btn-primary">${isNew ? 'Add goal' : 'Save changes'}</button>
-      ${isNew ? '' : '<button type="button" class="text-btn danger delete-goal">Delete goal</button>'}
+      ${isNew ? '' : deleteArea(goal, today)}
     </form>
   </div>`;
 }
@@ -227,9 +238,16 @@ export function mountEditor(root) {
   });
 
   // --- Delete --------------------------------------------------------------------
-  form.querySelector('.delete-goal')?.addEventListener('click', () => {
+  // "async" lets us "await" the pop-up: the code pauses until a button is tapped.
+  form.querySelector('.delete-goal')?.addEventListener('click', async () => {
     const title = getGoal(id)?.title ?? 'this goal';
-    if (confirm(`Delete "${title}"? This can't be undone.`)) {
+    const ok = await confirmDialog({
+      title: 'Delete this goal?',
+      message: `"${title}" and its progress will be removed. This can't be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (ok) {
       deleteGoal(id);
       location.hash = '#/home';
     }

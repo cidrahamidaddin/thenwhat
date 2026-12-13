@@ -1,0 +1,27 @@
+/*
+  Design tokens: every color, font and size the app uses, in one place.
+  Change a value here and it changes everywhere.
+*/
+:root {
+  /* Planner palette (from the plan) */
+  --paper: #F7F5F0;      /* background */
+  --ink: #1E2A3A;        /* text */
+  --tangerine: #F26B3A;  /* accent: progress, check-in */
+  --sage: #8FB39A;       /* second accent: completed goals */
+  --stone: #D9D6CE;      /* lines, unfilled parts */
+
+  /* Derived shades */
+  --card: #FFFFFF;
+  --ink-soft: #5A6472;   /* secondary text, still 4.5:1+ on white */
+  --line: #E6E3DC;       /* card borders, a little lighter than stone */
+  --track: #EEEBE4;      /* unfilled part of progress bars */
+
+  /* Fonts (self-hosted, see main.js) */
+  --font-heading: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+
+  /* Shape */
+  --radius-card: 16px;
+  --radius-small: 10px;
+  --tap: 44px;           /* minimum touch target */
+}

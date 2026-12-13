@@ -1,0 +1,122 @@
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 { font-family: var(--font-heading); margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+
+/* Keyboard users get a clear focus ring; mouse/touch users don't. */
+:focus-visible { outline: 2px solid var(--tangerine); outline-offset: 2px; border-radius: 8px; }
+
+svg { display: block; }
+
+/* ---------- Layout ---------- */
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  /* env(safe-area-inset-*) keeps content clear of the notch and home bar */
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.app-bar, .section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: var(--tap);
+}
+.app-bar { margin-bottom: 16px; }
+.app-bar h1 { font-size: 22px; font-weight: 700; }
+.section-head { margin: 24px 0 12px; }
+.section-head h2 { font-size: 19px; font-weight: 700; }
+
+.icon-btn {
+  width: var(--tap); height: var(--tap);
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--card); border: 1px solid var(--line);
+}
+.icon-btn svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; }
+.icon-btn:active { background: var(--track); }
+
+.card {
+  display: block;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+}
+
+.meta { font-size: 13px; color: var(--ink-soft); }
+.eyebrow { font-size: 13px; color: var(--ink-soft); }
+.text-link { color: var(--tangerine); font-weight: 600; display: inline-block; margin-top: 12px; min-height: var(--tap); line-height: var(--tap); }
+
+/* ---------- Top card ---------- */
+.top-card {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+}
+.jar-link { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: var(--tap); }
+.jar-small { width: 104px; }
+.jar-small .jar-svg { width: 100%; height: auto; }
+.open-jar { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--ink-soft); padding: 4px 0; }
+.open-jar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+.top-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.day { font-size: 23px; font-weight: 700; line-height: 1.15; }
+.checkin-box {
+  margin-top: 8px;
+  background: var(--tangerine);
+  color: var(--ink);          /* ink on tangerine reads better than white */
+  border-radius: var(--radius-small);
+  padding: 10px 12px;
+  display: flex; flex-direction: column;
+  font-size: 13px;
+}
+.checkin-box strong { font-size: 15px; font-weight: 650; }
+
+/* ---------- Share banner (late Dec to Jan 31) ---------- */
+.share-banner {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: var(--tap);
+  margin-top: 12px; padding: 0 16px;
+  border: 1px dashed var(--tangerine); border-radius: var(--radius-small);
+  color: #B8441C; font-weight: 600;
+}
+.share-banner svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* ---------- Goal cards ---------- */
+.goal-list { display: flex; flex-direction: column; gap: 10px; }
+.goal-card { min-height: var(--tap); }
+.goal-card:active { background: #FBFAF7; }
+.goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.goal-head h3 { font-size: 16px; font-weight: 650; }
+.category { font-size: 13px; font-weight: 500; white-space: nowrap; } /* plain colored text, not a pill */
+
+/* Progress bar: tangerine while in progress, sage when complete */
+.bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; margin-bottom: 8px; }
+.bar > div { height: 100%; border-radius: 4px; background: var(--tangerine); }
+.bar.is-done > div { background: var(--sage); }
+
+.segments { display: flex; gap: 4px; margin-bottom: 8px; }
+.segments span { flex: 1; height: 8px; border-radius: 4px; background: var(--track); }
+.segments span.on { background: var(--tangerine); }
+.segments.is-done span.on { background: var(--sage); }
+
+.empty { border-style: dashed; }
+.empty h3 { font-size: 16px; margin-bottom: 4px; }
+
+.nowrap { white-space: nowrap; }

@@ -89,7 +89,7 @@ export function renderEditor(id, today) {
     <form class="goal-form" novalidate data-id="${isNew ? '' : escapeHtml(id)}">
       <label class="field">
         <span class="label">Goal</span>
-        <input name="title" maxlength="80" value="${escapeHtml(g.title)}" placeholder="Read 12 books" autocomplete="off">
+        <input name="title" maxlength="80" value="${escapeHtml(g.title)}" placeholder="e.g. Read 12 books" autocomplete="off">
       </label>
       <p class="error" data-error="title" hidden></p>
 
@@ -103,18 +103,19 @@ export function renderEditor(id, today) {
         <div class="field-row">
           <label class="field">
             <span class="label">Target</span>
-            <input name="target" inputmode="numeric" value="${escapeHtml(g.target ?? '')}" placeholder="12" autocomplete="off">
+            <input name="target" inputmode="numeric" value="${escapeHtml(g.target ?? '')}" placeholder="e.g. 12" autocomplete="off">
           </label>
           <label class="field">
             <span class="label">Of what <span class="optional">(optional)</span></span>
-            <input name="unit" maxlength="20" value="${escapeHtml(g.unit ?? '')}" placeholder="books" autocomplete="off">
+            <input name="unit" maxlength="20" value="${escapeHtml(g.unit ?? '')}" placeholder="e.g. books" autocomplete="off">
           </label>
         </div>
+        <p class="error" data-error="target" hidden></p>
         <label class="field">
           <span class="label">So far</span>
           <input name="current" inputmode="numeric" value="${escapeHtml(g.current ?? 0)}" autocomplete="off">
         </label>
-        <p class="error" data-error="number" hidden></p>
+        <p class="error" data-error="current" hidden></p>
       </section>
 
       <section data-kind="steps" class="kind-fields">
@@ -134,7 +135,7 @@ export function renderEditor(id, today) {
       </label>
       <label class="field" data-new-category hidden>
         <span class="label">New category</span>
-        <input name="newCategory" maxlength="24" placeholder="Travel" autocomplete="off">
+        <input name="newCategory" maxlength="24" placeholder="e.g. Travel" autocomplete="off">
       </label>
       <p class="error" data-error="category" hidden></p>
 
@@ -191,11 +192,38 @@ export function mountEditor(root) {
   });
 
   // --- Errors ----------------------------------------------------------------
+  // Each field has its own error line right under it (data-error="target" etc).
+  // The field itself gets aria-invalid, which outlines it in red (see app.css)
+  // and tells screen readers it has a problem.
+  const ERROR_FIELDS = {
+    title: () => form.elements.title,
+    target: () => form.elements.target,
+    current: () => form.elements.current,
+    steps: () => list.querySelector('.step-text'),
+    category: () => (form.elements.category.value === NEW_CATEGORY ? form.elements.newCategory : form.elements.category),
+  };
+
   function showError(key, message) {
     const el = form.querySelector(`[data-error="${key}"]`);
+    el.id = `error-${key}`;
     el.textContent = message;
     el.hidden = !message;
+    const field = ERROR_FIELDS[key]();
+    if (!field) return;
+    if (message) {
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', el.id); // screen readers read the error with the field
+    } else {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    }
   }
+
+  // As soon as you start fixing a field, its error goes away.
+  form.addEventListener('input', (e) => {
+    const key = Object.keys(ERROR_FIELDS).find((k) => ERROR_FIELDS[k]() === e.target);
+    if (key) showError(key, '');
+  });
 
   // --- Save --------------------------------------------------------------------
   form.addEventListener('submit', (e) => {
@@ -204,7 +232,7 @@ export function mountEditor(root) {
     const kind = f.kind.value;
     let ok = true;
     const fail = (key, msg) => { showError(key, msg); ok = false; };
-    ['title', 'number', 'steps', 'category'].forEach((k) => showError(k, ''));
+    Object.keys(ERROR_FIELDS).forEach((k) => showError(k, ''));
 
     const title = f.title.value.trim();
     if (!title) fail('title', 'Give your goal a name.');
@@ -214,8 +242,8 @@ export function mountEditor(root) {
     if (kind === 'number') {
       const target = wholeNumber(f.target.value);
       const current = f.current.value.trim() === '' ? 0 : wholeNumber(f.current.value);
-      if (!(target >= 1)) fail('number', 'The target needs to be a whole number, 1 or more.');
-      else if (Number.isNaN(current)) fail('number', '"So far" needs to be a whole number.');
+      if (!(target >= 1)) fail('target', 'The target needs to be a whole number, 1 or more.');
+      if (Number.isNaN(current)) fail('current', '"So far" needs to be a whole number.');
       Object.assign(goal, { target, current, unit: f.unit.value.trim() });
     } else if (kind === 'steps') {
       goal.steps = [...list.querySelectorAll('.step-row')]
@@ -230,7 +258,10 @@ export function mountEditor(root) {
     goal.category = category;
 
     if (!ok) {
-      form.querySelector('.error:not([hidden])')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // Jump to the first field with a problem.
+      const first = form.querySelector('[aria-invalid="true"]');
+      first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      first?.focus({ preventScroll: true });
       return;
     }
     if (id) updateGoal(id, goal); else addGoal(goal);

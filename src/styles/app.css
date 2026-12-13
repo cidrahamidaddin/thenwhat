@@ -240,7 +240,9 @@ svg { display: block; }
 }
 .btn-primary:active { filter: brightness(0.95); }
 
-.error { font-size: 13px; font-weight: 500; color: var(--cat-personal); }
+.error { font-size: 13px; font-weight: 500; color: var(--cat-personal); margin-top: 2px; }
+/* A field with a problem gets a red outline (until you start fixing it) */
+.goal-form [aria-invalid="true"], .goal-form [aria-invalid="true"]:focus { border-color: var(--cat-personal); box-shadow: 0 0 0 1px var(--cat-personal); }
 .delete-note { text-align: center; margin-top: 16px; }
 
 /* ---------- Pop-up (confirm dialog) ---------- */

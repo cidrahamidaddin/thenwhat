@@ -89,7 +89,7 @@ export function renderEditor(id, today) {
     <form class="goal-form" novalidate data-id="${isNew ? '' : escapeHtml(id)}">
       <label class="field">
         <span class="label">Goal</span>
-        <input name="title" maxlength="80" value="${escapeHtml(g.title)}" placeholder="e.g. Read 12 books" autocomplete="off">
+        <input name="title" maxlength="80" value="${escapeHtml(g.title)}" placeholder="What do you want to do in 2027?" autocomplete="off">
       </label>
       <p class="error" data-error="title" hidden></p>
 

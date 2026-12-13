@@ -1,20 +1,42 @@
 /*
   Design tokens: every color, font and size the app uses, in one place.
   Change a value here and it changes everywhere.
+
+  Light mode is the default. The @media block below swaps in the dark
+  colors when the phone is set to dark mode, so the app follows the
+  phone's setting with no JavaScript.
 */
 :root {
-  /* Planner palette (from the plan) */
-  --paper: #F7F5F0;      /* background */
-  --ink: #1E2A3A;        /* text */
-  --tangerine: #F26B3A;  /* accent: progress, check-in */
-  --sage: #8FB39A;       /* second accent: completed goals */
-  --stone: #D9D6CE;      /* lines, unfilled parts */
+  color-scheme: light dark;
 
-  /* Derived shades */
-  --card: #FFFFFF;
-  --ink-soft: #5A6472;   /* secondary text, still 4.5:1+ on white */
-  --line: #E6E3DC;       /* card borders, a little lighter than stone */
-  --track: #EEEBE4;      /* unfilled part of progress bars */
+  /* From the plan (light mode) */
+  --bg: #FAF6ED;           /* background */
+  --card: #FFFFFF;         /* cards */
+  --text: #1F4746;         /* text */
+  --text-soft: #4C6A69;    /* secondary text */
+  --accent: #6AB0AF;       /* check-in box, progress bars */
+  --on-accent: #1F4746;    /* text on the accent */
+  --lid: #F5A89A;          /* jar lid */
+  --border: #ECE5D6;       /* borders */
+
+  /* Not in the plan, picked to match the sketches */
+  --track: #E4EFEC;        /* unfilled part of bars */
+  --press: #F4F1EA;        /* card while pressed */
+  --glass: rgba(255, 255, 255, 0.6);
+  --glass-line: #CFC8B8;
+  --shine: rgba(255, 255, 255, 0.9);
+  --lid-ridge: rgba(255, 255, 255, 0.45);
+  --marble-unchecked: #CFCAC0; /* current month, before its check-in */
+
+  /* Category text colors (all 4.5:1 or better on the card) */
+  --cat-academic: #8A6410;
+  --cat-career: #1F6E6C;
+  --cat-health: #2E7D7B;
+  --cat-personal: #B8483A;
+  --cat-relationships: #A8445E;
+  --cat-money: #6E6A1E;
+  --cat-religion: #3F6378;
+  --cat-other: #4C6A69;
 
   /* Fonts (self-hosted, see main.js) */
   --font-heading: "Space Grotesk Variable", system-ui, sans-serif;
@@ -24,4 +46,35 @@
   --radius-card: 16px;
   --radius-small: 10px;
   --tap: 44px;           /* minimum touch target */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* From the plan (dark mode) */
+    --bg: #161718;
+    --card: #1F2122;
+    --text: #F0EFEC;
+    --text-soft: #ADB0B2;
+    --accent: #6AB0AF;
+    --on-accent: #161718;
+    --lid: #F5A89A;
+    --border: #2E3133;
+
+    --track: #2E3133;
+    --press: #26292A;
+    --glass: rgba(255, 255, 255, 0.03);
+    --glass-line: #55595C;
+    --shine: rgba(255, 255, 255, 0.28);
+    --lid-ridge: rgba(255, 255, 255, 0.4);
+    --marble-unchecked: #4A4E51;
+
+    --cat-academic: #F2D06B;
+    --cat-career: #8FD3CF;
+    --cat-health: #6FC7C2;
+    --cat-personal: #F5A89A;
+    --cat-relationships: #F2A7BC;
+    --cat-money: #D9D48A;
+    --cat-religion: #9DBFD3;
+    --cat-other: #ADB0B2;
+  }
 }

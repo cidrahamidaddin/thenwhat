@@ -15,28 +15,31 @@
   }
 */
 
-// Built-in categories with a text color for each.
-// These are darker than the soft palette on purpose: small text needs
-// at least 4.5:1 contrast against the white card to be easy to read.
+// Built-in categories. Each maps to a CSS variable in tokens.css that has
+// a light-mode and a dark-mode color (both 4.5:1+ contrast on the card).
 export const CATEGORIES = {
-  'Academic': '#3D5A80',
-  'Career': '#5B4A8B',
-  'Health and fitness': '#3F7352',
-  'Personal': '#A0482A',
-  'Relationships': '#A23E5E',
-  'Money': '#6F6220',
-  'Religion': '#2F6F73',
-  'Other': '#5A6472',
+  'Academic': 'academic',
+  'Career': 'career',
+  'Health and fitness': 'health',
+  'Personal': 'personal',
+  'Relationships': 'relationships',
+  'Money': 'money',
+  'Religion': 'religion',
+  'Other': 'other',
 };
 
-// Custom categories (made by the user) get a color picked from the list
-// by a simple hash of the name, so the same name always gets the same color.
+// Returns a CSS color like "var(--cat-personal)".
+// Custom categories (made by the user) get one of the same colors, picked by
+// a simple hash of the name, so the same name always gets the same color.
 export function categoryColor(name) {
-  if (CATEGORIES[name]) return CATEGORIES[name];
-  const colors = Object.values(CATEGORIES);
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return colors[h % colors.length];
+  const slugs = Object.values(CATEGORIES);
+  let slug = CATEGORIES[name];
+  if (!slug) {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    slug = slugs[h % slugs.length];
+  }
+  return `var(--cat-${slug})`;
 }
 
 // 0..1 for number and step goals, null for yes/no goals.

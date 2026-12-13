@@ -7,7 +7,7 @@ import {
   countdownText, formatLong, formatMonthDay,
 } from '../lib/dates.js';
 import { jarSvg } from '../components/jar.js';
-import { categoryColor, progress, isComplete } from '../lib/goals.js';
+import { categoryColor, progress } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 
 const icons = {
@@ -58,11 +58,10 @@ function topCard(today, checkedIn) {
 
 function goalDetail(goal) {
   const p = progress(goal);
-  const done = isComplete(goal);
 
   if (goal.kind === 'number') {
     return `
-      <div class="bar ${done ? 'is-done' : ''}" role="progressbar"
+      <div class="bar" role="progressbar"
            aria-valuemin="0" aria-valuemax="${goal.target}" aria-valuenow="${goal.current}">
         <div style="width:${(p * 100).toFixed(1)}%"></div>
       </div>
@@ -74,7 +73,7 @@ function goalDetail(goal) {
     const next = goal.steps.find((s) => !s.done);
     const segs = goal.steps.map((s) => `<span class="${s.done ? 'on' : ''}"></span>`).join('');
     return `
-      <div class="segments ${done ? 'is-done' : ''}" aria-label="${doneCount} of ${goal.steps.length} steps done">${segs}</div>
+      <div class="segments" aria-label="${doneCount} of ${goal.steps.length} steps done">${segs}</div>
       <p class="meta">${doneCount} of ${goal.steps.length} steps${next ? ` · next: ${escapeHtml(next.text).toLowerCase()}` : ' · all done'}</p>`;
   }
 

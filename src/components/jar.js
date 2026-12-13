@@ -14,23 +14,22 @@
 */
 import { YEAR, DAYS_IN_YEAR } from '../lib/dates.js';
 
-// 12 soft month colors. Tangerine is deliberately left out: in this app it
-// means "progress / action", so a tangerine month would be confusing.
+// 12 month colors: shades of the palette's teal, salmon and butter yellow,
+// ordered so neighbouring months never share a hue.
 export const MONTH_COLORS = [
-  '#9CCBEA', // Jan  ice blue
-  '#D2A6D9', // Feb  lavender
-  '#8FB39A', // Mar  sage
-  '#F2B5C4', // Apr  blossom pink
-  '#E8C872', // May  butter
-  '#7FC4C0', // Jun  teal
-  '#F0A9A0', // Jul  peach
-  '#B5CF7A', // Aug  leaf
-  '#C9A887', // Sep  wheat
-  '#A3A0E0', // Oct  periwinkle
-  '#B08B7A', // Nov  cocoa
-  '#6E8FB0', // Dec  winter blue
+  '#6AB0AF', // Jan  teal
+  '#F5A89A', // Feb  salmon
+  '#F2D06B', // Mar  butter
+  '#3F8F8E', // Apr  deep teal
+  '#E8806E', // May  deep salmon
+  '#E0B23E', // Jun  mustard
+  '#A6D6D3', // Jul  light teal
+  '#F9CFC5', // Aug  light salmon
+  '#F7E3A6', // Sep  light butter
+  '#2C6F6E', // Oct  dark teal
+  '#D65F4E', // Nov  brick
+  '#C9A03A', // Dec  gold
 ];
-export const UNCHECKED = '#B5B1A8'; // current month, before its check-in
 
 const CX = 50;          // centre line of the jar
 const WALL = 1.8;       // glass thickness, marbles stay inside it
@@ -100,32 +99,31 @@ export function jarSvg({ day, checkedIn, label = 'Jar of marbles' }) {
   let marbles = '';
   for (let i = 0; i < count; i++) {
     const m = DAY_MONTH[i];
-    const fill = checkedIn.has(m) ? MONTH_COLORS[m] : UNCHECKED;
     const { x, y } = slots[i];
-    marbles += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r.toFixed(2)}" fill="${fill}"/>`;
+    const pos = `cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r.toFixed(2)}"`;
+    // Unchecked marbles get a CSS class so their gray can change in dark mode.
+    marbles += checkedIn.has(m)
+      ? `<circle ${pos} fill="${MONTH_COLORS[m]}"/>`
+      : `<circle ${pos} class="marble-unchecked"/>`;
   }
 
-  // Lid ridges: thin light lines across the dark lid.
+  // Lid ridges: thin light lines around the lid, like the sketch.
   let ridges = '';
-  for (let x = 23; x < 80; x += 3.2) {
-    ridges += `<line x1="${x.toFixed(1)}" y1="5.5" x2="${x.toFixed(1)}" y2="15.5"/>`;
+  for (let y = 6.5; y < 16; y += 2.6) {
+    ridges += `<line x1="20" y1="${y.toFixed(1)}" x2="80" y2="${y.toFixed(1)}"/>`;
   }
 
   return `
 <svg viewBox="0 0 100 140" role="img" aria-label="${label}" class="jar-svg">
-  <!-- glass body (drawn first so marbles sit on top) -->
-  <path d="M24,18 L24,30 C24,38 6,38 6,48 L6,124 Q6,136 18,136 L82,136 Q94,136 94,124 L94,48 C94,38 76,38 76,30 L76,18 Z"
-        fill="rgba(255,255,255,0.65)"/>
+  <!-- glass body (drawn first so marbles sit on top). Colors are CSS classes
+       styled in app.css, so they switch with dark mode. -->
+  <path class="jar-glass" d="M24,18 L24,30 C24,38 6,38 6,48 L6,124 Q6,136 18,136 L82,136 Q94,136 94,124 L94,48 C94,38 76,38 76,30 L76,18 Z"/>
   <g>${marbles}</g>
-  <!-- glass outline -->
-  <path d="M24,18 L24,30 C24,38 6,38 6,48 L6,124 Q6,136 18,136 L82,136 Q94,136 94,124 L94,48 C94,38 76,38 76,30 L76,18"
-        fill="none" stroke="#BDB9AF" stroke-width="1.6" stroke-linejoin="round"/>
-  <!-- shine: two soft white streaks on the left of the glass -->
-  <path d="M13,56 Q11.5,88 13,116" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-  <path d="M13.5,122 L14,125" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+  <path class="jar-outline" d="M24,18 L24,30 C24,38 6,38 6,48 L6,124 Q6,136 18,136 L82,136 Q94,136 94,124 L94,48 C94,38 76,38 76,30 L76,18"/>
+  <!-- shine: a soft streak down the left of the glass -->
+  <path class="jar-shine" d="M13,56 Q11.5,88 13,116"/>
   <!-- screw lid -->
-  <rect x="20" y="3" width="60" height="15" rx="3" fill="#1E2A3A"/>
-  <g stroke="rgba(255,255,255,0.22)" stroke-width="0.9">${ridges}</g>
-  <rect x="21" y="15.5" width="58" height="2.5" rx="1" fill="#2E3B4E"/>
+  <rect class="jar-lid" x="20" y="3" width="60" height="15" rx="3"/>
+  <g class="jar-ridges">${ridges}</g>
 </svg>`;
 }

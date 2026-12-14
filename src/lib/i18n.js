@@ -124,6 +124,8 @@ const STRINGS = {
     navJar: 'Jar',
     navLetter: 'Letter',
     navLabel: 'Main',
+    madeBy: 'Made by',
+    makerName: 'Cidra',
     addGoal: 'Add a goal',
 
     // Jar view
@@ -291,6 +293,8 @@ const STRINGS = {
     navJar: 'الجرّة',
     navLetter: 'الرسالة',
     navLabel: 'القائمة الرئيسية',
+    madeBy: 'من صنع',
+    makerName: 'سدرا',
     addGoal: 'أضف هدفًا',
 
     yourJar: 'جرّتك',

@@ -11,6 +11,7 @@ import { YEAR } from '../lib/dates.js';
 import { escapeHtml } from '../lib/html.js';
 import { confirmDialog } from '../components/dialog.js';
 import { appHeader, pageHeading } from '../components/header.js';
+import { credit } from '../components/credit.js';
 
 const chevron = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 
@@ -68,6 +69,7 @@ export function renderMenu() {
     </nav>
 
     <button type="button" class="text-btn sign-out">${t('signOut')}</button>
+    ${credit()}
   </div>`;
 }
 

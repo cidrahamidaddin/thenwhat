@@ -5,6 +5,7 @@ import { jarSvg } from '../components/jar.js';
 import { signIn } from '../lib/auth.js';
 import { t, num, getLang, setLang } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
+import { credit } from '../components/credit.js';
 
 const googleLogo = `<svg viewBox="0 0 48 48" aria-hidden="true" class="g-logo">
   <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/>
@@ -25,6 +26,7 @@ export function renderSignIn() {
     <p class="signin-text">${t('signInText', num(YEAR))}</p>
     <button class="btn-google" type="button">${googleLogo}<span>${t('continueGoogle')}</span></button>
     <p class="error signin-error" role="alert" hidden></p>
+    ${credit()}
   </div>`;
 }
 

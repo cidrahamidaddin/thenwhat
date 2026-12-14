@@ -599,3 +599,13 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   .share-canvas { max-width: 400px; position: sticky; top: 100px; }
   .share-list { margin-top: 0; }
 }
+
+/* ---------- "Made by Cidra" (src/components/credit.js) -------------------- */
+.credit { margin-top: 28px; text-align: center; font-size: 13px; color: var(--text-soft); }
+.credit a {
+  display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 4px;
+  font-weight: 650; color: var(--text);
+  text-decoration: underline; text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+}
+.credit a:hover { text-decoration-color: currentColor; }

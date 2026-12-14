@@ -7,8 +7,8 @@
    - "Add your own..." in the category list shows a text box
    - Save checks the form, then saves and goes back home
 */
-import { CATEGORIES, canDelete } from '../lib/goals.js';
-import { confirmDialog } from '../components/dialog.js';
+import { CATEGORIES, canDelete, isComplete } from '../lib/goals.js';
+import { confirmDialog, celebrate } from '../components/dialog.js';
 import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
@@ -267,8 +267,12 @@ export function mountEditor(root) {
       first?.focus({ preventScroll: true });
       return;
     }
+    // Just finished a number or step goal (it wasn't complete before)?
+    const before = id ? getGoal(id) : null;
+    const justFinished = isComplete(goal) && !(before && isComplete(before));
     if (id) updateGoal(id, goal); else addGoal(goal);
     location.hash = '#/home';
+    if (justFinished) celebrate();
   });
 
   // --- Delete --------------------------------------------------------------------

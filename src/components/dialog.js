@@ -46,3 +46,27 @@ export function confirmDialog({ title, message, confirmLabel = t('ok'), cancelLa
     dialog.showModal();
   });
 }
+
+// The pop-up shown when a number or step goal reaches 100%: a star that
+// pops in and spins, little sparkles flying out, and a message.
+// (The sparkles are 8 small dots; CSS moves each one in its own direction.)
+export function celebrate() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'modal celebrate';
+  dialog.setAttribute('aria-labelledby', 'modal-title');
+  const sparkles = Array.from({ length: 8 }, (_, i) => `<span class="sparkle" style="--i:${i}"></span>`).join('');
+  dialog.innerHTML = `
+    <form method="dialog">
+      <div class="star-wrap" aria-hidden="true">
+        ${sparkles}
+        <svg class="star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+      </div>
+      <h2 id="modal-title">${escapeHtml(t('congratsTitle'))}</h2>
+      <p class="modal-message">${escapeHtml(t('congratsMessage'))}</p>
+      <button value="ok" class="modal-btn is-primary" autofocus>${escapeHtml(t('congratsButton'))}</button>
+    </form>`;
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  document.body.append(dialog);
+  dialog.showModal();
+}

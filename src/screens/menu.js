@@ -60,7 +60,7 @@ export function renderMenu() {
 
     <fieldset class="menu-section">
       <legend class="label">${t('language')}</legend>
-      <div class="segmented two">${langButtons}</div>
+      <div class="segmented two" dir="ltr">${langButtons}</div>
     </fieldset>
 
     <nav class="card menu-list" aria-label="${t('more')}">

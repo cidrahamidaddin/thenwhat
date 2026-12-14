@@ -456,7 +456,10 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   .home .checkin-box { width: 100%; }
   .home .section-head { margin-top: 0; }
 
-  .jar-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  /* space-evenly: the same space between the wall and the jar, the jar and
+     the months, and the months and the other wall. */
+  .jar-screen .jar-layout { max-width: none; display: flex; justify-content: space-evenly; align-items: center; gap: 40px; } /* 40px = the screen's own side padding */
+  .jar-panel { flex: 0 1 480px; }
   .jar-screen .jar-big { width: clamp(140px, calc((100dvh - 270px) * 0.7), 320px); }
   .jar-count { margin-bottom: 0; }
 }
@@ -609,3 +612,28 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   text-decoration-thickness: 1.5px; text-underline-offset: 4px;
 }
 .credit a:hover { text-decoration-color: currentColor; }
+
+/* ---------- Congratulations pop-up (celebrate() in dialog.js) ---------- */
+.celebrate form { text-align: center; }
+.celebrate .modal-btn { width: 100%; margin-top: 20px; }
+.star-wrap { position: relative; width: 96px; height: 96px; margin: 4px auto 12px; }
+.star { width: 96px; height: 96px; fill: #F2D06B; stroke: #E0B43C; stroke-width: 0.8; stroke-linejoin: round;
+  animation: star-pop 0.7s cubic-bezier(.2,1.6,.4,1) both, star-glow 2s ease-in-out 0.7s infinite; }
+@keyframes star-pop { from { transform: scale(0) rotate(-180deg); } to { transform: scale(1) rotate(0); } }
+@keyframes star-glow { 50% { transform: scale(1.08); } }
+.sparkle { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%;
+  background: var(--cat-a, #6AB0AF); opacity: 0; animation: sparkle 0.9s ease-out 0.25s both;
+  --angle: calc(var(--i) * 45deg); }
+.sparkle:nth-child(3n+1) { background: #F5A89A; }
+.sparkle:nth-child(3n+2) { background: #6AB0AF; }
+.sparkle:nth-child(3n) { background: #F2D06B; }
+@keyframes sparkle {
+  0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-70px) scale(0.4); }
+}
+@media (prefers-reduced-motion: reduce) { .star, .sparkle { animation: none; } .sparkle { display: none; } }
+
+/* On the letter, its link in the bar is reddish brown instead of teal. */
+body:has(.letter-screen) .topbar-nav a[aria-current="page"] { background: var(--letter-button); color: #FBF3E4; }
+.topbar-nav a[href="#/letter"]:active { background: var(--letter-button); color: #FBF3E4; }
+body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }

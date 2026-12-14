@@ -24,7 +24,7 @@ import './styles/app.css';
 
 import { YEAR, getToday } from './lib/dates.js';
 import { getThemeChoice, setThemeChoice } from './lib/theme.js';
-import { t, num, getLang, setLang } from './lib/i18n.js';
+import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
 import {
   startSync, stopSync, getGoals, hasData, getSavedTheme, getSavedLang, saveLang, getLoadError,
@@ -37,7 +37,7 @@ import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
-import { appHeader, pageHeading } from './components/header.js';
+import { renderShare, mountShare } from './screens/share.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -67,16 +67,6 @@ function context(date) {
   };
 }
 
-function comingSoon(title, step) {
-  return `
-  ${appHeader({ title, back: '#/home' })}
-  <div class="screen">
-    ${pageHeading(title)}
-    <section class="card"><p class="meta">${t('comingSoon', step)}</p>
-      <p><a class="text-link" href="#/home">${t('backHome')}</a></p></section>
-  </div>`;
-}
-
 const loadingScreen = () => `<div class="screen loading" aria-busy="true" aria-label="${t('loading')}"></div>`;
 
 // ---- Routes ------------------------------------------------------------------
@@ -96,7 +86,7 @@ const routes = {
   '/goal': (rest) => ({ html: renderEditor(rest[0] || 'new', today()), mount: mountEditor }),
   '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
   '/letter': () => letterRoute(today()),
-  '/share': () => comingSoon(t('shareGoals', num(YEAR)), 6),
+  '/share': () => ({ html: renderShare(), mount: mountShare }),
 };
 
 // ---- Drawing the screen --------------------------------------------------------

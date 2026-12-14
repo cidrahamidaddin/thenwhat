@@ -537,6 +537,7 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 
 @media (min-width: 960px) {
   .topbar { min-height: 68px; padding: 0 40px; gap: 8px; }
+  .screen { padding-top: 36px; }
   .topbar .topbar-back, .topbar .topbar-title { display: none; }
   .topbar.has-back .brand { display: flex; }
   .topbar.has-back .topbar-profile { display: grid; }
@@ -562,4 +563,39 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   }
   /* Home has no visible heading: "Your goals" and the jar card say enough. */
   .home .page-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
+/* ---------- Share image (src/screens/share.js) ------------------------------- */
+/* The preview is the real 1080×1350 canvas, shrunk to fit. */
+.share-canvas {
+  display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto;
+  border-radius: 12px; border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(31, 71, 70, 0.12);
+}
+.share-list { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; }
+.share-list legend { margin-bottom: 8px; }
+.share-rows { padding: 0; overflow: hidden; }
+.share-row {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 56px; padding: 10px 16px; cursor: pointer;
+}
+.share-row + .share-row { border-top: 1px solid var(--border); }
+.share-row input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
+.share-row-text { display: flex; flex-direction: column; min-width: 0; }
+.share-row-title { font-weight: 600; overflow-wrap: anywhere; }
+.share-row-cat { font-size: 13px; font-weight: 500; }
+.share-panel .btn-primary, .btn-secondary { width: 100%; }
+.btn-secondary {
+  margin-top: 10px; min-height: 50px; border-radius: 12px;
+  background: transparent; border: 1.5px solid var(--accent); color: var(--text);
+  font: 650 16px var(--font-body); cursor: pointer;
+}
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: default; }
+.share-hint { margin-top: 12px; text-align: center; }
+
+@media (min-width: 960px) {
+  .screen.share-screen { max-width: 960px; }
+  .share-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .share-canvas { max-width: 400px; position: sticky; top: 100px; }
+  .share-list { margin-top: 0; }
 }

@@ -93,7 +93,6 @@ const STRINGS = {
     loadErrorTitle: "Couldn't load your goals",
     loadErrorServer: "This is a problem on the app's side, not yours. Please try again later.",
     loadErrorNetwork: 'Check your internet connection and try again.',
-    comingSoon: (step) => `Coming in step ${step}.`,
 
     // Dates
     today: 'Today',
@@ -212,6 +211,17 @@ const STRINGS = {
     errOffline: 'No internet connection. Check it and try again.',
     errSignIn: (code) => `Sign-in didn't work${code ? ` (${code})` : ''}. Please try again.`,
 
+    // Share image
+    noGoalsToShare: 'Add a goal first, then come back here to share your goals.',
+    sharePreview: 'Preview of the image',
+    chooseGoals: 'Choose which goals to share',
+    chooseOne: 'Choose at least one goal.',
+    shareImage: 'Share image',
+    saveImage: 'Save image',
+    shareHint: 'On your phone, Share opens the share sheet: pick X and the image is attached. Or save it and add it to a post yourself.',
+    imageTitle: (year) => `My ${year} goals`,
+    imageFooter: 'for the other 364 days',
+
     // Letter
     backAccount: 'Back to account',
     toBeOpened: (date) => `To be opened ${date}`,
@@ -252,7 +262,6 @@ const STRINGS = {
     loadErrorTitle: 'تعذّر تحميل أهدافك',
     loadErrorServer: 'المشكلة من جهة التطبيق، لا منك. حاول مرة أخرى لاحقًا.',
     loadErrorNetwork: 'تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',
-    comingSoon: () => 'قريبًا.',
 
     today: 'اليوم',
     tomorrow: 'غدًا',
@@ -372,6 +381,16 @@ const STRINGS = {
     errPopupBlocked: 'منع متصفحك نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى.',
     errOffline: 'لا يوجد اتصال بالإنترنت. تحقّق منه وحاول مرة أخرى.',
     errSignIn: (code) => `لم ينجح تسجيل الدخول${code ? ` (${code})` : ''}. حاول مرة أخرى.`,
+
+    noGoalsToShare: 'أضف هدفًا أولًا، ثم عد إلى هنا لمشاركة أهدافك.',
+    sharePreview: 'معاينة الصورة',
+    chooseGoals: 'اختر الأهداف التي تريد مشاركتها',
+    chooseOne: 'اختر هدفًا واحدًا على الأقل.',
+    shareImage: 'شارك الصورة',
+    saveImage: 'احفظ الصورة',
+    shareHint: 'على جوالك، زر المشاركة يفتح قائمة المشاركة: اختر X وستُرفق الصورة. أو احفظها وأضفها إلى منشورك بنفسك.',
+    imageTitle: (year) => `أهدافي لعام ${year}`,
+    imageFooter: `للأيام الـ${arNum(364)} الأخرى`,
 
     backAccount: 'العودة إلى الحساب',
     toBeOpened: (date) => `تُفتح في ${date}`,

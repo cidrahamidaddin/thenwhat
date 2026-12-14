@@ -31,7 +31,7 @@ export const CATEGORIES = {
 // Returns a CSS color like "var(--cat-personal)".
 // Custom categories (made by the user) get one of the same colors, picked by
 // a simple hash of the name, so the same name always gets the same color.
-export function categoryColor(name) {
+export function categorySlug(name) {
   const slugs = Object.values(CATEGORIES);
   let slug = CATEGORIES[name];
   if (!slug) {
@@ -39,8 +39,10 @@ export function categoryColor(name) {
     for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     slug = slugs[h % slugs.length];
   }
-  return `var(--cat-${slug})`;
+  return slug;
 }
+
+export const categoryColor = (name) => `var(--cat-${categorySlug(name)})`;
 
 // 0..1 for number and step goals, null for yes/no goals.
 export function progress(goal) {

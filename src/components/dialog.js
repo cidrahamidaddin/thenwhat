@@ -69,4 +69,30 @@ export function celebrate() {
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
   document.body.append(dialog);
   dialog.showModal();
+  confetti();
+}
+
+// Confetti across the whole screen: 120 small paper pieces, each with its
+// own random spot, color, size, speed and spin, falling once and then removed.
+// It's a "popover" so it sits in the browser's top layer, above the pop-up.
+const CONFETTI_COLORS = ['#6AB0AF', '#F5A89A', '#F2D06B', '#8E3B2F', '#A8C7E6', '#B9A3D9'];
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  layer.setAttribute('aria-hidden', 'true');
+  const rand = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 120; i++) {
+    const piece = document.createElement('i');
+    piece.style.cssText = `
+      left:${rand(0, 100)}vw; width:${rand(6, 11)}px; height:${rand(10, 16)}px;
+      background:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]};
+      --drift:${rand(-80, 80)}px; --spin:${rand(360, 1080)}deg;
+      animation-duration:${rand(2.4, 4)}s; animation-delay:${rand(0, 0.8)}s;
+      border-radius:${Math.random() < 0.3 ? '50%' : '2px'};`;
+    layer.append(piece);
+  }
+  document.body.append(layer);
+  if (layer.showPopover) { layer.popover = 'manual'; layer.showPopover(); }
+  setTimeout(() => layer.remove(), 5000);
 }

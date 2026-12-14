@@ -7,7 +7,7 @@ import {
   countdownText, formatLong, formatMonthDay,
 } from '../lib/dates.js';
 import { jarSvg } from '../components/jar.js';
-import { categoryColor, progress } from '../lib/goals.js';
+import { categoryColor, progress, isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, categoryLabel } from '../lib/i18n.js';
@@ -81,11 +81,14 @@ function goalDetail(goal) {
   return `<p class="meta">${t('yesnoMeta')}</p>`;
 }
 
+const checkIcon = `<svg class="done-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>`;
+
 function goalCard(goal) {
+  const done = isComplete(goal);
   return `
-  <a class="card goal-card" href="#/goal/${encodeURIComponent(goal.id)}">
+  <a class="card goal-card ${done ? 'is-complete' : ''}" href="#/goal/${encodeURIComponent(goal.id)}">
     <div class="goal-head">
-      <h3><bdi>${escapeHtml(goal.title)}</bdi></h3>
+      <h3>${done ? checkIcon : ''}<bdi>${escapeHtml(goal.title)}</bdi>${done ? `<span class="visually-hidden"> (${t('completed')})</span>` : ''}</h3>
       <span class="category" style="color:${categoryColor(goal.category)}">${escapeHtml(categoryLabel(goal.category))}</span>
     </div>
     ${goalDetail(goal)}
@@ -111,6 +114,9 @@ function shareBanner(today, goals) {
 // ---- Whole screen ---------------------------------------------------------
 
 export function renderHome({ today, goals, checkedIn }) {
+  // Finished goals move down into their own "Completed" list.
+  const active = goals.filter((g) => !isComplete(g));
+  const finished = goals.filter(isComplete);
   return `
   ${appHeader({ page: 'home' })}
   <div class="screen home">
@@ -129,8 +135,11 @@ export function renderHome({ today, goals, checkedIn }) {
         </div>
 
         <div class="goal-list">
-          ${goals.length ? goals.map(goalCard).join('') : emptyGoals()}
+          ${goals.length ? active.map(goalCard).join('') : emptyGoals()}
         </div>
+        ${finished.length ? `
+        <h2 class="done-heading">${t('completedHeading')}</h2>
+        <div class="goal-list">${finished.map(goalCard).join('')}</div>` : ''}
       </div>
     </div>
   </div>`;

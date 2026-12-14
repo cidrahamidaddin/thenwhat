@@ -637,3 +637,25 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 body:has(.letter-screen) .topbar-nav a[aria-current="page"] { background: var(--letter-button); color: #FBF3E4; }
 .topbar-nav a[href="#/letter"]:active { background: var(--letter-button); color: #FBF3E4; }
 body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
+
+/* Confetti (confetti() in dialog.js) */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; pointer-events: none; z-index: 1000; }
+.confetti i { position: absolute; top: -20px; display: block; animation-name: confetti-fall; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes confetti-fall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: 0; }
+}
+
+/* Completed goals: their own list under the others, with a teal tint,
+   a teal border and a check mark before the title. */
+.done-heading { font-size: 15px; margin: 24px 0 10px; color: var(--text-soft); }
+.goal-card.is-complete {
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+  border-color: var(--accent);
+}
+.goal-card.is-complete h3 { display: flex; align-items: center; gap: 8px; }
+.done-check { width: 20px; height: 20px; flex: none; }
+.done-check circle { fill: var(--accent); }
+.done-check path { fill: none; stroke: var(--on-accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

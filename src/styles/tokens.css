@@ -21,6 +21,7 @@
 
   /* Not in the plan, picked to match the sketches */
   --track: #E4EFEC;        /* unfilled part of bars */
+  --seg-on: #FFFFFF;       /* the selected option in Number/Steps/Yes-no and Appearance */
   --press: #F4F1EA;        /* card while pressed */
   --glass: rgba(255, 255, 255, 0.6);
   --glass-line: #CFC8B8;
@@ -62,6 +63,7 @@
   --border: #2E3133;
 
   --track: #2E3133;
+  --seg-on: #474B4E;
   --press: #26292A;
   --glass: rgba(255, 255, 255, 0.03);
   --glass-line: #55595C;

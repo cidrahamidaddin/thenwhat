@@ -117,7 +117,7 @@ function loadErrorScreen(err) {
   </div>`;
 }
 
-function render() {
+function render({ onlyIfChanged = false } = {}) {
   if (authState === 'signedIn' && !hasData() && getLoadError()) {
     app.innerHTML = loadErrorScreen(getLoadError());
     app.querySelector('.retry').addEventListener('click', () => location.reload());
@@ -136,8 +136,66 @@ function render() {
   const { base, rest } = currentRoute();
   const screen = routes[base](rest);
   const { html, mount } = typeof screen === 'string' ? { html: screen } : screen;
-  app.innerHTML = html;
+
+  // A redraw because data arrived, with nothing visible changed: leave the
+  // page alone, so nothing flickers and a click in progress isn't lost.
+  if (onlyIfChanged && html === lastHtml && base === lastBase) return;
+  lastHtml = html;
+  lastBase = base;
+
+  show(html);
   mount?.(app);
+}
+let lastHtml = '';
+let lastBase = '';
+
+// Put a screen's HTML on the page. The header bar is the same on every
+// screen apart from a few details (which link is highlighted, the title),
+// so instead of throwing it away and building a new one, we keep it and
+// change only those details. The button under your mouse stays the same
+// element: its hover look doesn't blink, and a click that is half done
+// (mouse pressed, not yet released) still counts.
+function show(html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const newBar = tpl.content.firstElementChild;
+  const oldBar = app.firstElementChild;
+  if (newBar?.matches('header.topbar') && oldBar?.matches('header.topbar')) {
+    patch(oldBar, newBar);
+    newBar.remove();
+    while (oldBar.nextSibling) oldBar.nextSibling.remove(); // the old screen below it
+    app.append(tpl.content);                                // the new screen
+  } else {
+    app.replaceChildren(tpl.content);
+  }
+}
+
+// Make element `from` look like element `to`, reusing what's the same.
+// Walks both trees side by side: same tag → copy over changed attributes
+// and look at the children; different → swap that piece for the new one.
+function patch(from, to) {
+  if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) {
+    from.replaceWith(to.cloneNode(true));
+    return;
+  }
+  if (from.nodeType === Node.TEXT_NODE) {
+    if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue;
+    return;
+  }
+  if (from.nodeType !== Node.ELEMENT_NODE) return;
+  for (const { name } of [...from.attributes]) {
+    if (!to.hasAttribute(name)) from.removeAttribute(name);
+  }
+  for (const { name, value } of [...to.attributes]) {
+    if (from.getAttribute(name) !== value) from.setAttribute(name, value);
+  }
+  const a = [...from.childNodes];
+  const b = [...to.childNodes];
+  if (a.length !== b.length) {
+    from.replaceChildren(...b.map((n) => n.cloneNode(true)));
+    return;
+  }
+  a.forEach((node, i) => patch(node, b[i]));
 }
 
 // When goals change (here or on another device), redraw screens that show
@@ -165,7 +223,8 @@ function dataChanged() {
 
   const firstData = (!lastHadData && hasData()) || (!hasData() && getLoadError());
   lastHadData = hasData();
-  if (firstData || langChanged || ['/home', '/jar'].includes(currentRoute().base)) render();
+  if (firstData || langChanged) render();
+  else if (['/home', '/jar'].includes(currentRoute().base)) render({ onlyIfChanged: true });
 }
 
 // Firebase tells us whenever someone signs in or out (and once at start-up).

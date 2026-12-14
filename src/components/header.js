@@ -19,6 +19,10 @@
   page) has the class "js-back": main.js makes it return to the page you
   came from. Pages that aren't in the laptop links (profile, goal editor)
   keep their back button on laptops too.
+
+  Every piece is always there (unused ones are "hidden"), so the bar has
+  the same shape on every screen: main.js can then keep the bar on the
+  page and update it, instead of building a new one on each tap.
 */
 import { t } from '../lib/i18n.js';
 
@@ -56,9 +60,9 @@ export function appHeader({ page = '', title = '', back = '', backLabel = t('bac
 
   return `
   <header class="topbar ${back ? 'has-back' : ''} ${back && !inLinks ? 'wide-back' : ''}">
-    ${back ? `<a class="icon-btn topbar-back js-back" href="${back}" aria-label="${backLabel}">${icons.back}</a>` : ''}
+    <a class="icon-btn topbar-back js-back" href="${back || '#/home'}" aria-label="${backLabel}" ${back ? '' : 'hidden'}>${icons.back}</a>
     <a class="brand" href="#/home">${logo}<span>${t('appName')}</span></a>
-    ${title ? `<p class="topbar-title" aria-hidden="true">${title}</p>` : ''}
+    <p class="topbar-title" aria-hidden="true" ${title ? '' : 'hidden'}>${title}</p>
     <nav class="topbar-nav" aria-label="${t('navLabel')}">${links}</nav>
     ${profile}
   </header>`;

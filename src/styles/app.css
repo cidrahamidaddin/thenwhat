@@ -336,7 +336,7 @@ svg { display: block; }
   --burgundy: #8E3B2F; /* deep red-brown, from the salmon family */
   --gold: #B8943E;
   --paper-line: #E3D4B4;
-  --font-letter: "Lora Variable", Georgia, serif;
+  --font-letter: "Lora Variable", "Noto Naskh Arabic Variable", Georgia, serif;
   min-height: 100dvh;
 }
 /* The whole page behind the letter takes the warm color, not just the column. */
@@ -459,3 +459,41 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   .jar-screen .jar-big { width: clamp(140px, calc((100dvh - 170px) * 0.7), 320px); }
   .jar-count { margin-bottom: 0; }
 }
+
+/* ---------- Language ---------------------------------------------------- */
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+
+/* "English" / "العربية" switch in the top corner of the sign-in screen.
+   inset-inline-end means "right" in English and "left" in Arabic. */
+.signin { position: relative; }
+.lang-switch {
+  position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 16px;
+  min-height: var(--tap); padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--card);
+  font: 600 14px var(--font-body); color: var(--text); cursor: pointer;
+}
+
+/* ---------- Right to left (Arabic) ---------------------------------------
+   dir="rtl" on <html> already flips rows, grids and text alignment.
+   These are the things it can't know about. */
+
+/* Arrows that point "back" or "forward" are mirrored. */
+[dir="rtl"] svg.dir { transform: scaleX(-1); }
+
+/* The category list's arrow sits on the left. */
+[dir="rtl"] .goal-form select {
+  background-position: 18px 50%, 13px 50%;
+  padding-right: 12px; padding-left: 36px;
+}
+
+/* Arabic letters join up; letter-spacing would pull them apart. */
+[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3,
+[dir="rtl"] .paper-head, [dir="rtl"] .seal-text { letter-spacing: 0; }
+
+/* Arabic has no italics; a slanted Arabic font just looks broken. */
+[dir="rtl"] .signin-tagline, [dir="rtl"] .paper-head, [dir="rtl"] .paper-note,
+[dir="rtl"] textarea.paper-lines::placeholder { font-style: normal; }
+
+/* Arabic needs a little more line height to fit its taller letters. */
+[dir="rtl"] body { line-height: 1.6; }
+[dir="rtl"] .day { line-height: 1.35; }

@@ -28,9 +28,10 @@ service cloud.firestore {
 
     // The person's own settings document.
     function validProfile(data) {
-      return data.keys().hasOnly(['customCategories', 'theme', 'timezone', 'letterSealedAt'])
+      return data.keys().hasOnly(['customCategories', 'theme', 'lang', 'timezone', 'letterSealedAt'])
         && (!('customCategories' in data) || (data.customCategories is list && data.customCategories.size() <= 30))
         && (!('theme' in data) || data.theme in ['light', 'dark', 'auto'])
+        && (!('lang' in data) || data.lang in ['en', 'ar'])
         && optionalString(data, 'timezone', 60)
         && optionalString(data, 'letterSealedAt', 40);
     }

@@ -11,7 +11,8 @@
   nothing unfinished goes to the server. Sealing sends it to your account,
   where the security rules refuse to give it back before it opens.
 */
-import { YEAR, daysBetween, countdownText, formatMonthDay } from '../lib/dates.js';
+import { YEAR, daysBetween, countdownText } from '../lib/dates.js';
+import { t, num, dateFull } from '../lib/i18n.js';
 import { getUid, getLetterSealedAt, sealLetter, readLetter } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
 import { confirmDialog } from '../components/dialog.js';
@@ -19,17 +20,16 @@ import { confirmDialog } from '../components/dialog.js';
 const MAX_LENGTH = 10000;
 const OPENS = new Date(YEAR, 11, 31); // December 31, 2027, local time
 
-const back = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+const back = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
 
 const draftKey = () => `thenwhat.letterDraft.${getUid()}`;
 const isOpen = (today) => daysBetween(today, OPENS) <= 0;
 
-function formatFull(date) {
-  return `${formatMonthDay(date)}, ${date.getFullYear()}`;
-}
+const formatFull = dateFull; // "December 31, 2027" / "٣١ ديسمبر ٢٠٢٧"
+const opensOn = () => formatFull(OPENS);
 
 // A closed envelope with a wax seal. Drawn in SVG like the jar.
-const envelope = `
+const envelope = () => `
 <svg class="envelope" viewBox="0 0 200 130" aria-hidden="true">
   <rect class="env-body" x="4" y="4" width="192" height="122" rx="6"/>
   <path class="env-fold" d="M8,123 L84,62 M192,123 L116,62"/>
@@ -37,15 +37,15 @@ const envelope = `
   <circle class="seal-drip" cx="100" cy="74" r="19"/>
   <circle class="seal" cx="100" cy="74" r="16"/>
   <circle class="seal-ring" cx="100" cy="74" r="11.5"/>
-  <text class="seal-text" x="100" y="77.5" text-anchor="middle">${YEAR}</text>
+  <text class="seal-text" x="100" y="77.5" text-anchor="middle">${num(YEAR)}</text>
 </svg>`;
 
 function shell(content, extraClass = '') {
   return `
   <div class="screen letter-screen ${extraClass}">
     <header class="app-bar">
-      <a class="icon-btn" href="#/menu" aria-label="Back to account">${back}</a>
-      <h1>Letter to future me</h1>
+      <a class="icon-btn" href="#/menu" aria-label="${t('backAccount')}">${back}</a>
+      <h1>${t('letterTitle')}</h1>
       <span class="app-bar-spacer"></span>
     </header>
     ${content}
@@ -57,16 +57,16 @@ function writingView() {
   const draft = localStorage.getItem(draftKey()) || '';
   return shell(`
     <section class="paper">
-      <p class="paper-head">To be opened December 31, ${YEAR}</p>
-      <label class="visually-hidden" for="letter-text">Your letter</label>
+      <p class="paper-head">${t('toBeOpened', opensOn())}</p>
+      <label class="visually-hidden" for="letter-text">${t('yourLetter')}</label>
       <textarea id="letter-text" class="paper-lines" dir="auto" maxlength="${MAX_LENGTH}"
-        placeholder="Dear me,">${escapeHtml(draft)}</textarea>
-      <p class="paper-foot"><span class="draft-status">Draft saved on this device</span>
+        placeholder="${t('letterPlaceholder')}">${escapeHtml(draft)}</textarea>
+      <p class="paper-foot"><span class="draft-status">${t('draftSaved')}</span>
         <span class="char-count"></span></p>
     </section>
-    <p class="letter-help">Once sealed, you can't read or change it until December 31, ${YEAR}.</p>
+    <p class="letter-help">${t('letterHelp', opensOn())}</p>
     <p class="error seal-error" role="alert" hidden></p>
-    <button type="button" class="btn-primary btn-seal">Seal letter</button>`);
+    <button type="button" class="btn-primary btn-seal">${t('sealLetter')}</button>`);
 }
 
 function mountWriting(root) {
@@ -78,7 +78,7 @@ function mountWriting(root) {
 
   const update = () => {
     const left = MAX_LENGTH - box.value.length;
-    count.textContent = left < 500 ? `${left} characters left` : '';
+    count.textContent = left < 500 ? t('charsLeft', num(left)) : '';
     status.hidden = box.value.trim() === '';
   };
   update();
@@ -93,25 +93,25 @@ function mountWriting(root) {
   button.addEventListener('click', async () => {
     const text = box.value.trim();
     if (!text) {
-      error.textContent = 'Write something first.';
+      error.textContent = t('writeFirst');
       error.hidden = false;
       box.focus();
       return;
     }
     if (!navigator.onLine) {
-      error.textContent = "You're offline. Connect to the internet to seal your letter. Your draft is saved.";
+      error.textContent = t('sealOffline');
       error.hidden = false;
       return;
     }
     const ok = await confirmDialog({
-      title: 'Seal your letter?',
-      message: `You won't be able to read or change it until December 31, ${YEAR}.`,
-      confirmLabel: 'Seal letter',
+      title: t('sealTitle'),
+      message: t('sealMessage', opensOn()),
+      confirmLabel: t('sealLetter'),
     });
     if (!ok) return;
 
     button.disabled = true;
-    button.textContent = 'Sealing...';
+    button.textContent = t('sealing');
     try {
       await sealLetter(text);
       localStorage.removeItem(draftKey());
@@ -119,11 +119,11 @@ function mountWriting(root) {
     } catch (err) {
       console.error('Sealing failed:', err);
       error.textContent = err?.code === 'permission-denied'
-        ? 'This letter is already sealed.'
-        : "Couldn't seal your letter. Check your connection and try again. Your draft is saved.";
+        ? t('alreadySealed')
+        : t('sealFailed');
       error.hidden = false;
       button.disabled = false;
-      button.textContent = 'Seal letter';
+      button.textContent = t('sealLetter');
     }
   });
 }
@@ -132,10 +132,10 @@ function mountWriting(root) {
 function sealedView(today, sealedAt) {
   return shell(`
     <section class="envelope-card">
-      ${envelope}
-      <p class="envelope-title">Sealed</p>
-      <p class="envelope-meta">Sealed on ${formatFull(new Date(sealedAt))}</p>
-      <p class="envelope-meta">Opens December 31, ${YEAR} · ${countdownText(today, OPENS)}</p>
+      ${envelope()}
+      <p class="envelope-title">${t('sealed')}</p>
+      <p class="envelope-meta">${t('sealedOn', formatFull(new Date(sealedAt)))}</p>
+      <p class="envelope-meta">${t('opens', opensOn(), countdownText(today, OPENS))}</p>
     </section>`);
 }
 
@@ -143,10 +143,10 @@ function sealedView(today, sealedAt) {
 function openableView(sealedAt) {
   return shell(`
     <section class="envelope-card">
-      ${envelope}
-      <p class="envelope-title">From you, ${formatFull(new Date(sealedAt))}</p>
+      ${envelope()}
+      <p class="envelope-title">${t('fromYou', formatFull(new Date(sealedAt)))}</p>
       <p class="error open-error" role="alert" hidden></p>
-      <button type="button" class="btn-primary btn-open">Open letter</button>
+      <button type="button" class="btn-primary btn-open">${t('openLetter')}</button>
     </section>`);
 }
 
@@ -156,16 +156,16 @@ function mountOpenable(root) {
   const error = root.querySelector('.open-error');
   button.addEventListener('click', async () => {
     button.disabled = true;
-    button.textContent = 'Opening...';
+    button.textContent = t('opening');
     try {
       const text = await readLetter();
       root.innerHTML = readingView(text, sealedAt);
     } catch (err) {
       console.error('Opening failed:', err);
-      error.textContent = "Couldn't open your letter. Check your connection and try again.";
+      error.textContent = t('openFailed');
       error.hidden = false;
       button.disabled = false;
-      button.textContent = 'Open letter';
+      button.textContent = t('openLetter');
     }
   });
 }
@@ -173,7 +173,7 @@ function mountOpenable(root) {
 function readingView(text, sealedAt) {
   return shell(`
     <section class="paper paper-read">
-      <p class="paper-head">Written ${formatFull(new Date(sealedAt))}</p>
+      <p class="paper-head">${t('written', formatFull(new Date(sealedAt)))}</p>
       <div class="paper-lines paper-text" dir="auto">${escapeHtml(text || '')}</div>
     </section>`);
 }
@@ -181,8 +181,8 @@ function readingView(text, sealedAt) {
 // ---- D: no letter ------------------------------------------------------------------
 const noLetterView = () => shell(`
   <section class="paper paper-empty">
-    <p class="paper-head">December 31, ${YEAR}</p>
-    <p class="paper-note">You didn't write a letter this year.</p>
+    <p class="paper-head">${opensOn()}</p>
+    <p class="paper-note">${t('noLetter')}</p>
   </section>`);
 
 // ---- Choosing the state --------------------------------------------------------

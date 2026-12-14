@@ -1,0 +1,403 @@
+/*
+  Languages: English and Arabic.
+
+  Every piece of text in the app has a key. t('yourGoals') returns it in the
+  current language. Text with something filled in is a small function:
+  t('dayOf', 74, 365) → "Day 74 of 365" or "اليوم ٧٤ من ٣٦٥".
+
+  Arabic is written right to left, so <html dir="rtl"> flips the layout
+  (rows, grids, the side the back button is on). See app.css for the few
+  things that need help, like arrows.
+
+  Numbers go through num(): in Arabic they use Arabic-Indic digits (٠١٢٣).
+  Dates go through the Intl formatter, always on the Gregorian calendar
+  (an Arabic phone in Saudi Arabia would otherwise pick the Hijri one).
+*/
+const KEY = 'thenwhat.lang';
+
+export function getLang() {
+  const saved = localStorage.getItem(KEY);
+  if (saved === 'ar' || saved === 'en') return saved;
+  // Nothing chosen yet: follow the phone's language.
+  return navigator.language?.startsWith('ar') ? 'ar' : 'en';
+}
+
+export function setLang(lang) {
+  localStorage.setItem(KEY, lang);
+  apply();
+}
+
+function apply() {
+  const lang = getLang();
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+}
+apply();
+
+// "-u-nu-arab-ca-gregory" = Arabic-Indic numbers, Gregorian calendar.
+export const locale = () => (getLang() === 'ar' ? 'ar-SA-u-nu-arab-ca-gregory' : 'en-US');
+
+// 2027 → "2027" or "٢٠٢٧" (no thousands comma: these are years and counts)
+export const num = (n) => new Intl.NumberFormat(locale(), { useGrouping: false }).format(n);
+
+// Turns digits typed in Arabic (or Persian) into normal ones, for reading
+// what someone typed in a number box: "١٢" → "12".
+export function toLatinDigits(text) {
+  return String(text)
+    .replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x0660)
+    .replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x06F0);
+}
+
+// ---- Dates -------------------------------------------------------------------
+const fmt = (date, options) => date.toLocaleDateString(locale(), options);
+
+export const monthName = (m) => fmt(new Date(2027, m, 1), { month: 'long' });
+// Chips: "Jan" in English; Arabic month names are already short.
+export const monthShort = (m) => (getLang() === 'ar' ? monthName(m) : monthName(m).slice(0, 3));
+// "Monday, March 15, 2027" / "الاثنين، ١٥ مارس ٢٠٢٧"
+export const dateLong = (d) => fmt(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+// "March 31" / "٣١ مارس"
+export const dateMonthDay = (d) => fmt(d, { month: 'long', day: 'numeric' });
+// "March 31, 2027" / "٣١ مارس ٢٠٢٧"
+export const dateFull = (d) => fmt(d, { month: 'long', day: 'numeric', year: 'numeric' });
+
+// ---- Arabic plurals --------------------------------------------------------------
+// Arabic changes the noun with the number: يوم واحد، يومين، ٣ أيام، ١١ يومًا، ١٠٠ يوم.
+// Intl.PluralRules tells us which form a number needs.
+// The Arabic text below always uses Arabic digits, whatever language was
+// active when this file loaded.
+const arNum = (n) => new Intl.NumberFormat('ar-SA-u-nu-arab', { useGrouping: false }).format(n);
+const arRules = new Intl.PluralRules('ar');
+function arDays(n) {
+  const forms = {
+    zero: `${arNum(n)} يوم`, one: 'يوم واحد', two: 'يومين',
+    few: `${arNum(n)} أيام`, many: `${arNum(n)} يومًا`, other: `${arNum(n)} يوم`,
+  };
+  return forms[arRules.select(n)];
+}
+
+// ---- The text ----------------------------------------------------------------
+// Arabic uses the masculine "you" as the general form, like most Arabic apps.
+const STRINGS = {
+  en: {
+    appName: 'Then what?',
+    loading: 'Loading',
+    backHome: 'Back to home',
+    signOut: 'Sign out',
+    tryAgain: 'Try again',
+    cancel: 'Cancel',
+    ok: 'OK',
+
+    // Load error (main.js)
+    loadErrorTitle: "Couldn't load your goals",
+    loadErrorServer: "This is a problem on the app's side, not yours. Please try again later.",
+    loadErrorNetwork: 'Check your internet connection and try again.',
+    comingSoon: (step) => `Coming in step ${step}.`,
+
+    // Dates
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    inDays: (n) => `in ${n} days`,
+
+    // Home
+    account: 'Account and more',
+    startsIn: (year, n) => `${year} starts in ${n} ${n === 1 ? 'day' : 'days'}`,
+    firstCheckIn: 'First check-in',
+    yearDone: (year) => `${year} is done`,
+    yourYear: 'Your year',
+    seeReview: 'See the review',
+    dayOf: (d, total) => `Day ${d} of ${total}`,
+    nextCheckIn: 'Next check-in',
+    checkIn: 'Check-in',
+    openJar: 'Open jar',
+    openJarLabel: (n, total) => `Open jar, ${n} of ${total} marbles`,
+    numberProgress: (c, t, unit) => `${c} of ${t} ${unit}`,
+    stepsProgress: (d, total) => `${d} of ${total} steps`,
+    nextStep: (text) => ` · next: ${text.toLowerCase()}`,
+    allDone: ' · all done',
+    yesnoMeta: 'Yes/no goal · decided in December',
+    addFirstTitle: 'Add your first goal',
+    addFirstText: 'A number to reach, steps to tick off, or a yes/no you decide in December.',
+    shareGoals: (year) => `Share my ${year} goals`,
+    yourGoals: 'Your goals',
+    addGoal: 'Add a goal',
+
+    // Jar view
+    yourJar: 'Your jar',
+    jarLabel: (n, total) => `Jar with ${n} of ${total} marbles`,
+    jarCount: (n, total) => `${n} of ${total} marbles`,
+    months: 'Months',
+    jarHint: 'Choose a month to see its layer and read its note.',
+    noNote: 'No note this month.',
+    checkInOn: (date, when) => `Check-in on ${date}, ${when.toLowerCase()}.`,
+    noCheckIn: 'No check-in this month.',
+    notStarted: "This month hasn't started yet.",
+
+    // Goal editor
+    kindNumber: 'Number',
+    kindNumberHelp: 'Count up to a target, like reading 12 books.',
+    kindSteps: 'Steps',
+    kindStepsHelp: 'Tick off smaller pieces, like join a gym, then run a 5K.',
+    kindYesno: 'Yes/no',
+    kindYesnoHelp: 'Marked achieved or not in December, like keeping a GPA.',
+    done: 'Done',
+    stepDone: 'Step done',
+    step: 'Step',
+    stepPlaceholder: 'A smaller step',
+    removeStep: 'Remove step',
+    deleteGoal: 'Delete goal',
+    deleteNote: "You can delete goals in June, at the halfway point. In December's review you can also let any goal go.",
+    goal: 'Goal',
+    goalGone: "This goal doesn't exist any more.",
+    backNoSave: 'Back without saving',
+    newGoal: 'New goal',
+    editGoal: 'Edit goal',
+    titlePlaceholder: (year) => `What do you want to do in ${year}?`,
+    kind: 'Kind',
+    target: 'Target',
+    targetPlaceholder: 'e.g. 12',
+    ofWhat: 'Of what',
+    ofWhatPlaceholder: 'e.g. books',
+    optional: '(optional)',
+    soFar: 'So far',
+    steps: 'Steps',
+    addStep: 'Add a step',
+    category: 'Category',
+    chooseCategory: 'Choose a category',
+    addOwnCategory: 'Add your own...',
+    newCategory: 'New category',
+    newCategoryPlaceholder: 'e.g. Travel',
+    why: 'Why',
+    whyPlaceholder: "Why does this goal matter to you? You'll see it at each check-in.",
+    addGoalButton: 'Add goal',
+    saveChanges: 'Save changes',
+    errTitle: 'Give your goal a name.',
+    errTarget: 'The target needs to be a whole number, 1 or more.',
+    errCurrent: '"So far" needs to be a whole number.',
+    errSteps: 'Add at least two steps.',
+    errCategory: 'Pick a category, or add your own.',
+    deleteTitle: 'Delete this goal?',
+    deleteMessage: (title) => `"${title}" and its progress will be removed. This can't be undone.`,
+    delete: 'Delete',
+    thisGoal: 'this goal',
+
+    // Categories (stored in English; shown in the current language)
+    categories: {},
+
+    // Menu
+    accountTitle: 'Account',
+    signedIn: 'Signed in',
+    appearance: 'Appearance',
+    themeAuto: 'Automatic',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeHelp: "Automatic follows your phone's setting.",
+    language: 'Language',
+    more: 'More',
+    letterTitle: 'Letter to future me',
+    signOutTitle: 'Sign out?',
+    signOutMessage: 'Your goals stay saved in your account. Sign in again to see them.',
+
+    // Sign-in
+    tagline: 'For the other 364 days.',
+    signInText: (year) => `Set your ${year} goals, check in at the end of every month, and see what you did on December 31.`,
+    continueGoogle: 'Continue with Google',
+    signInJar: 'A jar filling with marbles',
+    errPopupBlocked: 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
+    errOffline: 'No internet connection. Check it and try again.',
+    errSignIn: (code) => `Sign-in didn't work${code ? ` (${code})` : ''}. Please try again.`,
+
+    // Letter
+    backAccount: 'Back to account',
+    toBeOpened: (date) => `To be opened ${date}`,
+    yourLetter: 'Your letter',
+    letterPlaceholder: 'Dear me,',
+    draftSaved: 'Draft saved on this device',
+    charsLeft: (n) => `${n} characters left`,
+    letterHelp: (date) => `Once sealed, you can't read or change it until ${date}.`,
+    sealLetter: 'Seal letter',
+    writeFirst: 'Write something first.',
+    sealOffline: "You're offline. Connect to the internet to seal your letter. Your draft is saved.",
+    sealTitle: 'Seal your letter?',
+    sealMessage: (date) => `You won't be able to read or change it until ${date}.`,
+    sealing: 'Sealing...',
+    alreadySealed: 'This letter is already sealed.',
+    sealFailed: "Couldn't seal your letter. Check your connection and try again. Your draft is saved.",
+    sealed: 'Sealed',
+    sealedOn: (date) => `Sealed on ${date}`,
+    opens: (date, when) => `Opens ${date} · ${when}`,
+    fromYou: (date) => `From you, ${date}`,
+    openLetter: 'Open letter',
+    opening: 'Opening...',
+    openFailed: "Couldn't open your letter. Check your connection and try again.",
+    written: (date) => `Written ${date}`,
+    noLetter: "You didn't write a letter this year.",
+  },
+
+  ar: {
+    appName: 'وبعدين؟',
+    loading: 'جارٍ التحميل',
+    backHome: 'العودة إلى الرئيسية',
+    signOut: 'تسجيل الخروج',
+    tryAgain: 'حاول مرة أخرى',
+    cancel: 'إلغاء',
+    ok: 'حسنًا',
+
+    loadErrorTitle: 'تعذّر تحميل أهدافك',
+    loadErrorServer: 'المشكلة من جهة التطبيق، لا منك. حاول مرة أخرى لاحقًا.',
+    loadErrorNetwork: 'تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',
+    comingSoon: () => 'قريبًا.',
+
+    today: 'اليوم',
+    tomorrow: 'غدًا',
+    inDays: (n) => `بعد ${arDays(n)}`,
+
+    account: 'الحساب والمزيد',
+    startsIn: (year, n) => `يبدأ ${year} بعد ${arDays(n)}`,
+    firstCheckIn: 'أول متابعة',
+    yearDone: (year) => `انتهى عام ${year}`,
+    yourYear: 'سنتك',
+    seeReview: 'شاهد المراجعة',
+    dayOf: (d, total) => `اليوم ${d} من ${total}`,
+    nextCheckIn: 'المتابعة القادمة',
+    checkIn: 'المتابعة',
+    openJar: 'افتح الجرّة',
+    openJarLabel: (n, total) => `افتح الجرّة، ${n} من ${total} كرة`,
+    numberProgress: (c, t, unit) => `${c} من ${t} ${unit}`,
+    stepsProgress: (d, total) => `الخطوات: ${d} من ${total}`,
+    nextStep: (text) => ` · التالي: ${text}`,
+    allDone: ' · اكتملت كلها',
+    yesnoMeta: 'هدف نعم/لا · يُحسم في ديسمبر',
+    addFirstTitle: 'أضف هدفك الأول',
+    addFirstText: 'رقم تصل إليه، أو خطوات تنجزها واحدة تلو الأخرى، أو هدف نعم/لا تحسمه في ديسمبر.',
+    shareGoals: (year) => `شارك أهدافي لعام ${year}`,
+    yourGoals: 'أهدافك',
+    addGoal: 'أضف هدفًا',
+
+    yourJar: 'جرّتك',
+    jarLabel: (n, total) => `جرّة فيها ${n} من ${total} كرة`,
+    jarCount: (n, total) => `${n} من ${total} كرة`,
+    months: 'الأشهر',
+    jarHint: 'اختر شهرًا لترى طبقته وتقرأ ملاحظته.',
+    noNote: 'لا توجد ملاحظة لهذا الشهر.',
+    checkInOn: (date, when) => `المتابعة في ${date}، ${when}.`,
+    noCheckIn: 'لم تُسجَّل متابعة هذا الشهر.',
+    notStarted: 'لم يبدأ هذا الشهر بعد.',
+
+    kindNumber: 'رقم',
+    kindNumberHelp: `عُدّ حتى تصل إلى هدفك، مثل قراءة ${arNum(12)} كتابًا.`,
+    kindSteps: 'خطوات',
+    kindStepsHelp: `أنجز أجزاء أصغر واحدًا تلو الآخر، مثل الاشتراك في نادٍ ثم الجري ${arNum(5)} كم.`,
+    kindYesno: 'نعم/لا',
+    kindYesnoHelp: 'تحدّد في ديسمبر إن حققته أم لا، مثل الحفاظ على معدلك.',
+    done: 'تمت',
+    stepDone: 'تمت الخطوة',
+    step: 'خطوة',
+    stepPlaceholder: 'خطوة أصغر',
+    removeStep: 'احذف الخطوة',
+    deleteGoal: 'احذف الهدف',
+    deleteNote: 'يمكنك حذف الأهداف في يونيو، في منتصف السنة. وفي مراجعة ديسمبر يمكنك أيضًا التخلّي عن أي هدف.',
+    goal: 'الهدف',
+    goalGone: 'هذا الهدف لم يعد موجودًا.',
+    backNoSave: 'رجوع بدون حفظ',
+    newGoal: 'هدف جديد',
+    editGoal: 'تعديل الهدف',
+    titlePlaceholder: (year) => `ماذا تريد أن تحقق في ${year}؟`,
+    kind: 'النوع',
+    target: 'العدد المستهدف',
+    targetPlaceholder: `مثلًا ${arNum(12)}`,
+    ofWhat: 'ماذا تعدّ',
+    ofWhatPlaceholder: 'مثلًا كتب',
+    optional: '(اختياري)',
+    soFar: 'حتى الآن',
+    steps: 'الخطوات',
+    addStep: 'أضف خطوة',
+    category: 'الفئة',
+    chooseCategory: 'اختر فئة',
+    addOwnCategory: 'أضف فئتك...',
+    newCategory: 'فئة جديدة',
+    newCategoryPlaceholder: 'مثلًا السفر',
+    why: 'لماذا',
+    whyPlaceholder: 'لماذا يهمّك هذا الهدف؟ ستراه في كل متابعة.',
+    addGoalButton: 'أضف الهدف',
+    saveChanges: 'احفظ التغييرات',
+    errTitle: 'اكتب اسمًا لهدفك.',
+    errTarget: `العدد المستهدف يجب أن يكون عددًا صحيحًا، ${arNum(1)} أو أكثر.`,
+    errCurrent: '«حتى الآن» يجب أن يكون عددًا صحيحًا.',
+    errSteps: 'أضف خطوتين على الأقل.',
+    errCategory: 'اختر فئة، أو أضف فئتك.',
+    deleteTitle: 'حذف هذا الهدف؟',
+    deleteMessage: (title) => `سيُحذف «${title}» مع تقدّمك فيه. لا يمكن التراجع عن ذلك.`,
+    delete: 'احذف',
+    thisGoal: 'هذا الهدف',
+
+    categories: {
+      'Academic': 'دراسة',
+      'Career': 'العمل',
+      'Health and fitness': 'الصحة واللياقة',
+      'Personal': 'شخصي',
+      'Relationships': 'العلاقات',
+      'Money': 'المال',
+      'Religion': 'الدين',
+      'Other': 'أخرى',
+    },
+
+    accountTitle: 'الحساب',
+    signedIn: 'تم تسجيل الدخول',
+    appearance: 'المظهر',
+    themeAuto: 'تلقائي',
+    themeLight: 'فاتح',
+    themeDark: 'داكن',
+    themeHelp: 'التلقائي يتبع إعداد جهازك.',
+    language: 'اللغة',
+    more: 'المزيد',
+    letterTitle: 'رسالة إلى المستقبل',
+    signOutTitle: 'تسجيل الخروج؟',
+    signOutMessage: 'تبقى أهدافك محفوظة في حسابك. سجّل الدخول مرة أخرى لتراها.',
+
+    tagline: `للأيام الـ${arNum(364)} الأخرى.`,
+    signInText: (year) => `ضع أهدافك لعام ${year}، وتابعها في نهاية كل شهر، وانظر ماذا أنجزت في ${arNum(31)} ديسمبر.`,
+    continueGoogle: 'المتابعة باستخدام Google',
+    signInJar: 'جرّة تمتلئ بالكرات',
+    errPopupBlocked: 'منع متصفحك نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى.',
+    errOffline: 'لا يوجد اتصال بالإنترنت. تحقّق منه وحاول مرة أخرى.',
+    errSignIn: (code) => `لم ينجح تسجيل الدخول${code ? ` (${code})` : ''}. حاول مرة أخرى.`,
+
+    backAccount: 'العودة إلى الحساب',
+    toBeOpened: (date) => `تُفتح في ${date}`,
+    yourLetter: 'رسالتك',
+    letterPlaceholder: 'إلى نفسي،',
+    draftSaved: 'المسودة محفوظة على هذا الجهاز',
+    charsLeft: (n) => `الأحرف المتبقية: ${n}`,
+    letterHelp: (date) => `بعد ختمها، لن تستطيع قراءتها أو تعديلها حتى ${date}.`,
+    sealLetter: 'اختم الرسالة',
+    writeFirst: 'اكتب شيئًا أولًا.',
+    sealOffline: 'أنت غير متصل. اتصل بالإنترنت لتختم رسالتك. مسودتك محفوظة.',
+    sealTitle: 'هل تختم رسالتك؟',
+    sealMessage: (date) => `لن تستطيع قراءتها أو تعديلها حتى ${date}.`,
+    sealing: 'جارٍ الختم...',
+    alreadySealed: 'هذه الرسالة مختومة مسبقًا.',
+    sealFailed: 'تعذّر ختم رسالتك. تحقّق من اتصالك وحاول مرة أخرى. مسودتك محفوظة.',
+    sealed: 'مختومة',
+    sealedOn: (date) => `خُتمت في ${date}`,
+    opens: (date, when) => `تُفتح في ${date} · ${when}`,
+    fromYou: (date) => `منك، ${date}`,
+    openLetter: 'افتح الرسالة',
+    opening: 'جارٍ الفتح...',
+    openFailed: 'تعذّر فتح رسالتك. تحقّق من اتصالك وحاول مرة أخرى.',
+    written: (date) => `كُتبت في ${date}`,
+    noLetter: 'لم تكتب رسالة هذا العام.',
+  },
+};
+
+// t('key') or t('key', ...values) for text with blanks to fill.
+// Numbers are passed in already formatted with num(), except day counts for
+// startsIn and inDays, which need the plain number to pick a plural.
+export function t(key, ...args) {
+  const value = STRINGS[getLang()][key] ?? STRINGS.en[key];
+  return typeof value === 'function' ? value(...args) : value;
+}
+
+// A category's name in the current language. Your own categories are shown
+// exactly as you typed them.
+export const categoryLabel = (name) => STRINGS[getLang()].categories[name] || name;

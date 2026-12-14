@@ -16,13 +16,20 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/lora';
+// Arabic fonts. They only download when Arabic text is on the screen.
+import '@fontsource-variable/cairo';
+import '@fontsource-variable/noto-naskh-arabic';
 import './styles/tokens.css';
 import './styles/app.css';
 
 import { YEAR, getToday } from './lib/dates.js';
 import { getThemeChoice, setThemeChoice } from './lib/theme.js';
+import { t, num, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
-import { startSync, stopSync, getGoals, hasData, getSavedTheme, getLoadError } from './lib/store.js';
+import {
+  startSync, stopSync, getGoals, hasData, getSavedTheme, getSavedLang, saveLang, getLoadError,
+} from './lib/store.js';
+import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
 import { sampleCheckedIn, sampleNotes } from './lib/sample.js';
 import { renderHome } from './screens/home.js';
@@ -63,12 +70,12 @@ function comingSoon(title, step) {
   return `
   <div class="screen">
     <header class="app-bar"><h1>${title}</h1></header>
-    <section class="card"><p class="meta">Coming in step ${step}.</p>
-      <p><a class="text-link" href="#/home">Back to home</a></p></section>
+    <section class="card"><p class="meta">${t('comingSoon', step)}</p>
+      <p><a class="text-link" href="#/home">${t('backHome')}</a></p></section>
   </div>`;
 }
 
-const loadingScreen = `<div class="screen loading" aria-busy="true" aria-label="Loading"></div>`;
+const loadingScreen = () => `<div class="screen loading" aria-busy="true" aria-label="${t('loading')}"></div>`;
 
 // ---- Routes ------------------------------------------------------------------
 const routes = {
@@ -85,9 +92,9 @@ const routes = {
   },
   // "#/goal/new" adds a goal, "#/goal/<id>" edits one
   '/goal': (rest) => ({ html: renderEditor(rest[0] || 'new', today()), mount: mountEditor }),
-  '/menu': () => ({ html: renderMenu(), mount: mountMenu }),
+  '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
   '/letter': () => letterRoute(today()),
-  '/share': () => comingSoon('Share my 2027 goals', 6),
+  '/share': () => comingSoon(t('shareGoals', num(YEAR)), 6),
 };
 
 // ---- Drawing the screen --------------------------------------------------------
@@ -106,14 +113,14 @@ function currentRoute() {
 function loadErrorScreen(err) {
   return `
   <div class="screen">
-    <header class="app-bar"><h1>Then what?</h1></header>
+    <header class="app-bar"><h1>${t('appName')}</h1></header>
     <section class="card">
-      <h3>Couldn't load your goals</h3>
+      <h3>${t('loadErrorTitle')}</h3>
       <p class="meta">${err?.code === 'permission-denied'
-        ? "This is a problem on the app's side, not yours. Please try again later."
-        : 'Check your internet connection and try again.'}${err?.code ? ` (${err.code})` : ''}</p>
-      <button type="button" class="btn-primary retry">Try again</button>
-      <button type="button" class="text-btn sign-out-error">Sign out</button>
+        ? t('loadErrorServer')
+        : t('loadErrorNetwork')}${err?.code ? ` (${err.code})` : ''}</p>
+      <button type="button" class="btn-primary retry">${t('tryAgain')}</button>
+      <button type="button" class="text-btn sign-out-error">${t('signOut')}</button>
     </section>
   </div>`;
 }
@@ -126,12 +133,12 @@ function render() {
     return;
   }
   if (authState === 'loading' || (authState === 'signedIn' && !hasData())) {
-    app.innerHTML = loadingScreen;
+    app.innerHTML = loadingScreen();
     return;
   }
   if (authState === 'signedOut') {
     app.innerHTML = renderSignIn();
-    mountSignIn(app);
+    mountSignIn(app, render);
     return;
   }
   const { base, rest } = currentRoute();
@@ -149,9 +156,24 @@ function dataChanged() {
   const saved = getSavedTheme();
   if (saved && saved !== getThemeChoice()) setThemeChoice(saved);
 
+  // The language follows your account too, with two exceptions: a language
+  // picked on the sign-in screen just now wins (and is saved), and an account
+  // with no language yet gets this device's.
+  let langChanged = false;
+  if (hasData()) {
+    const savedLang = getSavedLang();
+    if (sessionStorage.getItem(LANG_PICKED) || !savedLang) {
+      if (savedLang !== getLang()) saveLang(getLang());
+      sessionStorage.removeItem(LANG_PICKED);
+    } else if (savedLang !== getLang()) {
+      setLang(savedLang);
+      langChanged = true;
+    }
+  }
+
   const firstData = (!lastHadData && hasData()) || (!hasData() && getLoadError());
   lastHadData = hasData();
-  if (firstData || ['/home', '/jar'].includes(currentRoute().base)) render();
+  if (firstData || langChanged || ['/home', '/jar'].includes(currentRoute().base)) render();
 }
 
 // Firebase tells us whenever someone signs in or out (and once at start-up).

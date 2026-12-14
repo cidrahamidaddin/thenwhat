@@ -11,16 +11,19 @@ import { CATEGORIES, canDelete } from '../lib/goals.js';
 import { confirmDialog } from '../components/dialog.js';
 import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
+import { t, num, categoryLabel, toLatinDigits } from '../lib/i18n.js';
+import { YEAR } from '../lib/dates.js';
 
 const icons = {
-  back: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,
+  back: `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,
   remove: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
 };
 
+// The label and help text are keys in i18n.js.
 const KINDS = [
-  { value: 'number', label: 'Number', help: 'Count up to a target, like reading 12 books.' },
-  { value: 'steps', label: 'Steps', help: 'Tick off smaller pieces, like join a gym, then run a 5K.' },
-  { value: 'yesno', label: 'Yes/no', help: 'Marked achieved or not in December, like keeping a GPA.' },
+  { value: 'number', label: 'kindNumber', help: 'kindNumberHelp' },
+  { value: 'steps', label: 'kindSteps', help: 'kindStepsHelp' },
+  { value: 'yesno', label: 'kindYesno', help: 'kindYesnoHelp' },
 ];
 
 const NEW_CATEGORY = '__new';
@@ -30,12 +33,12 @@ const MAX_STEPS = 12;
 function stepRow(step = { text: '', done: false }) {
   return `
     <li class="step-row">
-      <label class="step-done" title="Done">
-        <input type="checkbox" ${step.done ? 'checked' : ''} aria-label="Step done">
+      <label class="step-done" title="${t('done')}">
+        <input type="checkbox" ${step.done ? 'checked' : ''} aria-label="${t('stepDone')}">
       </label>
-      <input type="text" class="step-text" maxlength="60" value="${escapeHtml(step.text)}"
-             placeholder="A smaller step" aria-label="Step" autocomplete="off">
-      <button type="button" class="icon-btn small remove-step" aria-label="Remove step">${icons.remove}</button>
+      <input type="text" class="step-text" maxlength="60" dir="auto" value="${escapeHtml(step.text)}"
+             placeholder="${t('stepPlaceholder')}" aria-label="${t('step')}" autocomplete="off">
+      <button type="button" class="icon-btn small remove-step" aria-label="${t('removeStep')}">${icons.remove}</button>
     </li>`;
 }
 
@@ -43,18 +46,17 @@ function stepRow(step = { text: '', done: false }) {
 // otherwise a line saying when it will be.
 function deleteArea(goal, today) {
   if (canDelete(goal, today)) {
-    return '<button type="button" class="text-btn danger delete-goal">Delete goal</button>';
+    return `<button type="button" class="text-btn danger delete-goal">${t('deleteGoal')}</button>`;
   }
-  return `<p class="meta delete-note">You can delete goals in June, at the halfway point.
-          In December's review you can also let any goal go.</p>`;
+  return `<p class="meta delete-note">${t('deleteNote')}</p>`;
 }
 
 function notFound() {
   return `
   <div class="screen">
-    <header class="app-bar"><a class="icon-btn" href="#/home" aria-label="Back to home">${icons.back}</a>
-      <h1>Goal</h1><span class="app-bar-spacer"></span></header>
-    <section class="card"><p class="meta">This goal doesn't exist any more.</p></section>
+    <header class="app-bar"><a class="icon-btn" href="#/home" aria-label="${t('backHome')}">${icons.back}</a>
+      <h1>${t('goal')}</h1><span class="app-bar-spacer"></span></header>
+    <section class="card"><p class="meta">${t('goalGone')}</p></section>
   </div>`;
 }
 
@@ -69,32 +71,32 @@ export function renderEditor(id, today) {
   const kindButtons = KINDS.map((k) => `
     <label class="seg">
       <input type="radio" name="kind" value="${k.value}" ${g.kind === k.value ? 'checked' : ''}>
-      <span>${k.label}</span>
+      <span>${t(k.label)}</span>
     </label>`).join('');
 
   const categoryNames = [...Object.keys(CATEGORIES), ...getCustomCategories()];
   // A goal's category might be a custom one we haven't listed yet.
   if (g.category && !categoryNames.includes(g.category)) categoryNames.push(g.category);
   const categoryOptions = categoryNames.map((c) =>
-    `<option value="${escapeHtml(c)}" ${c === g.category ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+    `<option value="${escapeHtml(c)}" ${c === g.category ? 'selected' : ''}>${escapeHtml(categoryLabel(c))}</option>`).join('');
 
   return `
   <div class="screen editor-screen">
     <header class="app-bar">
-      <a class="icon-btn" href="#/home" aria-label="Back without saving">${icons.back}</a>
-      <h1>${isNew ? 'New goal' : 'Edit goal'}</h1>
+      <a class="icon-btn" href="#/home" aria-label="${t('backNoSave')}">${icons.back}</a>
+      <h1>${isNew ? t('newGoal') : t('editGoal')}</h1>
       <span class="app-bar-spacer"></span>
     </header>
 
     <form class="goal-form" novalidate data-id="${isNew ? '' : escapeHtml(id)}">
       <label class="field">
-        <span class="label">Goal</span>
-        <input name="title" maxlength="80" value="${escapeHtml(g.title)}" placeholder="What do you want to do in 2027?" autocomplete="off">
+        <span class="label">${t('goal')}</span>
+        <input name="title" maxlength="80" dir="auto" value="${escapeHtml(g.title)}" placeholder="${t('titlePlaceholder', num(YEAR))}" autocomplete="off">
       </label>
       <p class="error" data-error="title" hidden></p>
 
       <fieldset class="field">
-        <legend class="label">Kind</legend>
+        <legend class="label">${t('kind')}</legend>
         <div class="segmented">${kindButtons}</div>
         <p class="meta kind-help"></p>
       </fieldset>
@@ -102,56 +104,60 @@ export function renderEditor(id, today) {
       <section data-kind="number" class="kind-fields">
         <div class="field-row">
           <label class="field">
-            <span class="label">Target</span>
-            <input name="target" inputmode="numeric" value="${escapeHtml(g.target ?? '')}" placeholder="e.g. 12" autocomplete="off">
+            <span class="label">${t('target')}</span>
+            <input name="target" inputmode="numeric" value="${g.target === '' || g.target == null ? '' : num(g.target)}" placeholder="${t('targetPlaceholder')}" autocomplete="off">
           </label>
           <label class="field">
-            <span class="label">Of what <span class="optional">(optional)</span></span>
-            <input name="unit" maxlength="20" value="${escapeHtml(g.unit ?? '')}" placeholder="e.g. books" autocomplete="off">
+            <span class="label">${t('ofWhat')} <span class="optional">${t('optional')}</span></span>
+            <input name="unit" maxlength="20" dir="auto" value="${escapeHtml(g.unit ?? '')}" placeholder="${t('ofWhatPlaceholder')}" autocomplete="off">
           </label>
         </div>
         <p class="error" data-error="target" hidden></p>
         <label class="field">
-          <span class="label">So far</span>
-          <input name="current" inputmode="numeric" value="${escapeHtml(g.current ?? 0)}" autocomplete="off">
+          <span class="label">${t('soFar')}</span>
+          <input name="current" inputmode="numeric" value="${num(g.current ?? 0)}" autocomplete="off">
         </label>
         <p class="error" data-error="current" hidden></p>
       </section>
 
       <section data-kind="steps" class="kind-fields">
-        <span class="label">Steps</span>
+        <span class="label">${t('steps')}</span>
         <ol class="steps-list">${steps.map(stepRow).join('')}</ol>
-        <button type="button" class="text-btn add-step">Add a step</button>
+        <button type="button" class="text-btn add-step">${t('addStep')}</button>
         <p class="error" data-error="steps" hidden></p>
       </section>
 
       <label class="field">
-        <span class="label">Category</span>
+        <span class="label">${t('category')}</span>
         <select name="category">
-          <option value="" disabled ${g.category ? '' : 'selected'}>Choose a category</option>
+          <option value="" disabled ${g.category ? '' : 'selected'}>${t('chooseCategory')}</option>
           ${categoryOptions}
-          <option value="${NEW_CATEGORY}">Add your own...</option>
+          <option value="${NEW_CATEGORY}">${t('addOwnCategory')}</option>
         </select>
       </label>
       <label class="field" data-new-category hidden>
-        <span class="label">New category</span>
-        <input name="newCategory" maxlength="24" placeholder="e.g. Travel" autocomplete="off">
+        <span class="label">${t('newCategory')}</span>
+        <input name="newCategory" maxlength="24" dir="auto" placeholder="${t('newCategoryPlaceholder')}" autocomplete="off">
       </label>
       <p class="error" data-error="category" hidden></p>
 
       <label class="field">
-        <span class="label">Why <span class="optional">(optional)</span></span>
-        <textarea name="why" rows="2" maxlength="140" placeholder="Why does this goal matter to you? You'll see it at each check-in.">${escapeHtml(g.why ?? '')}</textarea>
+        <span class="label">${t('why')} <span class="optional">${t('optional')}</span></span>
+        <textarea name="why" rows="2" maxlength="140" dir="auto" placeholder="${t('whyPlaceholder')}">${escapeHtml(g.why ?? '')}</textarea>
       </label>
 
-      <button type="submit" class="btn-primary">${isNew ? 'Add goal' : 'Save changes'}</button>
+      <button type="submit" class="btn-primary">${isNew ? t('addGoalButton') : t('saveChanges')}</button>
       ${isNew ? '' : deleteArea(goal, today)}
     </form>
   </div>`;
 }
 
-// Whole numbers only: "12" → 12, "abc" or "1.5" → NaN
-const wholeNumber = (text) => (/^\s*\d+\s*$/.test(text) ? Number(text) : NaN);
+// Whole numbers only: "12" → 12, "abc" or "1.5" → NaN.
+// Arabic digits are accepted too: "١٢" → 12.
+const wholeNumber = (text) => {
+  const latin = toLatinDigits(text);
+  return /^\s*\d+\s*$/.test(latin) ? Number(latin) : NaN;
+};
 
 export function mountEditor(root) {
   const form = root.querySelector('.goal-form');
@@ -164,7 +170,7 @@ export function mountEditor(root) {
   function showKind() {
     const kind = form.elements.kind.value;
     form.querySelectorAll('.kind-fields').forEach((s) => { s.hidden = s.dataset.kind !== kind; });
-    form.querySelector('.kind-help').textContent = KINDS.find((k) => k.value === kind).help;
+    form.querySelector('.kind-help').textContent = t(KINDS.find((k) => k.value === kind).help);
   }
   form.querySelectorAll('input[name="kind"]').forEach((r) => r.addEventListener('change', showKind));
   showKind();
@@ -235,26 +241,26 @@ export function mountEditor(root) {
     Object.keys(ERROR_FIELDS).forEach((k) => showError(k, ''));
 
     const title = f.title.value.trim();
-    if (!title) fail('title', 'Give your goal a name.');
+    if (!title) fail('title', t('errTitle'));
 
     const goal = { title, kind, why: f.why.value.trim() };
 
     if (kind === 'number') {
       const target = wholeNumber(f.target.value);
       const current = f.current.value.trim() === '' ? 0 : wholeNumber(f.current.value);
-      if (!(target >= 1)) fail('target', 'The target needs to be a whole number, 1 or more.');
-      if (Number.isNaN(current)) fail('current', '"So far" needs to be a whole number.');
+      if (!(target >= 1)) fail('target', t('errTarget'));
+      if (Number.isNaN(current)) fail('current', t('errCurrent'));
       Object.assign(goal, { target, current, unit: f.unit.value.trim() });
     } else if (kind === 'steps') {
       goal.steps = [...list.querySelectorAll('.step-row')]
         .map((row) => ({ text: row.querySelector('.step-text').value.trim(), done: row.querySelector('input[type=checkbox]').checked }))
         .filter((s) => s.text);
-      if (goal.steps.length < 2) fail('steps', 'Add at least two steps.');
+      if (goal.steps.length < 2) fail('steps', t('errSteps'));
     }
 
     let category = f.category.value;
     if (category === NEW_CATEGORY) category = f.newCategory.value.trim();
-    if (!category) fail('category', 'Pick a category, or add your own.');
+    if (!category) fail('category', t('errCategory'));
     goal.category = category;
 
     if (!ok) {
@@ -271,11 +277,11 @@ export function mountEditor(root) {
   // --- Delete --------------------------------------------------------------------
   // "async" lets us "await" the pop-up: the code pauses until a button is tapped.
   form.querySelector('.delete-goal')?.addEventListener('click', async () => {
-    const title = getGoal(id)?.title ?? 'this goal';
+    const title = getGoal(id)?.title ?? t('thisGoal');
     const ok = await confirmDialog({
-      title: 'Delete this goal?',
-      message: `"${title}" and its progress will be removed. This can't be undone.`,
-      confirmLabel: 'Delete',
+      title: t('deleteTitle'),
+      message: t('deleteMessage', title),
+      confirmLabel: t('delete'),
       danger: true,
     });
     if (ok) {

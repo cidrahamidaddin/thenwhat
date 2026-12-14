@@ -126,6 +126,7 @@ export const getGoals = () => goals;
 export const getGoal = (id) => goals.find((g) => g.id === id) || null;
 export const getCustomCategories = () => profile.customCategories || [];
 export const getSavedTheme = () => profile.theme;
+export const getSavedLang = () => profile.lang;
 export const getUid = () => uid;
 
 // When the letter was sealed (an ISO date string), or undefined. Kept on the
@@ -183,6 +184,11 @@ export async function sealLetter(text) {
   batch.set(l.doc(l.db, 'users', uid), { letterSealedAt: sealedAt }, { merge: true });
   await batch.commit();
   profile = { ...profile, letterSealedAt: sealedAt };
+}
+
+export function saveLang(lang) {
+  profile = { ...profile, lang };
+  setDoc(userDoc(), { lang }, { merge: true }).catch(report);
 }
 
 function rememberCategory(name) {

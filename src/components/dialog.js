@@ -14,8 +14,9 @@
   then gives back true (confirm) or false (cancel).
 */
 import { escapeHtml } from '../lib/html.js';
+import { t } from '../lib/i18n.js';
 
-export function confirmDialog({ title, message, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false }) {
+export function confirmDialog({ title, message, confirmLabel = t('ok'), cancelLabel = t('cancel'), danger = false }) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal';

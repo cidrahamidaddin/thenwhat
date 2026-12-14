@@ -7,13 +7,14 @@
                updates the note card and the jar's highlight.
 */
 import {
-  YEAR, DAYS_IN_YEAR, MONTHS, dayOfYear, lastDayOfMonth,
+  YEAR, DAYS_IN_YEAR, dayOfYear, lastDayOfMonth,
   countdownText, formatMonthDay,
 } from '../lib/dates.js';
 import { jarSvg, MONTH_COLORS } from '../components/jar.js';
 import { escapeHtml } from '../lib/html.js';
+import { t, num, monthName, monthShort } from '../lib/i18n.js';
 
-const back = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+const back = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
 
 // What state is a month in, on a given day?
 //  done:    check-in saved (has its color)
@@ -34,32 +35,34 @@ function noteCard(m, today, checkedIn, notes) {
   let body;
   if (state === 'done') {
     body = notes[m]
-      ? `<p class="note-text">${escapeHtml(notes[m])}</p>`
-      : `<p class="meta">No note this month.</p>`;
+      ? `<p class="note-text" dir="auto">${escapeHtml(notes[m])}</p>`
+      : `<p class="meta">${t('noNote')}</p>`;
   } else if (state === 'current') {
     const end = lastDayOfMonth(YEAR, m);
-    body = `<p class="meta">Check-in on ${formatMonthDay(end)}, ${countdownText(today, end).toLowerCase()}.</p>`;
+    body = `<p class="meta">${t('checkInOn', formatMonthDay(end), countdownText(today, end))}</p>`;
   } else if (state === 'missed') {
-    body = `<p class="meta">No check-in this month.</p>`;
+    body = `<p class="meta">${t('noCheckIn')}</p>`;
   } else {
-    body = `<p class="meta">This month hasn't started yet.</p>`;
+    body = `<p class="meta">${t('notStarted')}</p>`;
   }
-  return `<h3>${MONTHS[m]}</h3>${body}`;
+  return `<h3>${monthName(m)}</h3>${body}`;
 }
 
-const HINT = `<p class="meta">Choose a month to see its layer and read its note.</p>`;
+// A function, so it's in the language that's active when it's shown.
+const hint = () => `<p class="meta">${t('jarHint')}</p>`;
 
 export function renderJar({ today, checkedIn, notes, testMode }) {
   const day = Math.min(dayOfYear(today), DAYS_IN_YEAR);
 
-  const chips = MONTHS.map((name, m) => {
+  const chips = Array.from({ length: 12 }, (_, m) => {
+    const name = monthName(m);
     const state = monthState(m, today, checkedIn);
     const color = state === 'done' ? MONTH_COLORS[m] : '';
     return `
       <button class="chip is-${state}" data-month="${m}" aria-pressed="false"
               ${state === 'future' ? 'disabled' : ''} aria-label="${name}">
         <span class="dot" ${color ? `style="background:${color}"` : ''}></span>
-        ${name.slice(0, 3)}
+        ${monthShort(m)}
       </button>`;
   }).join('');
 
@@ -73,20 +76,20 @@ export function renderJar({ today, checkedIn, notes, testMode }) {
   return `
   <div class="screen jar-screen">
     <header class="app-bar">
-      <a class="icon-btn" href="#/home" aria-label="Back to home">${back}</a>
-      <h1>Your jar</h1>
+      <a class="icon-btn" href="#/home" aria-label="${t('backHome')}">${back}</a>
+      <h1>${t('yourJar')}</h1>
       <span class="app-bar-spacer"></span>
     </header>
 
     <div class="jar-layout">
       <div class="jar-side">
-        <div class="jar-big">${jarSvg({ day, checkedIn, label: `Jar with ${day} of ${DAYS_IN_YEAR} marbles` })}</div>
-        <p class="jar-count">${day} of ${DAYS_IN_YEAR} marbles</p>
+        <div class="jar-big">${jarSvg({ day, checkedIn, label: t('jarLabel', num(day), num(DAYS_IN_YEAR)) })}</div>
+        <p class="jar-count">${t('jarCount', num(day), num(DAYS_IN_YEAR))}</p>
       </div>
 
       <div class="jar-panel">
-        <div class="chips" role="group" aria-label="Months">${chips}</div>
-        <section class="card note-card" aria-live="polite">${HINT}</section>
+        <div class="chips" role="group" aria-label="${t('months')}">${chips}</div>
+        <section class="card note-card" aria-live="polite">${hint()}</section>
         ${slider}
       </div>
     </div>
@@ -106,7 +109,7 @@ export function mountJar(root, ctx, { ctxForDay, onTestDay }) {
     const wasOn = chip.getAttribute('aria-pressed') === 'true';
     root.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', !wasOn && c === chip));
     jar.className = wasOn ? 'jar-big' : `jar-big focus-${m}`;
-    card.innerHTML = wasOn ? HINT : noteCard(m, ctx.today, ctx.checkedIn, ctx.notes);
+    card.innerHTML = wasOn ? hint() : noteCard(m, ctx.today, ctx.checkedIn, ctx.notes);
   });
 
   const range = root.querySelector('#test-range');
@@ -117,7 +120,7 @@ export function mountJar(root, ctx, { ctxForDay, onTestDay }) {
       const c = ctxForDay(n);
       root.querySelector('#test-day').textContent = n;
       jar.innerHTML = jarSvg({ day: n, checkedIn: c.checkedIn });
-      root.querySelector('.jar-count').textContent = `${n} of ${DAYS_IN_YEAR} marbles`;
+      root.querySelector('.jar-count').textContent = t('jarCount', num(n), num(DAYS_IN_YEAR));
     });
     // When let go: redraw the whole screen so the chips and note match too.
     range.addEventListener('change', () => onTestDay(Number(range.value)));

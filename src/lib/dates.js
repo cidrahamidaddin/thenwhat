@@ -3,13 +3,11 @@
   their calendar), never UTC, so "Day N" changes at the user's midnight.
 */
 
+import { t, dateLong, dateMonthDay } from './i18n.js';
+
 export const YEAR = 2027;
 export const DAYS_IN_YEAR = 365; // 2027 is not a leap year
 
-export const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
 // Whole days between two local dates, ignoring the time of day.
 // We rebuild each date in UTC from its year/month/day so daylight-saving
@@ -40,23 +38,17 @@ export function nextCheckIn(today) {
   return lastDayOfMonth(YEAR, today.getMonth());
 }
 
-// "Today", "Tomorrow" or "in N days"
+// "Today", "Tomorrow" or "in N days" (in the current language)
 export function countdownText(today, target) {
   const d = daysBetween(today, target);
-  if (d === 0) return 'Today';
-  if (d === 1) return 'Tomorrow';
-  return `in ${d} days`;
+  if (d === 0) return t('today');
+  if (d === 1) return t('tomorrow');
+  return t('inDays', d);
 }
 
-export function formatLong(date) {
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
-  });
-}
-
-export function formatMonthDay(date) {
-  return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
-}
+// The date formats live in i18n.js, which knows the language.
+export const formatLong = dateLong;          // Monday, March 15, 2027
+export const formatMonthDay = dateMonthDay;  // March 31
 
 // While testing, add ?date=2027-03-15 to the URL to pretend it's that day.
 export function getToday() {

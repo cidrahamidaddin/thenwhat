@@ -13,6 +13,11 @@
         var choice = localStorage.getItem('thenwhat.theme') || 'auto';
         var dark = choice === 'dark' || (choice === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        // Language and direction (same logic as src/lib/i18n.js)
+        var lang = localStorage.getItem('thenwhat.lang');
+        if (lang !== 'ar' && lang !== 'en') lang = (navigator.language || '').indexOf('ar') === 0 ? 'ar' : 'en';
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       })();
     </script>
     <meta name="description" content="Then What? Keep your 2027 goals alive for the other 364 days." />

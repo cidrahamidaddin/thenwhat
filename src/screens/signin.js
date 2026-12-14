@@ -3,6 +3,8 @@
 */
 import { jarSvg } from '../components/jar.js';
 import { signIn } from '../lib/auth.js';
+import { t, num, getLang, setLang } from '../lib/i18n.js';
+import { YEAR } from '../lib/dates.js';
 
 const googleLogo = `<svg viewBox="0 0 48 48" aria-hidden="true" class="g-logo">
   <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/>
@@ -14,12 +16,14 @@ const googleLogo = `<svg viewBox="0 0 48 48" aria-hidden="true" class="g-logo">
 export function renderSignIn() {
   return `
   <div class="screen signin">
-    <div class="signin-jar">${jarSvg({ day: 120, checkedIn: new Set([0, 1, 2]), label: 'A jar filling with marbles' })}</div>
-    <h1 class="signin-title">Then what?</h1>
-    <p class="signin-tagline">For the other 364 days.</p>
-    <p class="signin-text">Set your 2027 goals, check in at the end of every month,
-      and see what you did on December 31.</p>
-    <button class="btn-google" type="button">${googleLogo}<span>Continue with Google</span></button>
+    ${getLang() === 'ar'
+      ? '<button type="button" class="lang-switch" data-lang="en" lang="en">English</button>'
+      : '<button type="button" class="lang-switch" data-lang="ar" lang="ar">العربية</button>'}
+    <div class="signin-jar">${jarSvg({ day: 120, checkedIn: new Set([0, 1, 2]), label: t('signInJar') })}</div>
+    <h1 class="signin-title">${t('appName')}</h1>
+    <p class="signin-tagline">${t('tagline')}</p>
+    <p class="signin-text">${t('signInText', num(YEAR))}</p>
+    <button class="btn-google" type="button">${googleLogo}<span>${t('continueGoogle')}</span></button>
     <p class="error signin-error" role="alert" hidden></p>
   </div>`;
 }
@@ -32,11 +36,11 @@ function message(err) {
     case 'auth/cancelled-popup-request':
       return ''; // they closed the window themselves: no need to complain
     case 'auth/popup-blocked':
-      return 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.';
+      return t('errPopupBlocked');
     case 'auth/network-request-failed':
-      return 'No internet connection. Check it and try again.';
+      return t('errOffline');
     default:
-      return `Sign-in didn't work${err.code ? ` (${err.code})` : ''}. Please try again.`;
+      return t('errSignIn', err.code);
   }
 }
 
@@ -47,7 +51,18 @@ export function showSignInError(root, err) {
   el.hidden = !el.textContent;
 }
 
-export function mountSignIn(root) {
+// Remembered for this visit, so the language picked here is kept after sign-in
+// even if the account was set to the other one (see main.js).
+export const LANG_PICKED = 'thenwhat.langPicked';
+
+// redraw() draws the screen again after switching language.
+export function mountSignIn(root, redraw) {
+  root.querySelector('.lang-switch').addEventListener('click', (e) => {
+    setLang(e.currentTarget.dataset.lang);
+    sessionStorage.setItem(LANG_PICKED, '1');
+    redraw();
+  });
+
   const btn = root.querySelector('.btn-google');
   btn.addEventListener('click', async () => {
     btn.disabled = true;

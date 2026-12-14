@@ -43,8 +43,10 @@
   --cat-other: #4C6A69;
 
   /* Fonts (self-hosted, see main.js) */
-  --font-heading: "Space Grotesk Variable", system-ui, sans-serif;
-  --font-body: "Inter Variable", system-ui, sans-serif;
+  /* Arabic letters aren't in Space Grotesk or Inter, so the browser takes
+     them (and Arabic digits) from the next font in the list: Cairo. */
+  --font-heading: "Space Grotesk Variable", "Cairo Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Cairo Variable", system-ui, sans-serif;
 
   /* Shape */
   --radius-card: 16px;

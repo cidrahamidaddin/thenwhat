@@ -117,16 +117,22 @@ export function renderHome({ today, goals, checkedIn }) {
       <a class="icon-btn" href="#/menu" aria-label="Account and more">${icons.person}</a>
     </header>
 
-    ${topCard(today, checkedIn)}
-    ${shareBanner(today, goals)}
+    <div class="home-layout">
+      <div class="home-side">
+        ${topCard(today, checkedIn)}
+        ${shareBanner(today, goals)}
+      </div>
 
-    <div class="section-head">
-      <h2>Your goals</h2>
-      <a class="icon-btn" href="#/goal/new" aria-label="Add a goal">${icons.plus}</a>
-    </div>
+      <div class="home-main">
+        <div class="section-head">
+          <h2>Your goals</h2>
+          <a class="icon-btn" href="#/goal/new" aria-label="Add a goal">${icons.plus}</a>
+        </div>
 
-    <div class="goal-list">
-      ${goals.length ? goals.map(goalCard).join('') : emptyGoals()}
+        <div class="goal-list">
+          ${goals.length ? goals.map(goalCard).join('') : emptyGoals()}
+        </div>
+      </div>
     </div>
   </div>`;
 }

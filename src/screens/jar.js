@@ -47,7 +47,7 @@ function noteCard(m, today, checkedIn, notes) {
   return `<h3>${MONTHS[m]}</h3>${body}`;
 }
 
-const HINT = `<p class="meta">Tap a month to see its layer and read its note.</p>`;
+const HINT = `<p class="meta">Choose a month to see its layer and read its note.</p>`;
 
 export function renderJar({ today, checkedIn, notes, testMode }) {
   const day = Math.min(dayOfYear(today), DAYS_IN_YEAR);
@@ -78,13 +78,18 @@ export function renderJar({ today, checkedIn, notes, testMode }) {
       <span class="app-bar-spacer"></span>
     </header>
 
-    <div class="jar-big">${jarSvg({ day, checkedIn, label: `Jar with ${day} of ${DAYS_IN_YEAR} marbles` })}</div>
-    <p class="jar-count">${day} of ${DAYS_IN_YEAR} marbles</p>
+    <div class="jar-layout">
+      <div class="jar-side">
+        <div class="jar-big">${jarSvg({ day, checkedIn, label: `Jar with ${day} of ${DAYS_IN_YEAR} marbles` })}</div>
+        <p class="jar-count">${day} of ${DAYS_IN_YEAR} marbles</p>
+      </div>
 
-    <div class="chips" role="group" aria-label="Months">${chips}</div>
-
-    <section class="card note-card" aria-live="polite">${HINT}</section>
-    ${slider}
+      <div class="jar-panel">
+        <div class="chips" role="group" aria-label="Months">${chips}</div>
+        <section class="card note-card" aria-live="polite">${HINT}</section>
+        ${slider}
+      </div>
+    </div>
   </div>`;
 }
 

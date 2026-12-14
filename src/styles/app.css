@@ -415,3 +415,39 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 [data-theme="dark"] .envelope-title { color: #E9C9A8; }
 .envelope-meta { font-size: 14px; color: #7A6553; margin: 2px 0; }
 [data-theme="dark"] .envelope-meta { color: #C9B49E; }
+
+/* ---------- Bigger screens ----------------------------------------------
+   The app is designed for phones first. These "media queries" only apply
+   when the window is at least a certain width, so phones are unchanged. */
+
+/* A mouse can hover; a finger can't. Only add hover effects for a mouse. */
+@media (hover: hover) {
+  .goal-card:hover, .chip:not(:disabled):hover, .menu-row:hover { background: var(--press); }
+  .icon-btn:hover { background: var(--track); }
+  .goal-card, .chip, .menu-row, .icon-btn { transition: background 0.15s; }
+}
+
+/* Tablets and small laptop windows: a bit wider, goals two per row. */
+@media (min-width: 640px) {
+  .screen { max-width: 600px; padding-left: 32px; padding-right: 32px; }
+  .goal-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .goal-list .empty { grid-column: 1 / -1; } /* the "add your first goal" card spans both */
+}
+
+/* Laptops: home and jar view become two columns. */
+@media (min-width: 960px) {
+  .screen.home, .screen.jar-screen { max-width: 1040px; padding-top: 32px; }
+
+  .home-layout { display: grid; grid-template-columns: 320px 1fr; gap: 40px; align-items: start; }
+  /* sticky: the jar card stays in view while the goals scroll */
+  .home-side { position: sticky; top: 24px; }
+  .home .top-card { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 28px 24px 24px; gap: 20px; }
+  .home .jar-small { width: 150px; }
+  .home .top-info { align-items: center; width: 100%; }
+  .home .checkin-box { width: 100%; }
+  .home .section-head { margin-top: 0; }
+
+  .jar-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; min-height: calc(100dvh - 140px); }
+  .jar-screen .jar-big { width: min(100%, 320px); }
+  .jar-count { margin-bottom: 0; }
+}

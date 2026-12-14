@@ -15,12 +15,12 @@ import { YEAR, daysBetween, countdownText } from '../lib/dates.js';
 import { t, num, dateFull } from '../lib/i18n.js';
 import { getUid, getLetterSealedAt, sealLetter, readLetter } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
+import { appHeader, pageHeading } from '../components/header.js';
 import { confirmDialog } from '../components/dialog.js';
 
 const MAX_LENGTH = 10000;
 const OPENS = new Date(YEAR, 11, 31); // December 31, 2027, local time
 
-const back = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
 
 const draftKey = () => `thenwhat.letterDraft.${getUid()}`;
 const isOpen = (today) => daysBetween(today, OPENS) <= 0;
@@ -42,12 +42,9 @@ const envelope = () => `
 
 function shell(content, extraClass = '') {
   return `
+  ${appHeader({ page: 'letter', title: t('letterTitle'), back: '#/menu', backLabel: t('backAccount') })}
   <div class="screen letter-screen ${extraClass}">
-    <header class="app-bar">
-      <a class="icon-btn" href="#/menu" aria-label="${t('backAccount')}">${back}</a>
-      <h1>${t('letterTitle')}</h1>
-      <span class="app-bar-spacer"></span>
-    </header>
+    ${pageHeading(t('letterTitle'))}
     ${content}
   </div>`;
 }

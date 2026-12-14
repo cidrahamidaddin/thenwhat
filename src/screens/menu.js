@@ -10,8 +10,8 @@ import { t, num, getLang, setLang } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
 import { escapeHtml } from '../lib/html.js';
 import { confirmDialog } from '../components/dialog.js';
+import { appHeader, pageHeading } from '../components/header.js';
 
-const back = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
 const chevron = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 
 const THEMES = [
@@ -42,12 +42,9 @@ export function renderMenu() {
     </label>`).join('');
 
   return `
+  ${appHeader({ title: t('accountTitle'), back: '#/home', backLabel: t('backHome') })}
   <div class="screen menu-screen">
-    <header class="app-bar">
-      <a class="icon-btn" href="#/home" aria-label="${t('backHome')}">${back}</a>
-      <h1>${t('accountTitle')}</h1>
-      <span class="app-bar-spacer"></span>
-    </header>
+    ${pageHeading(t('accountTitle'))}
 
     <section class="card account-card">
       <p class="account-name">${escapeHtml(user?.displayName || t('signedIn'))}</p>

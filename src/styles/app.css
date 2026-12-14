@@ -31,16 +31,15 @@ svg { display: block; }
 .screen {
   max-width: 480px;
   margin: 0 auto;
-  /* env(safe-area-inset-*) keeps content clear of the notch and home bar */
-  padding: calc(16px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  /* env(safe-area-inset-bottom) keeps content clear of the iPhone home bar
+     (the header takes care of the notch at the top) */
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
 }
 
-.app-bar, .section-head {
+.section-head {
   display: flex; align-items: center; justify-content: space-between;
   min-height: var(--tap);
 }
-.app-bar { margin-bottom: 16px; }
-.app-bar h1 { font-size: 22px; font-weight: 700; }
 .section-head { margin: 24px 0 12px; }
 .section-head h2 { font-size: 19px; font-weight: 700; }
 
@@ -131,8 +130,6 @@ svg { display: block; }
 .nowrap { white-space: nowrap; }
 
 /* ---------- Full jar view ---------- */
-.jar-screen .app-bar h1 { font-size: 19px; }
-.app-bar-spacer { width: var(--tap); }          /* balances the back button so the title stays centred */
 
 .jar-big { width: min(62vw, 240px); margin: 8px auto 0; }
 .jar-big .jar-svg { width: 100%; height: auto; }
@@ -170,7 +167,6 @@ svg { display: block; }
 .test-slider input { width: 100%; min-height: var(--tap); accent-color: var(--accent); }
 
 /* ---------- Goal editor ---------- */
-.editor-screen .app-bar h1 { font-size: 19px; }
 .goal-form { display: flex; flex-direction: column; gap: 6px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; padding: 0; border: 0; min-width: 0; }
 .label { font-size: 13px; font-weight: 600; color: var(--text-soft); padding: 0; }
@@ -307,7 +303,6 @@ svg { display: block; }
 .signin-error { max-width: 320px; margin-top: 8px; }
 
 /* ---------- Account menu ---------- */
-.menu-screen .app-bar h1 { font-size: 19px; }
 .account-card { margin-bottom: 20px; }
 .account-name { font: 650 17px var(--font-heading); }
 .menu-section { border: 0; padding: 0; margin: 0 0 20px; display: flex; flex-direction: column; gap: 8px; }
@@ -337,17 +332,20 @@ svg { display: block; }
   --gold: #B8943E;
   --paper-line: #E3D4B4;
   --font-letter: "Lora Variable", "Noto Naskh Arabic Variable", Georgia, serif;
-  min-height: 100dvh;
 }
 /* The whole page behind the letter takes the warm color, not just the column. */
 body:has(.letter-screen) { background: var(--letter-surround); }
-.letter-screen .app-bar h1 { color: var(--burgundy); }
-[data-theme="dark"] .letter-screen .app-bar h1 { color: #E9C9A8; }
-/* Back button: cream paper with a burgundy arrow, not the app's white one */
-.letter-screen .icon-btn { background: var(--paper); border-color: var(--paper-line); }
-.letter-screen .icon-btn svg { stroke: var(--burgundy); }
-[data-theme="dark"] .letter-screen .icon-btn { background: #2B2624; border-color: #3A3330; }
-[data-theme="dark"] .letter-screen .icon-btn svg { stroke: #E9C9A8; }
+/* The header bar takes the letter's colors: cream paper, red-brown title.
+   (The bar sits outside .letter-screen, so we ask: is a letter on the page?) */
+body:has(.letter-screen) .topbar { background: #F6EEDC; border-color: #E3D4B4; }
+body:has(.letter-screen) .topbar .icon-btn { background: #FBF6EA; border-color: #E3D4B4; }
+body:has(.letter-screen) .topbar .icon-btn svg { stroke: #8E3B2F; }
+body:has(.letter-screen) .topbar-title, .letter-screen .page-heading { color: #8E3B2F; }
+[data-theme="dark"] body:has(.letter-screen) .topbar { background: #2B2624; border-color: #3A3330; }
+[data-theme="dark"] body:has(.letter-screen) .topbar .icon-btn { background: #2B2624; border-color: #3A3330; }
+[data-theme="dark"] body:has(.letter-screen) .topbar .icon-btn svg { stroke: #E9C9A8; }
+[data-theme="dark"] body:has(.letter-screen) .topbar-title,
+[data-theme="dark"] .letter-screen .page-heading { color: #E9C9A8; }
 /* The confirm pop-up opened from the letter uses the letter's colors.
    (The pop-up sits outside .letter-screen, so we ask: is a letter on the page?) */
 body:has(.letter-screen) .modal-btn.is-primary { background: var(--letter-button); border-color: var(--letter-button); color: #FBF3E4; }
@@ -436,27 +434,26 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 
 /* Laptops: home and jar view become two columns. */
 @media (min-width: 960px) {
-  /* The header spans the whole window (title top left, buttons top right);
-     the content below is a centered block, also centered vertically when
-     it's shorter than the window. */
+  /* The content is a block 1040px wide, centered in the space under the
+     header, also vertically when it's shorter than the window. */
   .screen.home, .screen.jar-screen {
-    max-width: none; min-height: 100dvh; padding: 24px 40px 40px;
-    display: flex; flex-direction: column;
+    max-width: none; min-height: calc(100dvh - 69px); padding: 32px 40px 40px;
+    display: flex; flex-direction: column; justify-content: center;
   }
-  .home-layout, .jar-layout { width: 100%; max-width: 1040px; margin: auto; }
+  .home-layout, .jar-layout, .jar-screen .page-heading { width: 100%; max-width: 1040px; margin-inline: auto; }
 
   .home-layout { display: grid; grid-template-columns: 320px 1fr; gap: 40px; align-items: start; }
   /* sticky: the jar card stays in view while the goals scroll */
-  .home-side { position: sticky; top: 24px; }
+  .home-side { position: sticky; top: 100px; } /* just under the header */
   .home .top-card { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 28px 24px 24px; gap: 20px; }
   /* clamp(smallest, preferred, largest): the jar shrinks in short windows */
-  .home .jar-small { width: clamp(90px, calc((100dvh - 360px) * 0.7), 150px); }
+  .home .jar-small { width: clamp(80px, calc((100dvh - 440px) * 0.7), 150px); }
   .home .top-info { align-items: center; width: 100%; }
   .home .checkin-box { width: 100%; }
   .home .section-head { margin-top: 0; }
 
   .jar-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
-  .jar-screen .jar-big { width: clamp(140px, calc((100dvh - 170px) * 0.7), 320px); }
+  .jar-screen .jar-big { width: clamp(140px, calc((100dvh - 270px) * 0.7), 320px); }
   .jar-count { margin-bottom: 0; }
 }
 
@@ -497,3 +494,62 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 /* Arabic needs a little more line height to fit its taller letters. */
 [dir="rtl"] body { line-height: 1.6; }
 [dir="rtl"] .day { line-height: 1.35; }
+
+/* ---------- Header bar (src/components/header.js) ------------------------- */
+.topbar {
+  position: sticky; top: 0; z-index: 10;  /* stays at the top when scrolling */
+  display: flex; align-items: center; gap: 12px;
+  min-height: calc(60px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0;  /* clear of the iPhone notch */
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex; align-items: center; gap: 10px; min-height: var(--tap);
+  font: 700 19px var(--font-heading); letter-spacing: -0.01em; color: var(--text);
+}
+.logo { width: 24px; height: auto; }
+.logo-lid { fill: var(--lid); }
+.logo-glass { fill: var(--glass); stroke: var(--glass-line); stroke-width: 1.6; stroke-linejoin: round; }
+.topbar-title {
+  flex: 1; text-align: center;
+  font: 700 17px var(--font-heading);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-nav { display: none; }
+.topbar-profile { margin-inline-start: auto; }
+
+/* Phone, inside a screen: back button, centered title, and an empty space
+   the size of a button on the other side so the title stays centered. */
+.topbar.has-back .brand, .topbar.has-back .topbar-profile { display: none; }
+.topbar.has-back::after { content: ""; width: var(--tap); flex: none; }
+
+/* The page's own heading: hidden on phones (the bar shows the title) but
+   still read out by screen readers. */
+.page-heading {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+  .topbar { min-height: 68px; padding: 0 40px; gap: 8px; }
+  .topbar .topbar-back, .topbar .topbar-title { display: none; }
+  .topbar.has-back .brand { display: flex; }
+  .topbar.has-back .topbar-profile { display: grid; }
+  .topbar.has-back::after { display: none; }
+
+  .topbar-nav { display: flex; gap: 4px; margin-inline-start: 28px; }
+  .topbar-nav a {
+    display: flex; align-items: center; min-height: 40px; padding: 0 14px;
+    border-radius: 10px; font-weight: 600; font-size: 15px; color: var(--text-soft);
+  }
+  .topbar-nav a:hover { color: var(--text); background: var(--press); }
+  .topbar-nav a[aria-current="page"] { color: var(--text); background: var(--track); }
+
+  .page-heading {
+    position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
+    font-size: 26px; margin: 0 0 16px;
+  }
+  /* Home has no visible heading: "Your goals" and the jar card say enough. */
+  .home .page-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}

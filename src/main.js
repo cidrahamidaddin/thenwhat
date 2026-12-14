@@ -37,6 +37,7 @@ import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
+import { appHeader, pageHeading } from './components/header.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -68,8 +69,9 @@ function context(date) {
 
 function comingSoon(title, step) {
   return `
+  ${appHeader({ title, back: '#/home', backLabel: t('backHome') })}
   <div class="screen">
-    <header class="app-bar"><h1>${title}</h1></header>
+    ${pageHeading(title)}
     <section class="card"><p class="meta">${t('comingSoon', step)}</p>
       <p><a class="text-link" href="#/home">${t('backHome')}</a></p></section>
   </div>`;
@@ -113,7 +115,7 @@ function currentRoute() {
 function loadErrorScreen(err) {
   return `
   <div class="screen">
-    <header class="app-bar"><h1>${t('appName')}</h1></header>
+    <h1 class="error-title">${t('appName')}</h1>
     <section class="card">
       <h3>${t('loadErrorTitle')}</h3>
       <p class="meta">${err?.code === 'permission-denied'

@@ -120,6 +120,10 @@ const STRINGS = {
     addFirstText: 'A number to reach, steps to tick off, or a yes/no you decide in December.',
     shareGoals: (year) => `Share my ${year} goals`,
     yourGoals: 'Your goals',
+    navGoals: 'Goals',
+    navJar: 'Jar',
+    navLetter: 'Letter',
+    navLabel: 'Main',
     addGoal: 'Add a goal',
 
     // Jar view
@@ -272,6 +276,10 @@ const STRINGS = {
     addFirstText: 'رقم تصل إليه، أو خطوات تنجزها واحدة تلو الأخرى، أو هدف نعم/لا تحسمه في ديسمبر.',
     shareGoals: (year) => `شارك أهدافي لعام ${year}`,
     yourGoals: 'أهدافك',
+    navGoals: 'الأهداف',
+    navJar: 'الجرّة',
+    navLetter: 'الرسالة',
+    navLabel: 'القائمة الرئيسية',
     addGoal: 'أضف هدفًا',
 
     yourJar: 'جرّتك',

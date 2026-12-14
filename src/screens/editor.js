@@ -11,11 +11,11 @@ import { CATEGORIES, canDelete } from '../lib/goals.js';
 import { confirmDialog } from '../components/dialog.js';
 import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
+import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, categoryLabel, toLatinDigits } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
 
 const icons = {
-  back: `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,
   remove: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
 };
 
@@ -53,9 +53,9 @@ function deleteArea(goal, today) {
 
 function notFound() {
   return `
+  ${appHeader({ title: t('goal'), back: '#/home', backLabel: t('backHome') })}
   <div class="screen">
-    <header class="app-bar"><a class="icon-btn" href="#/home" aria-label="${t('backHome')}">${icons.back}</a>
-      <h1>${t('goal')}</h1><span class="app-bar-spacer"></span></header>
+    ${pageHeading(t('goal'))}
     <section class="card"><p class="meta">${t('goalGone')}</p></section>
   </div>`;
 }
@@ -81,12 +81,9 @@ export function renderEditor(id, today) {
     `<option value="${escapeHtml(c)}" ${c === g.category ? 'selected' : ''}>${escapeHtml(categoryLabel(c))}</option>`).join('');
 
   return `
+  ${appHeader({ title: isNew ? t('newGoal') : t('editGoal'), back: '#/home', backLabel: t('backNoSave') })}
   <div class="screen editor-screen">
-    <header class="app-bar">
-      <a class="icon-btn" href="#/home" aria-label="${t('backNoSave')}">${icons.back}</a>
-      <h1>${isNew ? t('newGoal') : t('editGoal')}</h1>
-      <span class="app-bar-spacer"></span>
-    </header>
+    ${pageHeading(isNew ? t('newGoal') : t('editGoal'))}
 
     <form class="goal-form" novalidate data-id="${isNew ? '' : escapeHtml(id)}">
       <label class="field">

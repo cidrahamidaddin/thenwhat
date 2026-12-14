@@ -9,10 +9,10 @@ import {
 import { jarSvg } from '../components/jar.js';
 import { categoryColor, progress } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
+import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, categoryLabel } from '../lib/i18n.js';
 
 const icons = {
-  person: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
   chevron: `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
 };
@@ -112,11 +112,9 @@ function shareBanner(today, goals) {
 
 export function renderHome({ today, goals, checkedIn }) {
   return `
+  ${appHeader({ page: 'home' })}
   <div class="screen home">
-    <header class="app-bar">
-      <h1>${t('appName')}</h1>
-      <a class="icon-btn" href="#/menu" aria-label="${t('account')}">${icons.person}</a>
-    </header>
+    ${pageHeading(t('appName'))}
 
     <div class="home-layout">
       <div class="home-side">

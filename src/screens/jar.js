@@ -12,9 +12,9 @@ import {
 } from '../lib/dates.js';
 import { jarSvg, MONTH_COLORS } from '../components/jar.js';
 import { escapeHtml } from '../lib/html.js';
+import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, monthName, monthShort } from '../lib/i18n.js';
 
-const back = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
 
 // What state is a month in, on a given day?
 //  done:    check-in saved (has its color)
@@ -74,12 +74,9 @@ export function renderJar({ today, checkedIn, notes, testMode }) {
     </label>` : '';
 
   return `
+  ${appHeader({ page: 'jar', title: t('yourJar'), back: '#/home', backLabel: t('backHome') })}
   <div class="screen jar-screen">
-    <header class="app-bar">
-      <a class="icon-btn" href="#/home" aria-label="${t('backHome')}">${back}</a>
-      <h1>${t('yourJar')}</h1>
-      <span class="app-bar-spacer"></span>
-    </header>
+    ${pageHeading(t('yourJar'))}
 
     <div class="jar-layout">
       <div class="jar-side">

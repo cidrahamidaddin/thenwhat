@@ -429,7 +429,9 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 @media (min-width: 640px) {
   .screen { max-width: 600px; padding-left: 32px; padding-right: 32px; }
   .goal-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .goal-list .empty { grid-column: 1 / -1; } /* the "add your first goal" card spans both */
+  /* A card that's alone (the "add your first goal" card, or your only goal)
+     spans both columns instead of leaving the right half empty. */
+  .goal-list > :only-child { grid-column: 1 / -1; }
 }
 
 /* Laptops: home and jar view become two columns. */

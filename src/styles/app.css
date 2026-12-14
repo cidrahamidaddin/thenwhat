@@ -333,7 +333,7 @@ svg { display: block; }
 .letter-screen {
   --paper: #F6EEDC;
   --ink: #3A2A24;
-  --burgundy: #7A1F2B;
+  --burgundy: #8E3B2F; /* deep red-brown, from the salmon family */
   --gold: #B8943E;
   --paper-line: #E3D4B4;
   --font-letter: "Lora Variable", Georgia, serif;
@@ -343,7 +343,15 @@ svg { display: block; }
 body:has(.letter-screen) { background: var(--letter-surround); }
 .letter-screen .app-bar h1 { color: var(--burgundy); }
 [data-theme="dark"] .letter-screen .app-bar h1 { color: #E9C9A8; }
-[data-theme="dark"] .letter-screen .icon-btn { color: #E9C9A8; }
+/* Back button: cream paper with a burgundy arrow, not the app's white one */
+.letter-screen .icon-btn { background: var(--paper); border-color: var(--paper-line); }
+.letter-screen .icon-btn svg { stroke: var(--burgundy); }
+[data-theme="dark"] .letter-screen .icon-btn { background: #2B2624; border-color: #3A3330; }
+[data-theme="dark"] .letter-screen .icon-btn svg { stroke: #E9C9A8; }
+/* The confirm pop-up opened from the letter uses the letter's colors.
+   (The pop-up sits outside .letter-screen, so we ask: is a letter on the page?) */
+body:has(.letter-screen) .modal-btn.is-primary { background: var(--letter-button); border-color: var(--letter-button); color: #FBF3E4; }
+body:has(.letter-screen) .modal h2 { font-family: "Lora Variable", Georgia, serif; }
 
 .paper {
   background: var(--paper);
@@ -399,7 +407,7 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 .env-body { fill: var(--paper); stroke: #E3D4B4; stroke-width: 1; }
 .env-flap { fill: #EFE3C8; stroke: var(--paper-line); stroke-width: 1; }
 .env-fold { stroke: var(--paper-line); stroke-width: 1; fill: none; }
-.seal-drip { fill: #63171F; }
+.seal-drip { fill: #6E2B22; }
 .seal { fill: var(--burgundy); }
 .seal-ring { fill: none; stroke: var(--gold); stroke-width: 1; }
 .seal-text { font: 600 7px var(--font-letter); fill: var(--gold); letter-spacing: 0.04em; }

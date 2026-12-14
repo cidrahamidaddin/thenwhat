@@ -30,6 +30,7 @@
   --marble-unchecked: #CFCAC0; /* current month, before its check-in */
   --danger: #B8432F;       /* Delete button (white text on it: 5.4:1) */
   --letter-surround: #EFE4CC; /* around the letter paper */
+  --letter-button: #8E3B2F;   /* same as the letter's burgundy */
 
   /* Category text colors (all 4.5:1 or better on the card) */
   --cat-academic: #8A6410;
@@ -52,7 +53,7 @@
 }
 
 :root[data-theme="dark"] {
-  --letter-surround: #2A1A1D;
+  --letter-surround: #1E1B1A; /* charcoal with a little warmth */
   color-scheme: dark;
   /* From the plan (dark mode) */
   --bg: #161718;

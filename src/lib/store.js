@@ -19,7 +19,9 @@ import { SAMPLE_GOALS, CATEGORIES } from './goals.js';
 let uid = null;
 let goals = [];
 let profile = {};
-let goalsLoaded = false;
+let goalsLoaded = false;  // the server has answered at least once
+let anySnapshot = false;  // we have data to show (maybe from the offline copy)
+let loadError = null;     // set if Firestore refused to send the goals
 let unsubscribers = [];
 let onChange = () => {};
 
@@ -47,14 +49,20 @@ export function startSync(userId, changed) {
 
   unsubscribers.push(onSnapshot(goalsCol(), (snap) => {
     goals = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byCreated);
+    anySnapshot = true;
     // Only decide "this account has no goals" from the server's answer,
     // not from an empty offline copy.
     if (!goalsLoaded && !snap.metadata.fromCache) {
       goalsLoaded = true;
       if (goals.length === 0) firstTimeSetup();
     }
+    loadError = null;
     onChange();
-  }, report));
+  }, (err) => {
+    report(err);
+    loadError = err;
+    onChange();
+  }));
 
   unsubscribers.push(onSnapshot(userDoc(), (snap) => {
     profile = snap.data() || {};
@@ -72,6 +80,8 @@ export function stopSync() {
   goals = [];
   profile = {};
   goalsLoaded = false;
+  anySnapshot = false;
+  loadError = null;
 }
 
 // A brand-new account: bring over goals made on this device before sign-in
@@ -101,6 +111,8 @@ function firstTimeSetup() {
 // ---- Reading -----------------------------------------------------------------
 
 export const isSignedIn = () => uid !== null;
+export const hasData = () => anySnapshot;
+export const getLoadError = () => loadError;
 export const getGoals = () => goals;
 export const getGoal = (id) => goals.find((g) => g.id === id) || null;
 export const getCustomCategories = () => profile.customCategories || [];

@@ -9,9 +9,9 @@
 */
 import {
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-  onAuthStateChanged, signOut as fbSignOut,
+  onAuthStateChanged, signOut as fbSignOut, signInWithCredential,
 } from 'firebase/auth';
-import { auth } from './firebase.js';
+import { auth, usingEmulator } from './firebase.js';
 
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' }); // always let you pick the account
@@ -36,4 +36,12 @@ export function onUser(callback) {
 // After a redirect sign-in, this reports any error that happened at Google.
 export function redirectError() {
   return getRedirectResult(auth).then(() => null, (err) => err);
+}
+
+// Testing only, and only with ?emulator on this computer: sign in as a
+// made-up Google account without opening Google at all. The Auth emulator
+// accepts this fake account; the real Firebase never would.
+if (usingEmulator) {
+  window.__testSignIn = (email = 'tester@example.com') => signInWithCredential(auth,
+    GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name: 'Test Person' })));
 }

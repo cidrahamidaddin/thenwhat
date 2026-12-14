@@ -278,3 +278,46 @@ svg { display: block; }
 .modal[open] { animation: modal-in 0.18s ease-out; }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .modal[open] { animation: none; } }
+
+/* ---------- Loading ---------- */
+.loading { min-height: 100vh; }
+
+/* ---------- Sign-in ---------- */
+.signin {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 8px;
+}
+.signin-jar { width: 120px; margin-bottom: 16px; }
+.signin-jar .jar-svg { width: 100%; height: auto; }
+.signin-title { font-size: 34px; font-weight: 700; }
+.signin-tagline { font-size: 17px; font-style: italic; color: var(--text-soft); }
+.signin-text { max-width: 300px; margin: 12px 0 24px; color: var(--text-soft); }
+.btn-google {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  width: min(100%, 320px); min-height: 52px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--card); color: var(--text);
+  font: 600 16px var(--font-body);
+  cursor: pointer;
+}
+.btn-google:disabled { opacity: 0.6; }
+.btn-google:active { background: var(--press); }
+.g-logo { width: 20px; height: 20px; }
+.signin-error { max-width: 320px; margin-top: 8px; }
+
+/* ---------- Account menu ---------- */
+.menu-screen .app-bar h1 { font-size: 19px; }
+.account-card { margin-bottom: 20px; }
+.account-name { font: 650 17px var(--font-heading); }
+.menu-section { border: 0; padding: 0; margin: 0 0 20px; display: flex; flex-direction: column; gap: 8px; }
+.menu-list { padding: 0; overflow: hidden; }
+.menu-row {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 52px; padding: 0 16px;
+  font-weight: 500;
+}
+.menu-row + .menu-row { border-top: 1px solid var(--border); }
+.menu-row:active { background: var(--press); }
+.menu-row svg { width: 18px; height: 18px; fill: none; stroke: var(--text-soft); stroke-width: 2; }
+.sign-out { align-self: center; display: block; margin: 24px auto 0; color: var(--cat-personal); text-decoration: none; }

@@ -436,18 +436,26 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 
 /* Laptops: home and jar view become two columns. */
 @media (min-width: 960px) {
-  .screen.home, .screen.jar-screen { max-width: 1040px; padding-top: 32px; }
+  /* The header spans the whole window (title top left, buttons top right);
+     the content below is a centered block, also centered vertically when
+     it's shorter than the window. */
+  .screen.home, .screen.jar-screen {
+    max-width: none; min-height: 100dvh; padding: 24px 40px 40px;
+    display: flex; flex-direction: column;
+  }
+  .home-layout, .jar-layout { width: 100%; max-width: 1040px; margin: auto; }
 
   .home-layout { display: grid; grid-template-columns: 320px 1fr; gap: 40px; align-items: start; }
   /* sticky: the jar card stays in view while the goals scroll */
   .home-side { position: sticky; top: 24px; }
   .home .top-card { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 28px 24px 24px; gap: 20px; }
-  .home .jar-small { width: 150px; }
+  /* clamp(smallest, preferred, largest): the jar shrinks in short windows */
+  .home .jar-small { width: clamp(90px, calc((100dvh - 360px) * 0.7), 150px); }
   .home .top-info { align-items: center; width: 100%; }
   .home .checkin-box { width: 100%; }
   .home .section-head { margin-top: 0; }
 
-  .jar-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; min-height: calc(100dvh - 140px); }
-  .jar-screen .jar-big { width: min(100%, 320px); }
+  .jar-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  .jar-screen .jar-big { width: clamp(140px, calc((100dvh - 170px) * 0.7), 320px); }
   .jar-count { margin-bottom: 0; }
 }

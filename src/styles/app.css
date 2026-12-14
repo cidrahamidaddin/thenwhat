@@ -321,3 +321,89 @@ svg { display: block; }
 .menu-row:active { background: var(--press); }
 .menu-row svg { width: 18px; height: 18px; fill: none; stroke: var(--text-soft); stroke-width: 2; }
 .sign-out { align-self: center; display: block; margin: 24px auto 0; color: var(--cat-personal); text-decoration: none; }
+
+/* ---- Helpers ---------------------------------------------------------------- */
+/* Hidden on screen, still read out by screen readers. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---- Letter (warm stationery: cream, burgundy, gold) ---------------------- */
+.letter-screen {
+  --paper: #F6EEDC;
+  --ink: #3A2A24;
+  --burgundy: #7A1F2B;
+  --gold: #B8943E;
+  --paper-line: #E3D4B4;
+  --font-letter: "Lora Variable", Georgia, serif;
+  min-height: 100dvh;
+}
+/* The whole page behind the letter takes the warm color, not just the column. */
+body:has(.letter-screen) { background: var(--letter-surround); }
+.letter-screen .app-bar h1 { color: var(--burgundy); }
+[data-theme="dark"] .letter-screen .app-bar h1 { color: #E9C9A8; }
+[data-theme="dark"] .letter-screen .icon-btn { color: #E9C9A8; }
+
+.paper {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px;
+  border-top: 4px solid var(--burgundy);
+  padding: 22px 20px 14px;
+  box-shadow: 0 1px 2px rgba(58, 42, 36, 0.12), 0 8px 24px rgba(58, 42, 36, 0.10);
+}
+.paper-head {
+  font: italic 500 14px var(--font-letter);
+  color: var(--gold);
+  margin: 0 0 8px;
+  letter-spacing: 0.02em;
+}
+/* Ruled lines: a gradient that repeats every line-height. */
+.paper-lines {
+  display: block; width: 100%;
+  font: 17px/32px var(--font-letter);
+  color: var(--ink);
+  background: repeating-linear-gradient(to bottom,
+    transparent 0, transparent 31px, var(--paper-line) 31px, var(--paper-line) 32px);
+  background-attachment: local;
+  border: 0; padding: 0; margin: 0;
+}
+textarea.paper-lines {
+  min-height: calc(32px * 12);
+  resize: none;
+  outline: none;
+}
+textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
+.paper-text { white-space: pre-wrap; overflow-wrap: anywhere; min-height: calc(32px * 6); }
+.paper-foot {
+  display: flex; justify-content: space-between; gap: 12px;
+  font: 12px var(--font-body); color: #8C7A66;
+  margin: 10px 0 0; min-height: 16px;
+}
+.paper-note { font: italic 18px/1.6 var(--font-letter); margin: 24px 0 28px; }
+
+.letter-help { font-size: 13px; color: #7A6553; text-align: center; margin: 14px 8px 0; }
+[data-theme="dark"] .letter-help { color: #C9B49E; }
+.letter-screen .btn-primary {
+  background: var(--burgundy); color: #FBF3E4;
+  margin-top: 12px; width: 100%;
+}
+.letter-screen .btn-primary:disabled { opacity: 0.7; }
+.letter-screen .error { text-align: center; }
+
+/* The sealed envelope */
+.envelope-card { text-align: center; padding: 28px 8px; }
+.envelope { width: min(280px, 80%); height: auto; display: block; margin: 0 auto 20px;
+  filter: drop-shadow(0 8px 18px rgba(58, 42, 36, 0.18)); }
+.env-body { fill: var(--paper); stroke: #E3D4B4; stroke-width: 1; }
+.env-flap { fill: #EFE3C8; stroke: var(--paper-line); stroke-width: 1; }
+.env-fold { stroke: var(--paper-line); stroke-width: 1; fill: none; }
+.seal-drip { fill: #63171F; }
+.seal { fill: var(--burgundy); }
+.seal-ring { fill: none; stroke: var(--gold); stroke-width: 1; }
+.seal-text { font: 600 7px var(--font-letter); fill: var(--gold); letter-spacing: 0.04em; }
+.envelope-title { font: 600 22px var(--font-letter); color: var(--burgundy); margin: 0 0 6px; }
+[data-theme="dark"] .envelope-title { color: #E9C9A8; }
+.envelope-meta { font-size: 14px; color: #7A6553; margin: 2px 0; }
+[data-theme="dark"] .envelope-meta { color: #C9B49E; }

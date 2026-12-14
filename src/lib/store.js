@@ -3,6 +3,7 @@
 
     users/{uid}                 settings: custom categories, theme, time zone
     users/{uid}/goals/{goalId}  one document per goal
+    users/{uid}/letter/2027     the sealed letter (unreadable until Dec 31, 2027)
 
   Screens call the same small functions as before (getGoals, addGoal, ...).
   Reads come from a local copy that onSnapshot keeps up to date: Firestore
@@ -14,13 +15,15 @@ import {
   collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, arrayUnion,
 } from 'firebase/firestore';
 import { db, usingEmulator } from './firebase.js';
+import { letterDb } from './letterdb.js';
 import { SAMPLE_GOALS, CATEGORIES } from './goals.js';
 
 let uid = null;
 let goals = [];
 let profile = {};
 let goalsLoaded = false;  // the server has answered at least once
-let anySnapshot = false;  // we have data to show (maybe from the offline copy)
+let anySnapshot = false;  // we have goals to show (maybe from the offline copy)
+let profileSeen = false;  // ...and the profile (needed to know if the letter is sealed)
 let loadError = null;     // set if Firestore refused to send the goals
 let unsubscribers = [];
 let onChange = () => {};
@@ -66,8 +69,13 @@ export function startSync(userId, changed) {
 
   unsubscribers.push(onSnapshot(userDoc(), (snap) => {
     profile = snap.data() || {};
+    profileSeen = true;
     onChange();
-  }, report));
+  }, (err) => {
+    report(err);
+    profileSeen = true; // don't wait forever; the rest of the app still works
+    onChange();
+  }));
 
   // Remember the time zone, for sending check-in reminders at the right hour.
   setDoc(userDoc(), { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, { merge: true }).catch(report);
@@ -81,6 +89,7 @@ export function stopSync() {
   profile = {};
   goalsLoaded = false;
   anySnapshot = false;
+  profileSeen = false;
   loadError = null;
 }
 
@@ -111,12 +120,26 @@ function firstTimeSetup() {
 // ---- Reading -----------------------------------------------------------------
 
 export const isSignedIn = () => uid !== null;
-export const hasData = () => anySnapshot;
+export const hasData = () => anySnapshot && profileSeen;
 export const getLoadError = () => loadError;
 export const getGoals = () => goals;
 export const getGoal = (id) => goals.find((g) => g.id === id) || null;
 export const getCustomCategories = () => profile.customCategories || [];
 export const getSavedTheme = () => profile.theme;
+export const getUid = () => uid;
+
+// When the letter was sealed (an ISO date string), or undefined. Kept on the
+// profile because the letter itself can't be read until it opens.
+export const getLetterSealedAt = () => profile.letterSealedAt;
+
+// Fetch the letter from the server. Only works once it has opened: before
+// that the security rules refuse. Resolves to the text, or null if there is
+// no letter. Uses the cache-free connection (see letterdb.js).
+export async function readLetter() {
+  const { db: ldb, doc: ldoc, getDoc } = await letterDb();
+  const snap = await getDoc(ldoc(ldb, 'users', uid, 'letter', '2027'));
+  return snap.exists() ? snap.data().text : null;
+}
 
 // ---- Writing -----------------------------------------------------------------
 
@@ -146,6 +169,20 @@ export function deleteGoal(id) {
 export function saveTheme(theme) {
   profile = { ...profile, theme };
   setDoc(userDoc(), { theme }, { merge: true }).catch(report);
+}
+
+// Seal the letter: save it and mark the profile, in one batch (both or
+// neither). Resolves once the server has accepted it, so the screen only
+// says "sealed" when it really is. Rejects if it was already sealed.
+// Uses the cache-free connection, so no copy of the letter stays on the phone.
+export async function sealLetter(text) {
+  const sealedAt = new Date().toISOString();
+  const l = await letterDb();
+  const batch = l.writeBatch(l.db);
+  batch.set(l.doc(l.db, 'users', uid, 'letter', '2027'), { text, sealedAt });
+  batch.set(l.doc(l.db, 'users', uid), { letterSealedAt: sealedAt }, { merge: true });
+  await batch.commit();
+  profile = { ...profile, letterSealedAt: sealedAt };
 }
 
 function rememberCategory(name) {

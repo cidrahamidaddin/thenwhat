@@ -15,6 +15,7 @@
 */
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/lora';
 import './styles/tokens.css';
 import './styles/app.css';
 
@@ -28,6 +29,7 @@ import { renderHome } from './screens/home.js';
 import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
+import { letterRoute } from './screens/letter.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -84,7 +86,7 @@ const routes = {
   // "#/goal/new" adds a goal, "#/goal/<id>" edits one
   '/goal': (rest) => ({ html: renderEditor(rest[0] || 'new', today()), mount: mountEditor }),
   '/menu': () => ({ html: renderMenu(), mount: mountMenu }),
-  '/letter': () => comingSoon('Letter to future me', 5),
+  '/letter': () => letterRoute(today()),
   '/share': () => comingSoon('Share my 2027 goals', 6),
 };
 

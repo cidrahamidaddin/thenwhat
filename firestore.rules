@@ -9,6 +9,7 @@ rules_version = '2';
 // Data layout:
 //   users/{uid}                 one document per person (categories, theme)
 //   users/{uid}/goals/{goalId}  their goals
+//   users/{uid}/letter/2027     the sealed letter to their future self
 //
 // {uid} is the person's sign-in id. request.auth.uid is the id of whoever is
 // making the request. They must match, so you can only touch your own data.
@@ -27,10 +28,19 @@ service cloud.firestore {
 
     // The person's own settings document.
     function validProfile(data) {
-      return data.keys().hasOnly(['customCategories', 'theme', 'timezone'])
+      return data.keys().hasOnly(['customCategories', 'theme', 'timezone', 'letterSealedAt'])
         && (!('customCategories' in data) || (data.customCategories is list && data.customCategories.size() <= 30))
         && (!('theme' in data) || data.theme in ['light', 'dark', 'auto'])
-        && optionalString(data, 'timezone', 60);
+        && optionalString(data, 'timezone', 60)
+        && optionalString(data, 'letterSealedAt', 40);
+    }
+
+    // The letter opens on December 31, 2027. Rules run on Google's clock in
+    // UTC, so we open it at the start of December 30 UTC: by then it is
+    // already December 31 somewhere (New Zealand, Kiribati). The app itself
+    // waits for December 31 on the person's own phone.
+    function letterIsOpen() {
+      return request.time >= timestamp.date(2027, 12, 30);
     }
 
     // A goal must look like what the app saves, with sensible sizes,
@@ -54,6 +64,19 @@ service cloud.firestore {
       match /goals/{goalId} {
         allow read, delete: if signedInAs(uid);
         allow create, update: if signedInAs(uid) && validGoal(request.resource.data);
+      }
+
+      // The sealed letter:
+      //  - written once ("create"); no update or delete rule, so once it is
+      //    sealed nobody can change or remove it
+      //  - can only be read by its writer, and only once it has opened
+      match /letter/{year} {
+        allow create: if signedInAs(uid) && year == '2027' && !letterIsOpen()
+          && request.resource.data.keys().hasOnly(['text', 'sealedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 10000
+          && request.resource.data.sealedAt is string && request.resource.data.sealedAt.size() <= 40;
+        allow read: if signedInAs(uid) && letterIsOpen();
       }
     }
   }

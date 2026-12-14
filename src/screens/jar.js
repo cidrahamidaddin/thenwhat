@@ -74,7 +74,7 @@ export function renderJar({ today, checkedIn, notes, testMode }) {
     </label>` : '';
 
   return `
-  ${appHeader({ page: 'jar', title: t('yourJar'), back: '#/home', backLabel: t('backHome') })}
+  ${appHeader({ page: 'jar', title: t('yourJar'), back: '#/home' })}
   <div class="screen jar-screen">
     ${pageHeading(t('yourJar'))}
 

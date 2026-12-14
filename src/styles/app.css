@@ -306,6 +306,8 @@ svg { display: block; }
 .account-card { margin-bottom: 20px; }
 .account-name { font: 650 17px var(--font-heading); }
 .menu-section { border: 0; padding: 0; margin: 0 0 20px; display: flex; flex-direction: column; gap: 8px; }
+/* the small line under a setting, like "Automatic follows your phone's setting." */
+.menu-section .meta { font-size: 12px; opacity: 0.85; margin-top: -2px; }
 .menu-list { padding: 0; overflow: hidden; }
 .menu-row {
   display: flex; align-items: center; justify-content: space-between;
@@ -539,6 +541,12 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   .topbar.has-back .brand { display: flex; }
   .topbar.has-back .topbar-profile { display: grid; }
   .topbar.has-back::after { display: none; }
+  /* Pages that aren't in the links (profile, goal editor) keep a back button. */
+  .topbar.wide-back .topbar-back { display: grid; margin-inline-end: 8px; }
+  /* The profile button, highlighted while you're on the profile page. */
+  .topbar-profile[aria-current="page"] { background: var(--track); border-color: var(--accent); }
+  /* "Letter to future me" is in the header links, so the menu doesn't repeat it. */
+  .phone-only { display: none !important; }
 
   .topbar-nav { display: flex; gap: 4px; margin-inline-start: 28px; }
   .topbar-nav a {

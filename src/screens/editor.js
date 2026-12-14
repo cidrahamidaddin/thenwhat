@@ -53,7 +53,7 @@ function deleteArea(goal, today) {
 
 function notFound() {
   return `
-  ${appHeader({ title: t('goal'), back: '#/home', backLabel: t('backHome') })}
+  ${appHeader({ title: t('goal'), back: '#/home' })}
   <div class="screen">
     ${pageHeading(t('goal'))}
     <section class="card"><p class="meta">${t('goalGone')}</p></section>

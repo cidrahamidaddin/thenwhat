@@ -9,9 +9,16 @@
   (pageHeading below), because the bar is busy with the links.
 
   appHeader({ page, title, back, backLabel })
-    page       which link to highlight: 'home', 'jar', 'letter' or none
+    page       which link to highlight: 'home', 'jar', 'letter', or 'menu'
+               (the profile button)
     title      the page title (phone bar, and the laptop heading)
-    back       where the back button goes, e.g. '#/home'; none on home
+    back       where the back button goes if there's nowhere to go back to
+               (e.g. the page was opened from a link); none on home
+
+  The back button (and the profile button while you're on the profile
+  page) has the class "js-back": main.js makes it return to the page you
+  came from. Pages that aren't in the laptop links (profile, goal editor)
+  keep their back button on laptops too.
 */
 import { t } from '../lib/i18n.js';
 
@@ -36,17 +43,24 @@ const LINKS = [
   { page: 'letter', href: '#/letter', label: 'navLetter' },
 ];
 
-export function appHeader({ page = '', title = '', back = '', backLabel = '' } = {}) {
+export function appHeader({ page = '', title = '', back = '', backLabel = t('back') } = {}) {
   const links = LINKS.map((l) => `
     <a href="${l.href}" ${l.page === page ? 'aria-current="page"' : ''}>${t(l.label)}</a>`).join('');
+  const inLinks = LINKS.some((l) => l.page === page);
+  const onProfile = page === 'menu';
+
+  // On the profile page, the profile button is highlighted and takes you back.
+  const profile = onProfile
+    ? `<a class="icon-btn topbar-profile js-back" href="${back || '#/home'}" aria-current="page" aria-label="${t('back')}">${icons.person}</a>`
+    : `<a class="icon-btn topbar-profile" href="#/menu" aria-label="${t('account')}">${icons.person}</a>`;
 
   return `
-  <header class="topbar ${back ? 'has-back' : ''}">
-    ${back ? `<a class="icon-btn topbar-back" href="${back}" aria-label="${backLabel}">${icons.back}</a>` : ''}
+  <header class="topbar ${back ? 'has-back' : ''} ${back && !inLinks ? 'wide-back' : ''}">
+    ${back ? `<a class="icon-btn topbar-back js-back" href="${back}" aria-label="${backLabel}">${icons.back}</a>` : ''}
     <a class="brand" href="#/home">${logo}<span>${t('appName')}</span></a>
     ${title ? `<p class="topbar-title" aria-hidden="true">${title}</p>` : ''}
     <nav class="topbar-nav" aria-label="${t('navLabel')}">${links}</nav>
-    <a class="icon-btn topbar-profile" href="#/menu" aria-label="${t('account')}">${icons.person}</a>
+    ${profile}
   </header>`;
 }
 

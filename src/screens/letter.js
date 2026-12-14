@@ -42,7 +42,7 @@ const envelope = () => `
 
 function shell(content, extraClass = '') {
   return `
-  ${appHeader({ page: 'letter', title: t('letterTitle'), back: '#/menu', backLabel: t('backAccount') })}
+  ${appHeader({ page: 'letter', title: t('letterTitle'), back: '#/home' })}
   <div class="screen letter-screen ${extraClass}">
     ${pageHeading(t('letterTitle'))}
     ${content}

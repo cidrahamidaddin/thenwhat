@@ -42,7 +42,7 @@ export function renderMenu() {
     </label>`).join('');
 
   return `
-  ${appHeader({ title: t('accountTitle'), back: '#/home', backLabel: t('backHome') })}
+  ${appHeader({ page: 'menu', title: t('accountTitle'), back: '#/home' })}
   <div class="screen menu-screen">
     ${pageHeading(t('accountTitle'))}
 
@@ -63,7 +63,7 @@ export function renderMenu() {
     </fieldset>
 
     <nav class="card menu-list" aria-label="${t('more')}">
-      <a class="menu-row" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
+      <a class="menu-row phone-only" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
       <a class="menu-row" href="#/share"><span>${t('shareGoals', num(YEAR))}</span>${chevron}</a>
     </nav>
 

@@ -69,7 +69,7 @@ function context(date) {
 
 function comingSoon(title, step) {
   return `
-  ${appHeader({ title, back: '#/home', backLabel: t('backHome') })}
+  ${appHeader({ title, back: '#/home' })}
   <div class="screen">
     ${pageHeading(title)}
     <section class="card"><p class="meta">${t('comingSoon', step)}</p>
@@ -194,6 +194,28 @@ onUser((user) => {
 // If a redirect sign-in failed at Google, say so on the sign-in screen.
 redirectError().then((err) => { if (err) showSignInError(app, err); });
 
+// ---- Going back --------------------------------------------------------------
+// A list of the screens visited in this visit, e.g. ['#/home', '#/jar', '#/menu'].
+// When the new screen is the one before the current one, that was a step
+// back (the browser's back button, or ours), so we drop the last entry.
+const visited = [location.hash || '#/home'];
+function trackVisit() {
+  const hash = location.hash || '#/home';
+  if (visited.length > 1 && visited[visited.length - 2] === hash) visited.pop();
+  else if (visited[visited.length - 1] !== hash) visited.push(hash);
+}
+
+// Back buttons (class "js-back") go to the previous screen if there is one.
+// If the app was opened straight on this screen, they follow their link
+// instead (usually home).
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('.js-back');
+  if (link && visited.length > 1) {
+    e.preventDefault();
+    history.back();
+  }
+});
+
 // Only jump to the top when moving to a different screen, not on a redraw.
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { trackVisit(); render(); window.scrollTo(0, 0); });
 render();

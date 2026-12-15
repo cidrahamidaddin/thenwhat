@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Then What?",
+  "short_name": "Then What?",
+  "description": "Keep your 2027 goals alive for the other 364 days.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF6ED",
+  "theme_color": "#FAF6ED",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

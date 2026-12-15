@@ -268,3 +268,22 @@ document.addEventListener('click', (e) => {
 // Only jump to the top when moving to a different screen, not on a redraw.
 window.addEventListener('hashchange', () => { trackVisit(); render(); window.scrollTo(0, 0); });
 render();
+
+// ---- Working offline -----------------------------------------------------------
+// The service worker (public/sw.js) saves the app's files so it opens without
+// a connection. Only in the built app: while developing, a saved copy would
+// hide the changes you just made.
+async function registerServiceWorker() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  try {
+    await navigator.serviceWorker.register('/sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    // Tell it which files this visit has loaded, so it saves those too.
+    const urls = performance.getEntriesByType('resource').map((e) => e.name)
+      .filter((u) => u.startsWith(location.origin));
+    reg.active?.postMessage({ type: 'cache', urls });
+  } catch (err) {
+    console.warn('Offline support is off:', err);
+  }
+}
+window.addEventListener('load', registerServiceWorker);

@@ -14,6 +14,8 @@ import { t, num, categoryLabel, dateFull } from '../lib/i18n.js';
 
 const icons = {
   plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+  // a tray with an arrow going in: "add from a list"
+  import: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>`,
   chevron: `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
 };
 
@@ -101,6 +103,10 @@ function emptyGoals() {
   <a class="card empty" href="#/goal/new">
     <h3>${t('addFirstTitle')}</h3>
     <p class="meta">${t('addFirstText')}</p>
+  </a>
+  <a class="card empty empty-import" href="#/import">
+    <h3>${t('importTitle')}</h3>
+    <p class="meta">${t('importEmpty')}</p>
   </a>`;
 }
 
@@ -132,7 +138,10 @@ export function renderHome({ today, goals, checkedIn }) {
       <div class="home-main">
         <div class="section-head">
           <h2>${t('yourGoals')}</h2>
-          <a class="icon-btn" href="#/goal/new" aria-label="${t('addGoal')}">${icons.plus}</a>
+          <div class="head-actions">
+            <a class="icon-btn" href="#/import" aria-label="${t('importTitle')}" title="${t('importTitle')}">${icons.import}</a>
+            <a class="icon-btn" href="#/goal/new" aria-label="${t('addGoal')}" title="${t('addGoal')}">${icons.plus}</a>
+          </div>
         </div>
 
         <div class="goal-list">

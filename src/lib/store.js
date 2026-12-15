@@ -146,7 +146,7 @@ export async function readLetter() {
 
 export function addGoal(goal) {
   const ref = doc(goalsCol()); // a new document with a random id
-  const saved = clean({ ...goal, createdAt: new Date().toISOString() });
+  const saved = clean({ createdAt: new Date().toISOString(), ...goal });
   goals = [...goals, { id: ref.id, ...saved }]; // show it right away
   setDoc(ref, saved).catch(report);
   rememberCategory(goal.category);

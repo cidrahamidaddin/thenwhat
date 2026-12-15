@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-ocr.cjs",
     "dev": "vite --host",
+    "prebuild": "node scripts/copy-ocr.cjs",
     "build": "vite build",
     "preview": "vite preview --host"
   },
@@ -18,6 +20,9 @@
     "@fontsource-variable/lora": "^5.3.1",
     "@fontsource-variable/noto-naskh-arabic": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
-    "firebase": "^13.5.0"
+    "@tesseract.js-data/ara": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "firebase": "^13.5.0",
+    "tesseract.js": "^7.0.0"
   }
 }

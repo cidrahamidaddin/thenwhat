@@ -7,3 +7,4 @@ firestore-debug.log
 node_modules
 screenshots
 ui-debug.log
+public/tesseract

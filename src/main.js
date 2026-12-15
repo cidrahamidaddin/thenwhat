@@ -38,6 +38,7 @@ import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
+import { renderImport, mountImport } from './screens/import.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -87,6 +88,7 @@ const routes = {
   '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
   '/letter': () => letterRoute(today()),
   '/share': () => ({ html: renderShare(), mount: mountShare }),
+  '/import': () => ({ html: renderImport(), mount: mountImport }),
 };
 
 // ---- Drawing the screen --------------------------------------------------------

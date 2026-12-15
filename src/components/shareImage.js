@@ -84,6 +84,7 @@ export function drawShareImage(canvas, goals) {
 
   // In Arabic everything starts from the right edge.
   const MARGIN = 96;
+  const SITE = 'thenwhat-4305e.web.app';
   const startX = (x) => (rtl ? WIDTH - x : x);
   ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.textAlign = 'start'; // "start" = left in English, right in Arabic
@@ -100,18 +101,28 @@ export function drawShareImage(canvas, goals) {
   ctx.font = `700 100px ${HEADING}`;
   ctx.fillText(t('imageTitle', num(YEAR)), startX(MARGIN), 365);
 
-  // Footer: "Then what? · for the other 364 days"
+  // Footer: "Then what? · for the other 364 days", and the web address
   const footerY = HEIGHT - 92;
   ctx.strokeStyle = C.border; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(MARGIN, footerY - 70); ctx.lineTo(WIDTH - MARGIN, footerY - 70); ctx.stroke();
   ctx.font = `700 38px ${HEADING}`;
   ctx.fillStyle = C.text;
   const name = t('appName');
-  ctx.fillText(name, startX(MARGIN), footerY);
+  ctx.fillText(name, startX(MARGIN), footerY - 22);
   const nameWidth = ctx.measureText(name).width;
   ctx.font = `400 32px ${BODY}`;
   ctx.fillStyle = C.soft;
-  ctx.fillText(`  ·  ${t('imageFooter')}`, startX(MARGIN + nameWidth), footerY);
+  ctx.fillText(`  ·  ${t('imageFooter')}`, startX(MARGIN + nameWidth), footerY - 22);
+
+  // Underneath: where to find the app. A web address always reads left to
+  // right, even in Arabic, so it's drawn that way on its own.
+  ctx.save();
+  ctx.direction = 'ltr';
+  ctx.textAlign = rtl ? 'right' : 'left';
+  ctx.font = `600 30px ${BODY}`;
+  ctx.fillStyle = C.text;
+  ctx.fillText(SITE, rtl ? WIDTH - MARGIN : MARGIN, footerY + 30);
+  ctx.restore();
 
   // The goals: as big as fits between the title and the footer (up to 64px),
   // starting right under the title.

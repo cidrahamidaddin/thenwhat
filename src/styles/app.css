@@ -686,3 +686,15 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .import-list .import-row input[type=text]:focus { outline: none; box-shadow: inset 0 -2px 0 var(--accent); }
 .import-row:has([type=checkbox]:not(:checked)) [type=text] { opacity: 0.45; text-decoration: line-through; }
 .import-review .text-btn { width: 100%; }
+
+/* "Add from a list or photo": a full-width dashed button under the goals,
+   and a link at the top of the new-goal screen */
+.import-link {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--tap); margin-top: 12px; padding: 10px 16px;
+  border: 1.5px dashed color-mix(in srgb, var(--text-soft) 45%, transparent); border-radius: var(--radius-small, 12px);
+  color: var(--text); font-weight: 600; font-size: 15px;
+}
+.import-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .import-link:hover { background: var(--press); } }
+.editor-import { margin: 0 0 16px; border-style: solid; border-color: var(--accent); }

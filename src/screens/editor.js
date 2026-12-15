@@ -85,6 +85,7 @@ export function renderEditor(id, today) {
   ${appHeader({ title: isNew ? t('newGoal') : t('editGoal'), back: '#/home', backLabel: t('backNoSave') })}
   <div class="screen editor-screen">
     ${pageHeading(isNew ? t('newGoal') : t('editGoal'))}
+    ${isNew ? `<a class="import-link editor-import" href="#/import">${t('importFromEditor')}</a>` : ''}
 
     <form class="goal-form" novalidate data-id="${isNew ? '' : escapeHtml(id)}">
       <label class="field">

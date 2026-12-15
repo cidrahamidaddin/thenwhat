@@ -138,15 +138,13 @@ export function renderHome({ today, goals, checkedIn }) {
       <div class="home-main">
         <div class="section-head">
           <h2>${t('yourGoals')}</h2>
-          <div class="head-actions">
-            <a class="icon-btn" href="#/import" aria-label="${t('importTitle')}" title="${t('importTitle')}">${icons.import}</a>
-            <a class="icon-btn" href="#/goal/new" aria-label="${t('addGoal')}" title="${t('addGoal')}">${icons.plus}</a>
-          </div>
+          <a class="icon-btn" href="#/goal/new" aria-label="${t('addGoal')}" title="${t('addGoal')}">${icons.plus}</a>
         </div>
 
         <div class="goal-list">
           ${goals.length ? active.map(goalCard).join('') : emptyGoals()}
         </div>
+        ${goals.length ? `<a class="import-link" href="#/import">${icons.import}<span>${t('importLink')}</span></a>` : ''}
         ${finished.length ? `
         <h2 class="done-heading">${t('completedHeading')}</h2>
         <div class="goal-list">${finished.map(goalCard).join('')}</div>` : ''}

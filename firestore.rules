@@ -47,7 +47,7 @@ service cloud.firestore {
     // A goal must look like what the app saves, with sensible sizes,
     // so nobody can stuff huge or strange data into the database.
     function validGoal(data) {
-      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'createdAt'])
+      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt'])
         && data.title is string && data.title.size() > 0 && data.title.size() <= 80
         && data.kind in ['number', 'steps', 'yesno']
         && data.category is string && data.category.size() > 0 && data.category.size() <= 40
@@ -55,7 +55,8 @@ service cloud.firestore {
         && optionalString(data, 'unit', 20)
         && optionalString(data, 'createdAt', 40)
         && (data.kind != 'number' || (data.target is int && data.target >= 1 && data.current is int && data.current >= 0))
-        && (data.kind != 'steps' || (data.steps is list && data.steps.size() >= 2 && data.steps.size() <= 12));
+        && (data.kind != 'steps' || (data.steps is list && data.steps.size() >= 2 && data.steps.size() <= 12))
+        && (!('achieved' in data) || data.achieved is bool);
     }
 
     match /users/{uid} {

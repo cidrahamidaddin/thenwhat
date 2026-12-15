@@ -659,3 +659,7 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .done-check { width: 20px; height: 20px; flex: none; }
 .done-check circle { fill: var(--accent); }
 .done-check path { fill: none; stroke: var(--on-accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Yes/no goals: "I achieved this goal" tick box, a full 44px row */
+.achieved-row { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; font-weight: 600; }
+.achieved-row input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }

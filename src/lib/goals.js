@@ -6,6 +6,7 @@
     id: 'g1',
     title: 'Read 12 books',
     kind: 'number' | 'steps' | 'yesno',
+    achieved: true,              (yes/no goals only)
     category: 'Personal',
     why: 'optional line',
     // number goals
@@ -54,7 +55,8 @@ export function progress(goal) {
   return null;
 }
 
-export const isComplete = (goal) => progress(goal) === 1;
+// A yes/no goal is complete once you tick "I achieved this" (any time of year).
+export const isComplete = (goal) => (goal.kind === 'yesno' ? goal.achieved === true : progress(goal) === 1);
 
 // Sample goals from the sketch, used until sign-in and Firestore exist.
 export const SAMPLE_GOALS = [

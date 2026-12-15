@@ -78,7 +78,7 @@ function goalDetail(goal) {
       <p class="meta">${t('stepsProgress', num(doneCount), num(goal.steps.length))}${next ? t('nextStep', `<bdi>${escapeHtml(next.text)}</bdi>`) : t('allDone')}</p>`;
   }
 
-  return `<p class="meta">${t('yesnoMeta')}</p>`;
+  return `<p class="meta">${goal.achieved ? t('yesnoAchieved') : t('yesnoMeta')}</p>`;
 }
 
 const checkIcon = `<svg class="done-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>`;

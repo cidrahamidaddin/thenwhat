@@ -124,6 +124,13 @@ export function renderEditor(id, today) {
         <p class="error" data-error="steps" hidden></p>
       </section>
 
+      <section data-kind="yesno" class="kind-fields">
+        <label class="achieved-row">
+          <input type="checkbox" name="achieved" ${g.achieved ? 'checked' : ''}>
+          <span>${t('achievedLabel')}</span>
+        </label>
+      </section>
+
       <label class="field">
         <span class="label">${t('category')}</span>
         <select name="category">
@@ -248,6 +255,8 @@ export function mountEditor(root) {
       if (!(target >= 1)) fail('target', t('errTarget'));
       if (Number.isNaN(current)) fail('current', t('errCurrent'));
       Object.assign(goal, { target, current, unit: f.unit.value.trim() });
+    } else if (kind === 'yesno') {
+      goal.achieved = f.achieved.checked;
     } else if (kind === 'steps') {
       goal.steps = [...list.querySelectorAll('.step-row')]
         .map((row) => ({ text: row.querySelector('.step-text').value.trim(), done: row.querySelector('input[type=checkbox]').checked }))

@@ -75,7 +75,7 @@ export function celebrate() {
 // Confetti across the whole screen: 120 small paper pieces, each with its
 // own random spot, color, size, speed and spin, falling once and then removed.
 // It's a "popover" so it sits in the browser's top layer, above the pop-up.
-const CONFETTI_COLORS = ['#6AB0AF', '#F5A89A', '#F2D06B', '#8E3B2F', '#A8C7E6', '#B9A3D9'];
+const CONFETTI_COLORS = ['#6AB0AF', '#F5A89A', '#F2D06B', '#3F8F8E', '#E0B23E', '#A6D6D3', '#F9CFC5']; // the jar's teal, salmon and butter shades
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = document.createElement('div');

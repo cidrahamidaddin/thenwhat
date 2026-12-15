@@ -68,7 +68,6 @@ function find(selectors) {
   return null;
 }
 const letterLink = ['.menu-row[href="#/letter"]', '.topbar a[href="#/letter"]'];
-const kind = (k) => `.goal-form .seg:has(input[value="${k}"])`;
 const field = (name) => `.goal-form .field:has([name="${name}"])`;
 
 // Example text typed into the goal form, in the app's language.
@@ -113,7 +112,6 @@ function demoGoal() {
     spot       the box to zoom into (extra: a second box to include)
     text       what to say (an i18n key)
     fill       form fields to type the example into, after the explanation
-    pressAfter buttons pressed one after another after the explanation
     tap        a button that leads somewhere else, pressed at the end
     beforeTap  something to do just before pressing it
     finish     the celebration you get when a goal is finished
@@ -136,9 +134,8 @@ const STEPS = [
   { go: '#/home', before: () => setDemoDate(null), spot: '.home .section-head', text: 'tourAdd',
     tap: '.home .section-head .icon-btn' },
   { spot: field('title'), text: 'tourTitleField', fill: { title: 'title' } },
-  // The three kinds: one sentence, then a tap on each, one after another.
-  { spot: '.goal-form .segmented', text: 'tourKinds', pressAfter: [kind('yesno'), kind('number'), kind('steps')] },
-  { spot: field('why'), text: 'tourWhy' },
+  // The three kinds: one sentence, no taps.
+  { spot: '.goal-form .segmented', text: 'tourKinds' },
   { spot: '.goal-form .delete-note', text: 'tourDelete' },
   { spot: '.editor-import', text: 'tourImport' },
 
@@ -562,17 +559,6 @@ export async function startTour() {
 
       // Time to read what was just typed.
       await wait(readTime(words), true);
-      if (stopped) break;
-
-      // Buttons pressed one after another (the goal kinds).
-      for (const sel of step.pressAfter || []) {
-        const button = find(sel);
-        if (!button || stopped) continue;
-        await pointAndTap(button);
-        if (stopped) break;
-        button.click();
-        await sleep(reducedMotion() ? 200 : 700); // a moment to see the form change
-      }
       if (stopped) break;
 
       // 5. A button that leads to another screen.

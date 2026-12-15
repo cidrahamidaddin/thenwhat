@@ -16,6 +16,7 @@
 import { escapeHtml } from '../lib/html.js';
 import { t } from '../lib/i18n.js';
 
+// cancelLabel: null shows only one button (a message, not a question).
 export function confirmDialog({ title, message, confirmLabel = t('ok'), cancelLabel = t('cancel'), danger = false }) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
@@ -25,8 +26,8 @@ export function confirmDialog({ title, message, confirmLabel = t('ok'), cancelLa
       <form method="dialog">
         <h2 id="modal-title">${escapeHtml(title)}</h2>
         <p class="modal-message">${escapeHtml(message)}</p>
-        <div class="modal-actions">
-          <button value="cancel" class="modal-btn" autofocus>${escapeHtml(cancelLabel)}</button>
+        <div class="modal-actions ${cancelLabel === null ? 'one' : ''}">
+          ${cancelLabel === null ? '' : `<button value="cancel" class="modal-btn" autofocus>${escapeHtml(cancelLabel)}</button>`}
           <button value="confirm" class="modal-btn ${danger ? 'is-danger' : 'is-primary'}">${escapeHtml(confirmLabel)}</button>
         </div>
       </form>`;

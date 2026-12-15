@@ -10,6 +10,7 @@ import { t, num, getLang, setLang } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
 import { escapeHtml } from '../lib/html.js';
 import { confirmDialog } from '../components/dialog.js';
+import { needsReauth, confirmIdentity, deleteAccount, DELETE_AFTER_REAUTH } from '../lib/account.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { credit } from '../components/credit.js';
 
@@ -69,6 +70,7 @@ export function renderMenu() {
     </nav>
 
     <button type="button" class="text-btn sign-out">${t('signOut')}</button>
+    <button type="button" class="text-btn delete-account">${t('deleteAccount')}</button>
     ${credit()}
   </div>`;
 }
@@ -98,5 +100,43 @@ export function mountMenu(root, redraw) {
       confirmLabel: t('signOut'),
     });
     if (ok) await signOut(); // main.js notices and shows the sign-in screen
+  });
+
+  // Delete account: two "are you sure?"s, then (if Google wants it) signing
+  // in again, then everything goes.
+  root.querySelector('.delete-account').addEventListener('click', async () => {
+    const sure = await confirmDialog({
+      title: t('deleteTitle1'), message: t('deleteMsg1'),
+      confirmLabel: t('deleteGo'), cancelLabel: t('deleteStay'), danger: true,
+    });
+    if (!sure) return;
+    const reallySure = await confirmDialog({
+      title: t('deleteTitle2'), message: t('deleteMsg2'),
+      confirmLabel: t('deleteYes'), cancelLabel: t('deleteKeep'), danger: true,
+    });
+    if (!reallySure) return;
+    if (!navigator.onLine) {
+      await confirmDialog({ title: t('deleteAccount'), message: t('deleteOffline'), cancelLabel: null });
+      return;
+    }
+    try {
+      if (await needsReauth()) {
+        const go = await confirmDialog({
+          title: t('deleteReauthTitle'), message: t('deleteReauthMsg'), confirmLabel: t('deleteReauthGo'),
+        });
+        if (!go) return;
+        await confirmIdentity(); // on the hosted site the page leaves for Google here
+      }
+      const done = deleteAccount();
+      redraw(); // shows "Deleting your account…"
+      await done;
+      redraw();
+    } catch (err) {
+      sessionStorage.removeItem(DELETE_AFTER_REAUTH);
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') return;
+      console.error('Deleting the account failed:', err);
+      await confirmDialog({ title: t('deleteAccount'), message: t('deleteFailed'), cancelLabel: null });
+      location.reload();
+    }
   });
 }

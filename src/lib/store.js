@@ -12,7 +12,7 @@
   away and sync to the server in the background (they also work offline).
 */
 import {
-  collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, arrayUnion,
+  collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, arrayUnion, getDocsFromServer,
 } from 'firebase/firestore';
 import { db, usingEmulator } from './firebase.js';
 import { letterDb } from './letterdb.js';
@@ -160,6 +160,23 @@ export function updateGoal(id, changes) {
   goals = goals.map((g) => (g.id === id ? { id, ...saved } : g));
   setDoc(goalDoc(id), saved).catch(report);
   rememberCategory(changes.category);
+}
+
+// Deleting your account, part 1: every goal, the sealed letter and the
+// profile, in one batch (all of it, or none). The letter's security rule
+// only allows deleting it in a batch that also deletes the profile.
+// Needs a connection: it reads the goal list from the server, so none are missed.
+export async function deleteAllData() {
+  const goalsSnap = await getDocsFromServer(goalsCol());
+  const batch = writeBatch(db);
+  goalsSnap.forEach((d) => batch.delete(d.ref));
+  batch.delete(doc(db, 'users', uid, 'letter', '2027'));
+  batch.delete(userDoc());
+  // Stop listening first: otherwise the app would see "no language saved"
+  // and write the profile straight back.
+  const done = batch.commit();
+  stopSync();
+  await done;
 }
 
 export function deleteGoal(id) {

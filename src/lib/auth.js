@@ -10,6 +10,7 @@
 import {
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   onAuthStateChanged, signOut as fbSignOut, signInWithCredential,
+  reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
 } from 'firebase/auth';
 import { auth, usingEmulator } from './firebase.js';
 
@@ -22,6 +23,26 @@ export async function signIn() {
   if (useRedirect()) await signInWithRedirect(auth, provider);
   else await signInWithPopup(auth, provider);
 }
+
+// ---- Deleting the account ----------------------------------------------------
+// Google only lets an account be deleted a few minutes after signing in, so
+// people can't delete someone's account on a phone left signed in. We check
+// the time of the last sign-in (from the ID token) and, if it's too long ago,
+// ask Google to confirm it's you again.
+export async function signedInRecently() {
+  const { authTime } = await auth.currentUser.getIdTokenResult(true);
+  return Date.now() - Date.parse(authTime) < 4 * 60 * 1000;
+}
+
+// On the hosted site this leaves the page for Google and comes back:
+// main.js then carries on (see DELETE_AFTER_REAUTH).
+export async function reauthenticate() {
+  if (useRedirect()) await reauthenticateWithRedirect(auth.currentUser, provider);
+  else await reauthenticateWithPopup(auth.currentUser, provider);
+}
+
+// Deleting your account, part 2: the sign-in itself.
+export const deleteSignedInUser = () => deleteUser(auth.currentUser);
 
 export function signOut() {
   return fbSignOut(auth);

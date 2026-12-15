@@ -37,7 +37,7 @@ const CONTENT = {
     <p>No ads. No selling or sharing your data. No tracking or analytics.</p>
 
     <h2>Deleting your data</h2>
-    <p>To delete your account and everything in it, <a href="${LINKEDIN}" target="_blank" rel="noopener">message Cidra on LinkedIn</a>. A delete button in the app is coming.</p>
+    <p>You can delete your account and everything in it at any time: open your account page and tap <strong>Delete account</strong>. It's removed for good straight away. Questions? <a href="${LINKEDIN}" target="_blank" rel="noopener">Message Cidra on LinkedIn</a>.</p>
 
     <h2>Changes</h2>
     <p>If any of this changes, the app will tell you before it happens.</p>`,
@@ -66,7 +66,7 @@ const CONTENT = {
     <p>لا إعلانات. لا بيع لبياناتك ولا مشاركتها. لا تتبّع ولا تحليلات.</p>
 
     <h2>حذف بياناتك</h2>
-    <p>لحذف حسابك وكل ما فيه، <a href="${LINKEDIN}" target="_blank" rel="noopener">راسل سدرا على LinkedIn</a>. زر الحذف داخل التطبيق قادم قريبًا.</p>
+    <p>تستطيع حذف حسابك وكل ما فيه في أي وقت: افتح صفحة حسابك واضغط <strong>حذف الحساب</strong>. يُحذف نهائيًا في الحال. عندك سؤال؟ <a href="${LINKEDIN}" target="_blank" rel="noopener">راسل سدرا على LinkedIn</a>.</p>
 
     <h2>التغييرات</h2>
     <p>إذا تغيّر أي شيء من هذا، سيخبرك التطبيق قبل حدوثه.</p>`,

@@ -63,6 +63,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedInAs(uid);
       allow create, update: if signedInAs(uid) && validProfile(request.resource.data);
+      // Deleting your account removes your profile (see the letter below).
+      allow delete: if signedInAs(uid);
 
       match /goals/{goalId} {
         allow read, delete: if signedInAs(uid);
@@ -70,8 +72,11 @@ service cloud.firestore {
       }
 
       // The sealed letter:
-      //  - written once ("create"); no update or delete rule, so once it is
-      //    sealed nobody can change or remove it
+      //  - written once ("create"); no update rule, so once it is sealed
+      //    nobody can change it
+      //  - deleted only when deleting your whole account: existsAfter()
+      //    looks at the database as it will be after this write, so the
+      //    letter can go only in the same batch that deletes your profile
       //  - can only be read by its writer, and only once it has opened
       match /letter/{year} {
         allow create: if signedInAs(uid) && year == '2027' && !letterIsOpen()
@@ -80,6 +85,8 @@ service cloud.firestore {
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 10000
           && request.resource.data.sealedAt is string && request.resource.data.sealedAt.size() <= 40;
         allow read: if signedInAs(uid) && letterIsOpen();
+        allow delete: if signedInAs(uid)
+          && !existsAfter(/databases/$(database)/documents/users/$(uid));
       }
     }
   }

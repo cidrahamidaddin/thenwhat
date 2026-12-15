@@ -40,6 +40,7 @@ import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
 import { renderPrivacy } from './screens/privacy.js';
+import { isDeleting, needsReauth, deleteAccount, DELETE_AFTER_REAUTH, GOODBYE } from './lib/account.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -122,6 +123,10 @@ function loadErrorScreen(err) {
 }
 
 function render({ onlyIfChanged = false } = {}) {
+  if (isDeleting()) {
+    app.innerHTML = `<div class="screen deleting" aria-live="polite"><p>${t('deleting')}</p></div>`;
+    return;
+  }
   if (authState === 'signedIn' && !hasData() && getLoadError()) {
     app.innerHTML = loadErrorScreen(getLoadError());
     app.querySelector('.retry').addEventListener('click', () => location.reload());
@@ -140,6 +145,13 @@ function render({ onlyIfChanged = false } = {}) {
     }
     app.innerHTML = renderSignIn();
     mountSignIn(app, render);
+    // Just deleted an account: say goodbye (until the next sign-in).
+    if (sessionStorage.getItem(GOODBYE)) {
+      const el = app.querySelector('.signin-error');
+      el.textContent = t('goodbye');
+      el.classList.add('goodbye');
+      el.hidden = false;
+    }
     return;
   }
   const { base, rest } = currentRoute();
@@ -236,7 +248,9 @@ function dataChanged() {
 onUser((user) => {
   if (user) {
     authState = 'signedIn';
+    sessionStorage.removeItem(GOODBYE);
     startSync(user.uid, dataChanged);
+    if (sessionStorage.getItem(DELETE_AFTER_REAUTH)) finishDeletion();
   } else {
     const wasSignedIn = authState === 'signedIn';
     authState = 'signedOut';
@@ -252,6 +266,21 @@ onUser((user) => {
   }
   render();
 });
+
+// Back from Google after confirming it's you, in the middle of deleting
+// the account (see menu.js): finish the job.
+async function finishDeletion() {
+  sessionStorage.removeItem(DELETE_AFTER_REAUTH);
+  try {
+    if (await needsReauth()) return; // the confirmation didn't happen
+    const done = deleteAccount();
+    render();
+    await done;
+  } catch (err) {
+    console.error('Deleting the account failed:', err);
+  }
+  render();
+}
 
 // If a redirect sign-in failed at Google, say so on the sign-in screen.
 redirectError().then((err) => { if (err) showSignInError(app, err); });

@@ -748,3 +748,9 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 /* Light / Dark choice for the share image */
 .share-theme { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
 .share-theme .label { margin-bottom: 8px; }
+
+.modal-actions.one { grid-template-columns: 1fr; }
+/* Account page: "Delete account", quieter than Sign out, in red */
+.menu-screen .delete-account { display: block; margin: 4px auto 0; color: var(--cat-personal); font-weight: 500; font-size: 14px; text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+.deleting { min-height: 60vh; display: grid; place-items: center; text-align: center; color: var(--text-soft); }
+.signin-error.goodbye { color: var(--text-soft); }

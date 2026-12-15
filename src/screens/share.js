@@ -41,6 +41,8 @@ export function renderShare() {
       </span>
     </label>`).join('');
 
+  // The image starts in the look the app is in right now.
+  const dark = document.documentElement.dataset.theme === 'dark';
   return `
   ${appHeader({ title, back: '#/home' })}
   <div class="screen share-screen">
@@ -53,6 +55,13 @@ export function renderShare() {
         <fieldset class="share-list">
           <legend class="label">${t('chooseGoals')}</legend>
           <div class="card share-rows">${rows}</div>
+        </fieldset>
+        <fieldset class="share-theme">
+          <legend class="label">${t('imageLook')}</legend>
+          <div class="segmented two">
+            <label class="seg"><input type="radio" name="imageTheme" value="light" ${dark ? '' : 'checked'}><span>${t('themeLight')}</span></label>
+            <label class="seg"><input type="radio" name="imageTheme" value="dark" ${dark ? 'checked' : ''}><span>${t('themeDark')}</span></label>
+          </div>
         </fieldset>
         <p class="meta share-error" role="status" hidden>${t('chooseOne')}</p>
         <button type="button" class="btn-primary share-btn" hidden>${t('shareImage')}</button>
@@ -84,7 +93,8 @@ export async function mountShare(root) {
     const goals = chosenGoals();
     const none = goals.length === 0;
     error.hidden = !none; // a note that the image keeps your goals secret
-    drawShareImage(canvas, goals, getGoals().length);
+    const theme = root.querySelector('input[name=imageTheme]:checked')?.value || 'light';
+    drawShareImage(canvas, goals, getGoals().length, theme);
     file = null;
     canvas.toBlob((blob) => {
       file = new File([blob], FILE_NAME, { type: 'image/png' });
@@ -94,6 +104,7 @@ export async function mountShare(root) {
   }
 
   boxes.forEach((b) => b.addEventListener('change', redraw));
+  root.querySelectorAll('input[name=imageTheme]').forEach((r) => r.addEventListener('change', redraw));
 
   shareBtn.addEventListener('click', async () => {
     if (!file) return;

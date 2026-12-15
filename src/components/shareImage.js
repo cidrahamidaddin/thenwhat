@@ -20,15 +20,32 @@ export const HEIGHT = 1350;
 export const SITE = 'thenwhat.web.app';
 export const HASHTAG = '#ThenWhat_2027';
 
-const C = {
-  bg: '#FAF6ED', text: '#1F4746', accent: '#2E7D7B', soft: '#4C6A69', border: '#ECE5D6',
-  lid: '#F5A89A', glassLine: '#CFC8B8',
+// The image comes in light and dark, with the same colors as the app's
+// light and dark mode (tokens.css). C = page colors, CAT = category colors.
+const THEMES = {
+  light: {
+    C: {
+      bg: '#FAF6ED', text: '#1F4746', accent: '#2E7D7B', soft: '#4C6A69', border: '#ECE5D6',
+      lid: '#F5A89A', glassLine: '#CFC8B8',
+    },
+    CAT: {
+      academic: '#8A6410', career: '#1F6E6C', health: '#2E7D7B', personal: '#B8483A',
+      relationships: '#A8445E', money: '#6E6A1E', religion: '#3F6378', other: '#4C6A69',
+    },
+  },
+  dark: {
+    C: {
+      bg: '#161718', text: '#F0EFEC', accent: '#6AB0AF', soft: '#ADB0B2', border: '#2E3133',
+      lid: '#F5A89A', glassLine: '#55595C',
+    },
+    CAT: {
+      academic: '#F2D06B', career: '#8FD3CF', health: '#6FC7C2', personal: '#F5A89A',
+      relationships: '#F2A7BC', money: '#D9D48A', religion: '#9DBFD3', other: '#ADB0B2',
+    },
+  },
 };
-// The light-mode category colors from tokens.css
-const CAT = {
-  academic: '#8A6410', career: '#1F6E6C', health: '#2E7D7B', personal: '#B8483A',
-  relationships: '#A8445E', money: '#6E6A1E', religion: '#3F6378', other: '#4C6A69',
-};
+// The colors of the image being drawn (set at the start of drawShareImage).
+let { C, CAT } = THEMES.light;
 // Each goal gets a marble, cycling through the month colors.
 const MARBLES = ['#6AB0AF', '#F5A89A', '#F2D06B', '#3F8F8E', '#E8806E', '#E0B23E'];
 
@@ -80,9 +97,10 @@ function drawLogo(ctx, x, y, scale) {
   ctx.restore();
 }
 
-// goals: the ones ticked. total: how many goals you have, for the image
+// theme: 'light' or 'dark'. goals: the ones ticked. total: how many goals you have, for the image
 // shown when none are ticked ("I've set 4 goals for 2027…").
-export function drawShareImage(canvas, goals, total = goals.length) {
+export function drawShareImage(canvas, goals, total = goals.length, theme = 'light') {
+  ({ C, CAT } = THEMES[theme] || THEMES.light);
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d');

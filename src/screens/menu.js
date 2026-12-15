@@ -2,6 +2,7 @@
   Account menu (#/menu): who's signed in, Light / Dark / Automatic,
   English / Arabic, links to the letter and share image, and Sign out.
 */
+import { startTour } from '../components/tour.js';
 import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
 import { getThemeChoice, setThemeChoice } from '../lib/theme.js';
@@ -67,6 +68,7 @@ export function renderMenu() {
     <nav class="card menu-list" aria-label="${t('more')}">
       <a class="menu-row phone-only" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
       <a class="menu-row" href="#/share"><span>${t('shareGoals', num(YEAR))}</span>${chevron}</a>
+      <a class="menu-row tour-replay" href="#/home"><span>${t('tourReplay')}</span>${chevron}</a>
     </nav>
 
     <button type="button" class="text-btn sign-out">${t('signOut')}</button>
@@ -91,6 +93,12 @@ export function mountMenu(root, redraw) {
       saveLang(radio.value);  // your account, so other devices follow
       redraw();               // draw the menu again in the new language
     });
+  });
+
+  // Play the "How it works" trailer again.
+  root.querySelector('.tour-replay').addEventListener('click', (e) => {
+    e.preventDefault();
+    startTour();
   });
 
   root.querySelector('.sign-out').addEventListener('click', async () => {

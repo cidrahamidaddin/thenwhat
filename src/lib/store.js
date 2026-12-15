@@ -22,6 +22,7 @@ let uid = null;
 let goals = [];
 let profile = {};
 let goalsLoaded = false;  // the server has answered at least once
+let brandNew = false;     // ...and said: no goals at all (a new account)
 let anySnapshot = false;  // we have goals to show (maybe from the offline copy)
 let profileSeen = false;  // ...and the profile (needed to know if the letter is sealed)
 let loadError = null;     // set if Firestore refused to send the goals
@@ -57,7 +58,7 @@ export function startSync(userId, changed) {
     // not from an empty offline copy.
     if (!goalsLoaded && !snap.metadata.fromCache) {
       goalsLoaded = true;
-      if (goals.length === 0) firstTimeSetup();
+      if (goals.length === 0) brandNew = !firstTimeSetup();
     }
     loadError = null;
     onChange();
@@ -88,6 +89,7 @@ export function stopSync() {
   goals = [];
   profile = {};
   goalsLoaded = false;
+  brandNew = false;
   anySnapshot = false;
   profileSeen = false;
   loadError = null;
@@ -104,7 +106,7 @@ function firstTimeSetup() {
   if (!toAdd.length && usingEmulator && new URLSearchParams(location.search).has('sample')) {
     toAdd = SAMPLE_GOALS.map((g) => ({ ...g, createdAt: '2026-12-01T00:00:00.000Z' }));
   }
-  if (!toAdd.length) return;
+  if (!toAdd.length) return false;
 
   // A batch saves several documents in one go: all of them, or none.
   const batch = writeBatch(db);
@@ -115,12 +117,15 @@ function firstTimeSetup() {
     batch.set(userDoc(), { customCategories: arrayUnion(...local.customCategories) }, { merge: true });
   }
   batch.commit().then(() => localStorage.removeItem(OLD_KEY), report);
+  return true;
 }
 
 // ---- Reading -----------------------------------------------------------------
 
 export const isSignedIn = () => uid !== null;
 export const hasData = () => anySnapshot && profileSeen;
+// The server said this account has no goals (and none were brought over).
+export const isBrandNew = () => brandNew && goals.length === 0;
 export const getLoadError = () => loadError;
 export const getGoals = () => goals;
 export const getGoal = (id) => goals.find((g) => g.id === id) || null;

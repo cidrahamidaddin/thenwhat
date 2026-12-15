@@ -7,7 +7,7 @@
    - "Add your own..." in the category list shows a text box
    - Save checks the form, then saves and goes back home
 */
-import { CATEGORIES, canDelete, isComplete, categoryColor } from '../lib/goals.js';
+import { CATEGORIES, canDelete, DELETE_GRACE_DAYS, isComplete, categoryColor } from '../lib/goals.js';
 import { enhanceSelect } from '../components/select.js';
 import { confirmDialog, celebrate } from '../components/dialog.js';
 import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
@@ -15,6 +15,8 @@ import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, categoryLabel, toLatinDigits, dateFull } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
+
+const JUNE = 5; // JavaScript months start at 0
 
 const icons = {
   remove: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
@@ -48,9 +50,19 @@ function stepRow(step = { text: '', done: false }) {
 // otherwise a line saying when it will be.
 function deleteArea(goal, today) {
   if (canDelete(goal, today)) {
-    return `<button type="button" class="text-btn danger delete-goal">${t('deleteGoal')}</button>`;
+    return `<button type="button" class="text-btn danger delete-goal">${t('deleteGoal')}</button>
+      <p class="meta delete-note">${deleteUntil(goal, today)}</p>`;
   }
   return `<p class="meta delete-note">${t('deleteNote')}</p>`;
+}
+
+// Tells people how long the Delete button stays, so it doesn't vanish
+// without warning.
+function deleteUntil(goal, today) {
+  if (today.getFullYear() < YEAR) return t('deleteBefore2027');
+  if (today.getMonth() === JUNE) return t('deleteJune');
+  const last = new Date(new Date(goal.createdAt).getTime() + (DELETE_GRACE_DAYS - 1) * 86_400_000);
+  return t('deleteUntil', dateFull(last));
 }
 
 function notFound() {
@@ -155,7 +167,7 @@ export function renderEditor(id, today) {
 
       ${isNew ? '' : goalDates(goal)}
       <button type="submit" class="btn-primary">${isNew ? t('addGoalButton') : t('saveChanges')}</button>
-      ${isNew ? '' : deleteArea(goal, today)}
+      ${isNew ? `<p class="meta delete-note">${t(today.getFullYear() < YEAR ? 'deleteBefore2027' : 'deleteNewNote')}</p>` : deleteArea(goal, today)}
     </form>
   </div>`;
 }

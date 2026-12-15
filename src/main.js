@@ -27,7 +27,7 @@ import { getThemeChoice, setThemeChoice } from './lib/theme.js';
 import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
 import {
-  startSync, stopSync, getGoals, hasData, getSavedLang, saveLang, getLoadError,
+  startSync, stopSync, getGoals, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
 } from './lib/store.js';
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
@@ -41,6 +41,7 @@ import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
 import { renderPrivacy } from './screens/privacy.js';
 import { isDeleting, needsReauth, deleteAccount, DELETE_AFTER_REAUTH, GOODBYE } from './lib/account.js';
+import { shouldAutoStart, startTour } from './components/tour.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -166,6 +167,14 @@ function render({ onlyIfChanged = false } = {}) {
 
   show(html);
   mount?.(app);
+  maybeStartTour();
+}
+
+// A brand-new account on the home screen: play the "How it works" trailer
+// once. Checked after every draw and every data change, because the
+// server's answer ("no goals") can arrive after home is already showing.
+function maybeStartTour() {
+  if (authState === 'signedIn' && currentRoute().base === '/home' && shouldAutoStart(isBrandNew())) startTour();
 }
 let lastHtml = '';
 let lastBase = '';
@@ -242,6 +251,7 @@ function dataChanged() {
   lastHadData = hasData();
   if (firstData || langChanged) render();
   else if (['/home', '/jar'].includes(currentRoute().base)) render({ onlyIfChanged: true });
+  maybeStartTour();
 }
 
 // Firebase tells us whenever someone signs in or out (and once at start-up).

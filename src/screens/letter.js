@@ -26,7 +26,7 @@ const draftKey = () => `thenwhat.letterDraft.${getUid()}`;
 const isOpen = (today) => daysBetween(today, OPENS) <= 0;
 
 const formatFull = dateFull; // "December 31, 2027" / "٣١ ديسمبر ٢٠٢٧"
-const opensOn = () => formatFull(OPENS);
+export const opensOn = () => formatFull(OPENS);
 
 // A closed envelope with a wax seal. Drawn in SVG like the jar.
 const envelope = () => `

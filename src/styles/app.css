@@ -754,3 +754,61 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .menu-screen .delete-account { display: block; margin: 4px auto 0; color: var(--cat-personal); font-weight: 500; font-size: 14px; text-decoration-color: currentColor; text-decoration-thickness: 1px; }
 .deleting { min-height: 60vh; display: grid; place-items: center; text-align: center; color: var(--text-soft); }
 .signin-error.goodbye { color: var(--text-soft); }
+
+/* ---- "How it works" trailer (components/tour.js) ---- */
+#app { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.tour { position: fixed; inset: 0; z-index: 100; animation: tour-in 0.3s ease; }
+.tour.leaving { opacity: 0; transition: opacity 0.25s; }
+@keyframes tour-in { from { opacity: 0; } }
+/* The spotlight: the box is the hole, its giant shadow is the dark layer. */
+.tour-spot {
+  position: fixed; border-radius: 18px;
+  box-shadow: 0 0 0 200vmax rgba(10, 20, 20, 0.62), 0 0 0 3px var(--accent) inset;
+  transition: left 0.45s, top 0.45s, width 0.45s, height 0.45s, border-radius 0.45s;
+  transition-timing-function: cubic-bezier(0.3, 0.7, 0.3, 1);
+  pointer-events: none;
+}
+.tour-spot.full { left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; border-radius: 0; box-shadow: 0 0 0 200vmax rgba(10, 20, 20, 0.62), 0 0 0 0 transparent inset; background: rgba(10, 20, 20, 0.62); }
+[data-theme="dark"] .tour-spot { box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.72), 0 0 0 3px var(--accent) inset; }
+[data-theme="dark"] .tour-spot.full { background: rgba(0, 0, 0, 0.72); }
+.tour-card {
+  position: fixed; left: 50%; translate: -50% 0;
+  width: min(380px, calc(100vw - 32px));
+  padding: 18px 18px 10px; border-radius: 18px;
+  background: var(--card); color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  opacity: 0; transition: opacity 0.3s, top 0.45s;
+  cursor: pointer;
+}
+.tour-card.show { opacity: 1; }
+.tour-card.centered { top: 50%; translate: -50% -50%; text-align: center; padding-bottom: 18px; }
+.tour-text { font: 500 16px/1.5 var(--font-body); min-height: 3em; }
+.tour-card.centered .tour-text { font: 600 19px/1.4 var(--font-heading); min-height: 0; margin-bottom: 4px; }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.tour-card.centered .tour-actions { justify-content: center; }
+.tour-count { font-size: 13px; color: var(--text-soft); }
+.tour-skip {
+  min-height: var(--tap); min-width: var(--tap); padding: 0 8px;
+  background: none; border: 0; color: var(--text-soft);
+  font: 600 14px var(--font-body); cursor: pointer;
+}
+.tour-skip.btn-primary { padding: 0 28px; color: var(--on-accent); background: var(--accent); margin-top: 10px; }
+.tour-arrow {
+  position: fixed; width: 40px; height: 56px; opacity: 0;
+  fill: none; stroke: #F2D06B; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+  pointer-events: none; transition: opacity 0.2s;
+}
+.tour-arrow.down { rotate: 180deg; }
+.tour-arrow.show { opacity: 1; animation: tour-bob 0.55s ease-in-out infinite alternate; }
+@keyframes tour-bob { from { translate: 0 6px; } to { translate: 0 -2px; } }
+.tour-arrow.down.show { animation-name: tour-bob-down; }
+@keyframes tour-bob-down { from { translate: 0 -6px; } to { translate: 0 2px; } }
+.tour-tap { position: fixed; width: 48px; height: 48px; border-radius: 50%; background: rgba(242, 208, 107, 0.85); opacity: 0; pointer-events: none; }
+.tour-tap.go { animation: tour-tap 0.5s ease-out; }
+@keyframes tour-tap { 0% { opacity: 0.9; scale: 0.4; } 100% { opacity: 0; scale: 1.6; } }
+@media (prefers-reduced-motion: reduce) {
+  #app, .tour-spot, .tour-card { transition: none; }
+  .tour-arrow.show { animation: none; }
+}
+html.touring, html.touring body { overflow-x: clip; }

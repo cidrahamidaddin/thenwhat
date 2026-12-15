@@ -18,9 +18,10 @@ export const HEIGHT = 1350;
 
 // The app's web address, shown on the image and in the share caption.
 export const SITE = 'thenwhat.web.app';
+export const HASHTAG = '#ThenWhat_2027';
 
 const C = {
-  bg: '#FAF6ED', text: '#1F4746', soft: '#4C6A69', border: '#ECE5D6',
+  bg: '#FAF6ED', text: '#1F4746', accent: '#2E7D7B', soft: '#4C6A69', border: '#ECE5D6',
   lid: '#F5A89A', glassLine: '#CFC8B8',
 };
 // The light-mode category colors from tokens.css
@@ -105,6 +106,15 @@ export function drawShareImage(canvas, goals, total = goals.length) {
   ctx.font = `700 100px ${HEADING}`;
   ctx.fillText(t('imageTitle', num(YEAR)), startX(MARGIN), 365);
 
+  // The hashtag, under the title. Always written left to right.
+  ctx.save();
+  ctx.direction = 'ltr';
+  ctx.textAlign = rtl ? 'right' : 'left';
+  ctx.font = `700 44px ${HEADING}`;
+  ctx.fillStyle = C.accent;
+  ctx.fillText(HASHTAG, rtl ? WIDTH - MARGIN : MARGIN, 440);
+  ctx.restore();
+
   // Footer: "Then what? · for the other 364 days", and the web address
   const footerY = HEIGHT - 92;
   ctx.strokeStyle = C.border; ctx.lineWidth = 2;
@@ -120,17 +130,23 @@ export function drawShareImage(canvas, goals, total = goals.length) {
 
   // Underneath: where to find the app. A web address always reads left to
   // right, even in Arabic, so it's drawn that way on its own.
+  // "Share yours: thenwhat.web.app"
+  ctx.font = `400 30px ${BODY}`;
+  ctx.fillStyle = C.soft;
+  const invite = `${t('shareYours')} `;
+  ctx.fillText(invite, startX(MARGIN), footerY + 30);
+  const inviteWidth = ctx.measureText(invite).width;
   ctx.save();
   ctx.direction = 'ltr';
   ctx.textAlign = rtl ? 'right' : 'left';
   ctx.font = `600 30px ${BODY}`;
   ctx.fillStyle = C.text;
-  ctx.fillText(SITE, rtl ? WIDTH - MARGIN : MARGIN, footerY + 30);
+  ctx.fillText(SITE, rtl ? WIDTH - MARGIN - inviteWidth : MARGIN + inviteWidth, footerY + 30);
   ctx.restore();
 
   // The goals: as big as fits between the title and the footer (up to 64px),
   // starting right under the title.
-  const top = 455;
+  const top = 500;
   const bottom = footerY - 120;
   const textX = MARGIN + 64;         // room for the marble
   const textWidth = WIDTH - MARGIN - textX;

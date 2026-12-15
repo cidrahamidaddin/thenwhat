@@ -13,7 +13,8 @@
 */
 import { appHeader, pageHeading } from '../components/header.js';
 import { addGoal, getCustomCategories } from '../lib/store.js';
-import { CATEGORIES } from '../lib/goals.js';
+import { CATEGORIES, categoryColor } from '../lib/goals.js';
+import { enhanceSelect } from '../components/select.js';
 import { escapeHtml } from '../lib/html.js';
 import { t, num, getLang, categoryLabel } from '../lib/i18n.js';
 
@@ -99,6 +100,9 @@ export function mountImport(root) {
   const list = $('.import-list');
   const addBtn = $('.add-btn');
   const status = $('.photo-status');
+  enhanceSelect($('select[name=category]'), {
+    decorate: (v) => `<span class="picker-dot" style="background:${categoryColor(v)}"></span>`,
+  });
 
   // How many ticked goals have text, for the "Add 4 goals" button.
   const chosen = () => [...list.querySelectorAll('.import-row')]

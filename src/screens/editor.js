@@ -7,7 +7,8 @@
    - "Add your own..." in the category list shows a text box
    - Save checks the form, then saves and goes back home
 */
-import { CATEGORIES, canDelete, isComplete } from '../lib/goals.js';
+import { CATEGORIES, canDelete, isComplete, categoryColor } from '../lib/goals.js';
+import { enhanceSelect } from '../components/select.js';
 import { confirmDialog, celebrate } from '../components/dialog.js';
 import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
@@ -207,6 +208,11 @@ export function mountEditor(root) {
 
   // --- Category: "Add your own..." shows a text box -------------------------
   const newCatField = form.querySelector('[data-new-category]');
+  enhanceSelect(form.elements.category, {
+    decorate: (v) => (v === NEW_CATEGORY
+      ? '<svg class="picker-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+      : `<span class="picker-dot" style="background:${categoryColor(v)}"></span>`),
+  });
   form.elements.category.addEventListener('change', () => {
     newCatField.hidden = form.elements.category.value !== NEW_CATEGORY;
     if (!newCatField.hidden) form.elements.newCategory.focus();

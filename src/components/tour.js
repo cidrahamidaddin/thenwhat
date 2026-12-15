@@ -126,8 +126,7 @@ const STEPS = [
 
   // The jar, on a pretend August 20, so it has marbles and notes
   { spot: '.jar-screen .jar-big', text: 'tourJarFull' },
-  { spot: '.jar-screen .chips', text: 'tourMonths' },
-  { press: '.chip[data-month="2"]', spot: '.jar-screen .note-card', text: 'tourNote' },
+  { press: '.chip[data-month="2"]', spot: '.jar-screen .chips', extra: '.jar-screen .note-card', text: 'tourMonths' },
   { spot: '.jar-screen .jar-big', text: 'tourLayer',
     // Back home with the back button, like a person would. (On laptops
     // there's no back button there; the next step's `go` takes over.)
@@ -139,9 +138,7 @@ const STEPS = [
   { spot: field('title'), text: 'tourTitleField', fill: { title: 'title' } },
   // The three kinds: one sentence, then a tap on each, one after another.
   { spot: '.goal-form .segmented', text: 'tourKinds', pressAfter: [kind('yesno'), kind('number'), kind('steps')] },
-  { spot: field('category'), extra: '.goal-form .picker', text: 'tourCategory' },
   { spot: field('why'), text: 'tourWhy' },
-  { spot: '.goal-form .btn-primary', text: 'tourSave' },
   { spot: '.goal-form .delete-note', text: 'tourDelete' },
   { spot: '.editor-import', text: 'tourImport' },
 
@@ -149,16 +146,13 @@ const STEPS = [
   // The pretend goal appears on the home list, and the trailer taps it.
   { go: '#/home', before: () => setDemoGoal(demoGoal()), spot: `.home .goal-card[href="#/goal/${DEMO_GOAL_ID}"]`,
     text: 'tourView', tap: `.home .goal-card[href="#/goal/${DEMO_GOAL_ID}"]` },
-  { spot: '.goal-view-card', text: 'tourViewPage' },
-  { spot: '.goal-view .edit-btn', text: 'tourEdit', tap: '.goal-view .edit-btn' },
+  { spot: '.goal-view-card', text: 'tourViewPage', tap: '.goal-view .edit-btn' },
   { press: '.goal-form .steps-list .step-row:nth-child(3) .step-done', spot: '.goal-form .steps-list', text: 'tourTick' },
   { finish: true },
 
   // Account page, sharing, the letter
   { go: '#/home', before: () => setDemoGoal(null), spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
-  { spot: '.menu-row[href="#/share"]', text: 'tourShare' },
-  { spot: letterLink, text: 'tourLetterLink', tap: letterLink, longPoint: true },
-  { when: () => find('.letter-screen .paper'), spot: '.letter-screen .paper', text: 'tourLetter' },
+  { press: letterLink, spot: ['.letter-screen .paper', '.letter-screen .envelope'], text: 'tourLetter' },
   { when: () => find('.letter-screen .btn-seal'), spot: '.letter-screen .btn-seal', text: 'tourSeal' },
   { when: () => find('.letter-screen .envelope'), spot: '.letter-screen .envelope', text: 'tourSealed' },
 ];
@@ -523,8 +517,16 @@ export async function startTour() {
         if (button) {
           await pointAndTap(button);
           if (stopped) break;
-          button.click();
-          await sleep(reducedMotion() ? 200 : 800); // a moment to see what changed
+          const link = button.closest('[href]');
+          if (link) {
+            await unzoom();
+            dimAll();
+            location.replace(link.getAttribute('href'));
+            await sleep(350);
+          } else {
+            button.click();
+            await sleep(reducedMotion() ? 200 : 800); // a moment to see what changed
+          }
         }
       }
 

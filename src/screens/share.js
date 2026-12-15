@@ -54,7 +54,7 @@ export function renderShare() {
           <legend class="label">${t('chooseGoals')}</legend>
           <div class="card share-rows">${rows}</div>
         </fieldset>
-        <p class="error share-error" role="alert" hidden>${t('chooseOne')}</p>
+        <p class="meta share-error" role="status" hidden>${t('chooseOne')}</p>
         <button type="button" class="btn-primary share-btn" hidden>${t('shareImage')}</button>
         <button type="button" class="btn-secondary save-btn">${t('saveImage')}</button>
         <p class="meta share-hint">${t('shareHint')}</p>
@@ -83,12 +83,9 @@ export async function mountShare(root) {
   function redraw() {
     const goals = chosenGoals();
     const none = goals.length === 0;
-    error.hidden = !none;
-    shareBtn.disabled = none;
-    saveBtn.disabled = none;
-    drawShareImage(canvas, goals);
+    error.hidden = !none; // a note that the image keeps your goals secret
+    drawShareImage(canvas, goals, getGoals().length);
     file = null;
-    if (none) return;
     canvas.toBlob((blob) => {
       file = new File([blob], FILE_NAME, { type: 'image/png' });
       // Show "Share image" only where this browser can share files.

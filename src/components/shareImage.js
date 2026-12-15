@@ -79,7 +79,9 @@ function drawLogo(ctx, x, y, scale) {
   ctx.restore();
 }
 
-export function drawShareImage(canvas, goals) {
+// goals: the ones ticked. total: how many goals you have, for the image
+// shown when none are ticked ("I've set 4 goals for 2027…").
+export function drawShareImage(canvas, goals, total = goals.length) {
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d');
@@ -132,6 +134,28 @@ export function drawShareImage(canvas, goals) {
   const bottom = footerY - 120;
   const textX = MARGIN + 64;         // room for the marble
   const textWidth = WIDTH - MARGIN - textX;
+
+  // Nothing ticked: say how many goals there are, but not what they are.
+  if (!goals.length) {
+    const textWidthAll = WIDTH - MARGIN * 2;
+    ctx.fillStyle = C.text;
+    ctx.font = `700 76px ${HEADING}`;
+    const lines = wrap(ctx, t('secretTitle', total, num(YEAR)), textWidthAll);
+    let y = top + 120;
+    lines.forEach((line) => { ctx.fillText(line, startX(MARGIN), y); y += 92; });
+    ctx.fillStyle = C.soft;
+    ctx.font = `400 48px ${BODY}`;
+    wrap(ctx, t('secretLine', total), textWidthAll).forEach((line) => { y += 20; ctx.fillText(line, startX(MARGIN), y); y += 40; });
+    // a row of marbles, like a jar seen from the side
+    y += 90;
+    for (let i = 0; i < Math.min(total, 12); i++) {
+      ctx.fillStyle = MARBLES[i % MARBLES.length];
+      ctx.beginPath();
+      ctx.arc(startX(MARGIN + 30 + i * 74), y, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
 
   let size = 64;
   let layout;

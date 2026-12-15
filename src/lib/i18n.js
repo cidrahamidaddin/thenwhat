@@ -76,6 +76,14 @@ function arDays(n) {
   return forms[arRules.select(n)];
 }
 
+function arGoals(n) {
+  const forms = {
+    zero: `${arNum(n)} هدف`, one: 'هدفًا واحدًا', two: 'هدفين',
+    few: `${arNum(n)} أهداف`, many: `${arNum(n)} هدفًا`, other: `${arNum(n)} هدف`,
+  };
+  return forms[arRules.select(n)];
+}
+
 // ---- The text ----------------------------------------------------------------
 // Arabic uses the masculine "you" as the general form, like most Arabic apps.
 const STRINGS = {
@@ -226,7 +234,9 @@ const STRINGS = {
     noGoalsToShare: 'Add a goal first, then come back here to share your goals.',
     sharePreview: 'Preview of the image',
     chooseGoals: 'Choose which goals to share',
-    chooseOne: 'Choose at least one goal.',
+    chooseOne: 'No goals ticked: the image keeps them a secret.',
+    secretTitle: (n, year) => `I've set ${num(n)} ${n === 1 ? 'goal' : 'goals'} for ${year}.`,
+    secretLine: (n) => `Keeping ${n === 1 ? 'it' : 'them'} to myself for now.`,
     shareImage: 'Share image',
     saveImage: 'Save image',
     shareHint: 'On your phone, Share opens the share sheet: pick X and the image is attached. Or save it and add it to a post yourself.',
@@ -408,7 +418,9 @@ const STRINGS = {
     noGoalsToShare: 'أضف هدفًا أولًا، ثم عد إلى هنا لمشاركة أهدافك.',
     sharePreview: 'معاينة الصورة',
     chooseGoals: 'اختر الأهداف التي تريد مشاركتها',
-    chooseOne: 'اختر هدفًا واحدًا على الأقل.',
+    chooseOne: 'لم تختر أي هدف: الصورة ستبقيها سرًا.',
+    secretTitle: (n, year) => `حددت ${arGoals(n)} لعام ${year}.`,
+    secretLine: () => 'وسأبقيها سرًا حاليًا.',
     shareImage: 'شارك الصورة',
     saveImage: 'احفظ الصورة',
     shareHint: 'على جوالك، زر المشاركة يفتح قائمة المشاركة: اختر X وستُرفق الصورة. أو احفظها وأضفها إلى منشورك بنفسك.',

@@ -84,7 +84,7 @@ export function drawShareImage(canvas, goals) {
 
   // In Arabic everything starts from the right edge.
   const MARGIN = 96;
-  const SITE = 'thenwhat-4305e.web.app';
+  const SITE = 'thenwhat.web.app';
   const startX = (x) => (rtl ? WIDTH - x : x);
   ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.textAlign = 'start'; // "start" = left in English, right in Arabic

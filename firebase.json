@@ -3,6 +3,7 @@
     "rules": "firestore.rules"
   },
   "hosting": {
+    "site": "thenwhat",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*"],
     "headers": [

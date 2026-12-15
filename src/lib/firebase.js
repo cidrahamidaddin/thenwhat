@@ -21,10 +21,13 @@ const firebaseConfig = {
   appId: '1:180318210819:web:cd01e5f84adff94193f736',
 };
 
-// Once the app is hosted on Firebase (thenwhat-4305e.web.app), sign-in should
+// Once the app is hosted on Firebase (thenwhat.web.app), sign-in should
 // go through that same address. On iPhone, Safari blocks the sign-in from
 // handing back the account if it comes from a different site.
-const HOSTING_DOMAINS = ['thenwhat-4305e.web.app', 'thenwhat-4305e.firebaseapp.com'];
+const HOSTING_DOMAINS = [
+  'thenwhat.web.app', 'thenwhat.firebaseapp.com',             // the app's address
+  'thenwhat-4305e.web.app', 'thenwhat-4305e.firebaseapp.com', // the project's first, default address
+];
 if (HOSTING_DOMAINS.includes(location.hostname)) firebaseConfig.authDomain = location.hostname;
 
 export const app = initializeApp(firebaseConfig);

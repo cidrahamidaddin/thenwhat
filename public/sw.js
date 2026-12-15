@@ -56,7 +56,9 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(request);
+        // cache: 'no-cache' = ask the server even if the browser has a copy,
+        // so a new version shows up on the next open.
+        const fresh = await fetch(request, { cache: 'no-cache' });
         if (fresh.ok) (await caches.open(CACHE)).put('/', fresh.clone());
         return fresh;
       } catch {

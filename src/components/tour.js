@@ -70,7 +70,6 @@ const EXAMPLE = {
     fill       form fields to type the example into, after the explanation
     tap        a button the arrow points at and presses, at the end
     beforeTap  something to do just before pressing it
-    after      something to do when the step is over
 */
 const STEPS = [
   // Home
@@ -92,7 +91,7 @@ const STEPS = [
   { spot: '.goal-form .segmented', text: 'tourKinds', tap: kind('yesno') },
   { spot: '.goal-form fieldset.field', extra: '.goal-form [data-kind="yesno"]', text: 'tourYesno', tap: kind('number') },
   { spot: '.goal-form [data-kind="number"]', text: 'tourNumber', fill: { target: 'target', unit: 'unit' }, tap: kind('steps') },
-  { spot: '.goal-form [data-kind="steps"]', text: 'tourSteps', after: () => find(kind('number'))?.click() },
+  { spot: '.goal-form [data-kind="steps"]', text: 'tourSteps' },
   { spot: field('category'), extra: '.goal-form .picker', text: 'tourCategory' },
   { spot: field('why'), text: 'tourWhy' },
   { spot: '.goal-form .btn-primary', text: 'tourSave' },
@@ -208,6 +207,14 @@ export async function startTour() {
   }
 
   const zoomOut = () => { app.style.transform = ''; };
+  // Zoom back out smoothly, and wait until the page has stopped moving:
+  // measuring a box while the page is still shrinking gives the wrong
+  // place (that's what made the frames miss their boxes on iPhone).
+  async function unzoom() {
+    if (!app.style.transform) return;
+    zoomOut();
+    await sleep(reducedMotion() ? 0 : 480);
+  }
   const inTopBar = (el) => !!document.querySelector('.topbar')?.contains(el);
 
   // The area two elements cover together (e.g. the kind buttons and the
@@ -239,6 +246,11 @@ export async function startTour() {
 
   // Zoom into the box and move the spotlight onto it.
   function focus(el, extra) {
+    // Measure the page at its normal size: switch the zoom animation off
+    // for a moment, so the page is really back to normal right now.
+    app.style.transition = 'none';
+    zoomOut();
+    void app.offsetWidth; // apply it now
     scrollToShow(el, extra);
     const r = areaOf(el, extra);
     const a = app.getBoundingClientRect();
@@ -249,6 +261,8 @@ export async function startTour() {
     let z = Math.min(MAX_ZOOM, (innerWidth - 2 * MARGIN - 2 * pad) / r.width);
     if (z < 1 || reducedMotion() || inTopBar(el)) z = 1;
     app.style.transformOrigin = `${cx - a.left}px ${cy - a.top}px`;
+    app.style.transition = '';
+    void app.offsetWidth;
     app.style.transform = z === 1 ? '' : `scale(${z})`;
 
     // The center stays put and the size grows by z. Then keep the whole
@@ -324,24 +338,31 @@ export async function startTour() {
     }
   }
 
-  // The arrow appears next to the button and points at it, then a tap
-  // circle shows on the button.
+  // Before a tap: the spotlight moves onto the button, the arrow appears
+  // in the gap between the button and the text card and points at it,
+  // then a tap circle shows on the button.
   async function pointAndTap(el, long) {
+    await unzoom();
+    const box = focus(el);
+    await sleep(reducedMotion() ? 50 : 500);
+    placeCard(box);
     const r = el.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
     const x = r.left + r.width / 2;
-    const cardIsBelow = parseFloat(card.style.top) > r.top;
-    arrow.classList.toggle('down', !cardIsBelow);
+    // Below the button if the card is below it (or there's no room above).
+    const below = c.top >= r.bottom || (c.bottom > r.top && r.top < 80);
+    arrow.classList.toggle('down', !below);
     arrow.style.left = x - 20 + 'px';
-    arrow.style.top = (cardIsBelow ? r.bottom + 4 : r.top - 60) + 'px';
+    arrow.style.top = (below ? r.bottom + 4 : r.top - 60) + 'px';
     arrow.classList.add('show');
-    await wait(long ? 2400 : 1500);
+    await wait(long ? 2400 : 1600);
     if (stopped) return;
     tap.style.left = x - 24 + 'px';
     tap.style.top = r.top + r.height / 2 - 24 + 'px';
     tap.classList.remove('go');
     void tap.offsetWidth; // restart the animation
     tap.classList.add('go');
-    await sleep(500);
+    await sleep(450);
     arrow.classList.remove('show');
   }
 
@@ -365,7 +386,7 @@ export async function startTour() {
     text.textContent = '';
     await type(body);
     if (stopped) return;
-    nextBtn.focus();
+    if (!matchMedia('(pointer: coarse)').matches) nextBtn.focus(); // keyboards only
     await new Promise((resolve) => {
       hurry = resolve; // Next (this card's button) and Skip both call it
     });
@@ -384,12 +405,15 @@ export async function startTour() {
 
     for (const [i, step] of STEPS.entries()) {
       if (stopped) break;
+      await unzoom();
       step.before?.();
       if (step.go) await goTo(step.go);
       if (step.when && !step.when()) continue;
 
       const el = await waitFor(step.spot);
       if (!el) continue;
+      timer.style.transition = 'none';
+      timer.style.transform = 'scaleX(0)';
       count.textContent = t('tourCount', num(i + 1), num(total));
       card.classList.remove('show');
       text.textContent = '';
@@ -426,15 +450,15 @@ export async function startTour() {
           step.beforeTap?.();
           const link = target.closest('[href]');
           if (link) {
-            zoomOut();
+            await unzoom();
             location.replace(link.getAttribute('href'));
+            await sleep(350);
           } else {
             target.click(); // a month or a goal kind: press it in place
+            await sleep(1000); // a moment to see what the tap did
           }
-          await sleep(350);
         }
       }
-      step.after?.();
     }
 
     if (!stopped) {

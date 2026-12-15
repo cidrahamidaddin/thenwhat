@@ -322,8 +322,12 @@ svg { display: block; }
 /* ---- Helpers ---------------------------------------------------------------- */
 /* Hidden on screen, still read out by screen readers. */
 .visually-hidden {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
+  /* !important: form styles (like width: 100% on the category select)
+     must not make a hidden element big again, or it can push the page
+     sideways (in Arabic it did, by 20px on the goal screen). */
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; border: 0 !important; margin: -1px !important;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 
 /* ---- Letter (warm stationery: cream, burgundy, gold) ---------------------- */
@@ -770,21 +774,22 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 }
 .tour-spot.full { left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; border-radius: 0; box-shadow: 0 0 0 200vmax rgba(10, 20, 20, 0.62), 0 0 0 0 transparent inset; background: rgba(10, 20, 20, 0.62); }
 [data-theme="dark"] .tour-spot { box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.72), 0 0 0 3px var(--accent) inset; }
-[data-theme="dark"] .tour-spot.full { background: rgba(0, 0, 0, 0.72); }
+[data-theme="dark"] .tour-spot.full { background: rgba(0, 0, 0, 0.72); box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.72); }
 .tour-card {
   position: fixed; left: 50%; translate: -50% 0;
   width: min(380px, calc(100vw - 32px));
-  padding: 18px 18px 10px; border-radius: 18px;
+  padding: 18px 18px 14px; border-radius: 18px;
+  overflow: hidden; /* keeps the countdown bar inside the rounded corners */
   background: var(--card); color: var(--text);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-  opacity: 0; transition: opacity 0.3s, top 0.45s;
+  opacity: 0; transition: opacity 0.3s, top 0.45s, left 0.45s;
   cursor: pointer;
 }
 .tour-card.show { opacity: 1; }
-.tour-card.centered { top: 50%; translate: -50% -50%; text-align: center; padding-bottom: 18px; }
+.tour-card.centered { top: 50%; translate: -50% -50%; text-align: center; padding: 24px 20px 20px; }
 .tour-text { font: 500 16px/1.5 var(--font-body); min-height: 3em; }
-.tour-card.centered .tour-text { font: 600 19px/1.4 var(--font-heading); min-height: 0; margin-bottom: 4px; }
-.tour-heading { font: 650 21px/1.3 var(--font-heading); margin-bottom: 8px; }
+.tour-card.centered .tour-text { font: 400 16px/1.55 var(--font-body); color: var(--text-soft); min-height: 0; margin-bottom: 4px; }
+.tour-heading { font: 700 22px/1.3 var(--font-heading); margin-bottom: 10px; }
 .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .tour-card.centered .tour-actions { justify-content: center; flex-direction: row-reverse; gap: 16px; margin-top: 14px; }
 .tour-count { font-size: 13px; color: var(--text-soft); }
@@ -797,11 +802,11 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .tour-next { padding: 0 18px; color: var(--on-accent); background: var(--accent); }
 .tour-next.btn-primary { margin: 0; padding: 0 26px; min-height: 48px; }
 /* Counts down the time before the trailer goes on by itself. */
-.tour-timer { height: 3px; margin: 6px -18px -10px; border-radius: 0 0 18px 18px; overflow: hidden; background: var(--border); }
+.tour-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--border); }
 .tour-timer span { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 [dir="rtl"] .tour-timer span { transform-origin: right; }
 .tour-arrow {
-  position: fixed; width: 40px; height: 56px; opacity: 0;
+  position: fixed; z-index: 2; width: 40px; height: 56px; opacity: 0; /* above the card */
   fill: none; stroke: #F2D06B; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
   pointer-events: none; transition: opacity 0.2s;
@@ -811,7 +816,7 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 @keyframes tour-bob { from { translate: 0 6px; } to { translate: 0 -2px; } }
 .tour-arrow.down.show { animation-name: tour-bob-down; }
 @keyframes tour-bob-down { from { translate: 0 -6px; } to { translate: 0 2px; } }
-.tour-tap { position: fixed; width: 48px; height: 48px; border-radius: 50%; background: rgba(242, 208, 107, 0.85); opacity: 0; pointer-events: none; }
+.tour-tap { position: fixed; z-index: 2; width: 48px; height: 48px; border-radius: 50%; background: rgba(242, 208, 107, 0.85); opacity: 0; pointer-events: none; }
 .tour-tap.go { animation: tour-tap 0.5s ease-out; }
 @keyframes tour-tap { 0% { opacity: 0.9; scale: 0.4; } 100% { opacity: 0; scale: 1.6; } }
 @media (prefers-reduced-motion: reduce) {

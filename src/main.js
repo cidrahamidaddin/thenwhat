@@ -27,7 +27,7 @@ import { getThemeChoice, setThemeChoice } from './lib/theme.js';
 import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
 import {
-  startSync, stopSync, getGoals, hasData, getSavedTheme, getSavedLang, saveLang, getLoadError,
+  startSync, stopSync, getGoals, hasData, getSavedLang, saveLang, getLoadError,
 } from './lib/store.js';
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
@@ -202,10 +202,6 @@ function patch(from, to) {
 // them. Not the goal editor or menu: that would wipe what you're typing.
 let lastHadData = false;
 function dataChanged() {
-  // A theme chosen on another device follows you here.
-  const saved = getSavedTheme();
-  if (saved && saved !== getThemeChoice()) setThemeChoice(saved);
-
   // The language follows your account too, with two exceptions: a language
   // picked on the sign-in screen just now wins (and is saved), and an account
   // with no language yet gets this device's.
@@ -236,6 +232,13 @@ onUser((user) => {
     authState = 'signedOut';
     stopSync();
     lastHadData = false;
+    // So the next sign-in opens the main page, not the page you signed out
+    // from. replaceState changes the address without adding a history step.
+    if (location.hash && location.hash !== '#/home') {
+      history.replaceState(null, '', location.pathname + location.search + '#/home');
+      visited.length = 0;
+      visited.push('#/home');
+    }
   }
   render();
 });

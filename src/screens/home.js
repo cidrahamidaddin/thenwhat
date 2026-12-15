@@ -10,7 +10,7 @@ import { jarSvg } from '../components/jar.js';
 import { categoryColor, progress, isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
-import { t, num, categoryLabel } from '../lib/i18n.js';
+import { t, num, categoryLabel, dateFull } from '../lib/i18n.js';
 
 const icons = {
   plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
@@ -92,6 +92,7 @@ function goalCard(goal) {
       <span class="category" style="color:${categoryColor(goal.category)}">${escapeHtml(categoryLabel(goal.category))}</span>
     </div>
     ${goalDetail(goal)}
+    ${done && goal.completedAt ? `<p class="meta done-date">${t('achievedOn', dateFull(new Date(goal.completedAt)))}</p>` : ''}
   </a>`;
 }
 

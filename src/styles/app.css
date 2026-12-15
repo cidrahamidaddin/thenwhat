@@ -663,3 +663,7 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 /* Yes/no goals: "I achieved this goal" tick box, a full 44px row */
 .achieved-row { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; font-weight: 600; }
 .achieved-row input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+
+/* "Added … · Achieved …" in the goal editor, and the date on completed cards */
+.goal-dates { margin: 4px 0 16px; }
+.done-date { margin-top: 4px; color: var(--text); font-weight: 600; }

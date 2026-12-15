@@ -5,7 +5,7 @@
 import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
 import { getThemeChoice, setThemeChoice } from '../lib/theme.js';
-import { saveTheme, saveLang } from '../lib/store.js';
+import { saveLang } from '../lib/store.js';
 import { t, num, getLang, setLang } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
 import { escapeHtml } from '../lib/html.js';
@@ -77,8 +77,9 @@ export function renderMenu() {
 export function mountMenu(root, redraw) {
   root.querySelectorAll('input[name="theme"]').forEach((radio) => {
     radio.addEventListener('change', () => {
-      setThemeChoice(radio.value); // this device, instantly
-      saveTheme(radio.value);      // your account, so other devices follow
+      // Light/dark is kept per device (not on your account): your phone can
+      // follow its own dark mode while your laptop stays light.
+      setThemeChoice(radio.value);
     });
   });
 

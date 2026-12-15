@@ -123,6 +123,8 @@ const STRINGS = {
     yesnoMeta: 'Yes/no goal · tick it when you achieve it',
     yesnoAchieved: 'Yes/no goal · achieved',
     achievedLabel: 'I achieved this goal',
+    addedOn: (d) => `Added ${d}`,
+    achievedOn: (d) => `Achieved ${d}`,
     addFirstTitle: 'Add your first goal',
     addFirstText: 'A number to reach, steps to tick off, or a yes/no you decide in December.',
     shareGoals: (year) => `Share my ${year} goals`,
@@ -229,6 +231,7 @@ const STRINGS = {
     saveImage: 'Save image',
     shareHint: 'On your phone, Share opens the share sheet: pick X and the image is attached. Or save it and add it to a post yourself.',
     imageTitle: (year) => `My ${year} goals`,
+    shareCaption: (year, url) => `My ${year} goals\n#ThenWhat_2027\n\nShare yours: ${url}`,
     imageFooter: 'for the other 364 days',
 
     // Letter
@@ -299,6 +302,8 @@ const STRINGS = {
     yesnoMeta: 'هدف نعم/لا · علّمه عندما تحققه',
     yesnoAchieved: 'هدف نعم/لا · تحقق',
     achievedLabel: 'حققت هذا الهدف',
+    addedOn: (d) => `أُضيف في ${d}`,
+    achievedOn: (d) => `تحقق في ${d}`,
     addFirstTitle: 'أضف هدفك الأول',
     addFirstText: 'رقم تصل إليه، أو خطوات تنجزها واحدة تلو الأخرى، أو هدف نعم/لا تحسمه في ديسمبر.',
     shareGoals: (year) => `شارك أهدافي لعام ${year}`,
@@ -408,6 +413,7 @@ const STRINGS = {
     saveImage: 'احفظ الصورة',
     shareHint: 'على جوالك، زر المشاركة يفتح قائمة المشاركة: اختر X وستُرفق الصورة. أو احفظها وأضفها إلى منشورك بنفسك.',
     imageTitle: (year) => `أهدافي لعام ${year}`,
+    shareCaption: (year, url) => `أهدافي لعام ${year}\n#ThenWhat_2027\n\nشارك أهدافك: ${url}`,
     imageFooter: `للأيام الـ${arNum(364)} الأخرى`,
 
     backAccount: 'العودة إلى الحساب',

@@ -16,6 +16,9 @@ import { YEAR } from '../lib/dates.js';
 export const WIDTH = 1080;
 export const HEIGHT = 1350;
 
+// The app's web address, shown on the image and in the share caption.
+export const SITE = 'thenwhat.web.app';
+
 const C = {
   bg: '#FAF6ED', text: '#1F4746', soft: '#4C6A69', border: '#ECE5D6',
   lid: '#F5A89A', glassLine: '#CFC8B8',
@@ -84,7 +87,6 @@ export function drawShareImage(canvas, goals) {
 
   // In Arabic everything starts from the right edge.
   const MARGIN = 96;
-  const SITE = 'thenwhat.web.app';
   const startX = (x) => (rtl ? WIDTH - x : x);
   ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.textAlign = 'start'; // "start" = left in English, right in Arabic

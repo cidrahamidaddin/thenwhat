@@ -12,7 +12,7 @@ import { confirmDialog, celebrate } from '../components/dialog.js';
 import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
-import { t, num, categoryLabel, toLatinDigits } from '../lib/i18n.js';
+import { t, num, categoryLabel, toLatinDigits, dateFull } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
 
 const icons = {
@@ -150,10 +150,19 @@ export function renderEditor(id, today) {
         <textarea name="why" rows="2" maxlength="140" dir="auto" placeholder="${t('whyPlaceholder')}">${escapeHtml(g.why ?? '')}</textarea>
       </label>
 
+      ${isNew ? '' : goalDates(goal)}
       <button type="submit" class="btn-primary">${isNew ? t('addGoalButton') : t('saveChanges')}</button>
       ${isNew ? '' : deleteArea(goal, today)}
     </form>
   </div>`;
+}
+
+// "Added December 14, 2026 · Achieved March 15, 2027"
+function goalDates(goal) {
+  const parts = [];
+  if (goal.createdAt) parts.push(t('addedOn', dateFull(new Date(goal.createdAt))));
+  if (goal.completedAt && isComplete(goal)) parts.push(t('achievedOn', dateFull(new Date(goal.completedAt))));
+  return parts.length ? `<p class="meta goal-dates">${parts.join(' · ')}</p>` : '';
 }
 
 // Whole numbers only: "12" → 12, "abc" or "1.5" → NaN.
@@ -279,6 +288,10 @@ export function mountEditor(root) {
     // Just finished a number or step goal (it wasn't complete before)?
     const before = id ? getGoal(id) : null;
     const justFinished = isComplete(goal) && !(before && isComplete(before));
+    // Remember the day it was achieved (kept if it was already complete;
+    // dropped if it's no longer complete).
+    if (justFinished) goal.completedAt = new Date().toISOString();
+    else if (isComplete(goal)) goal.completedAt = before?.completedAt;
     if (id) updateGoal(id, goal); else addGoal(goal);
     location.hash = '#/home';
     if (justFinished) celebrate();

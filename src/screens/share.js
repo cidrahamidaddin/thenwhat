@@ -9,7 +9,7 @@
   Not every browser can share files, so "Save image" is always there too.
 */
 import { appHeader, pageHeading } from '../components/header.js';
-import { drawShareImage, loadFonts } from '../components/shareImage.js';
+import { drawShareImage, loadFonts, SITE } from '../components/shareImage.js';
 import { getGoals } from '../lib/store.js';
 import { categoryColor } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
@@ -101,7 +101,7 @@ export async function mountShare(root) {
   shareBtn.addEventListener('click', async () => {
     if (!file) return;
     try {
-      await navigator.share({ files: [file], text: t('imageTitle', num(YEAR)) });
+      await navigator.share({ files: [file], text: t('shareCaption', num(YEAR), `https://${SITE}`) });
     } catch (err) {
       // "AbortError" means they closed the share sheet: nothing to report.
       if (err.name !== 'AbortError') console.error('Sharing failed:', err);

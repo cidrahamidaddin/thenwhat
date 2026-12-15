@@ -126,7 +126,10 @@ const STEPS = [
   { spot: '.jar-screen .chips', text: 'tourMonths' },
   { press: '.chip[data-month="2"]', spot: '.jar-screen .note-card', text: 'tourNote' },
   { spot: '.jar-screen .jar-big', text: 'tourLayer' },
-  { press: '.chip[data-month="6"]', spot: '.jar-screen .note-card', text: 'tourNoteJuly' },
+  { press: '.chip[data-month="6"]', spot: '.jar-screen .note-card', text: 'tourNoteJuly',
+    // Back home with the back button, like a person would. (On laptops
+    // there's no back button there; the next step's `go` takes over.)
+    tap: '.topbar .topbar-back', beforeTap: () => setDemoDate(null) },
 
   // Adding a goal
   { go: '#/home', before: () => setDemoDate(null), spot: '.home .section-head', text: 'tourAdd',

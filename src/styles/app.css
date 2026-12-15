@@ -698,3 +698,16 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .import-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { .import-link:hover { background: var(--press); } }
 .editor-import { margin: 0 0 16px; border-style: solid; border-color: var(--accent); }
+
+/* ---------- Privacy page (src/screens/privacy.js) ---------- */
+.topbar.minimal .topbar-nav, .topbar.minimal .topbar-profile { display: none; }
+.privacy { padding: 20px 20px 16px; line-height: 1.55; }
+.privacy h2 { font-size: 17px; margin: 22px 0 6px; }
+.privacy ul { padding-inline-start: 20px; margin: 0; }
+.privacy li + li { margin-top: 6px; }
+.privacy p { margin: 0; }
+.privacy-intro { font-size: 16px; }
+.privacy a { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.privacy-updated { margin-top: 22px !important; }
+.credit span { margin: 0 6px; }
+@media (min-width: 960px) { .privacy-screen { max-width: 720px; margin-inline: auto; } }

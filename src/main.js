@@ -39,6 +39,7 @@ import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
+import { renderPrivacy } from './screens/privacy.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -89,6 +90,7 @@ const routes = {
   '/letter': () => letterRoute(today()),
   '/share': () => ({ html: renderShare(), mount: mountShare }),
   '/import': () => ({ html: renderImport(), mount: mountImport }),
+  '/privacy': () => renderPrivacy(),
 };
 
 // ---- Drawing the screen --------------------------------------------------------
@@ -131,6 +133,11 @@ function render({ onlyIfChanged = false } = {}) {
     return;
   }
   if (authState === 'signedOut') {
+    // The privacy page can be read before signing in.
+    if (currentRoute().base === '/privacy') {
+      show(renderPrivacy({ signedIn: false }));
+      return;
+    }
     app.innerHTML = renderSignIn();
     mountSignIn(app, render);
     return;
@@ -231,12 +238,13 @@ onUser((user) => {
     authState = 'signedIn';
     startSync(user.uid, dataChanged);
   } else {
+    const wasSignedIn = authState === 'signedIn';
     authState = 'signedOut';
     stopSync();
     lastHadData = false;
     // So the next sign-in opens the main page, not the page you signed out
     // from. replaceState changes the address without adding a history step.
-    if (location.hash && location.hash !== '#/home') {
+    if (wasSignedIn && location.hash && location.hash !== '#/home') {
       history.replaceState(null, '', location.pathname + location.search + '#/home');
       visited.length = 0;
       visited.push('#/home');

@@ -12,6 +12,7 @@
     page       which link to highlight: 'home', 'jar', 'letter', or 'menu'
                (the profile button)
     title      the page title (phone bar, and the laptop heading)
+    minimal    no page links or profile button (pages shown while signed out)
     back       where the back button goes if there's nowhere to go back to
                (e.g. the page was opened from a link); none on home
 
@@ -47,7 +48,7 @@ const LINKS = [
   { page: 'letter', href: '#/letter', label: 'navLetter' },
 ];
 
-export function appHeader({ page = '', title = '', back = '', backLabel = t('back') } = {}) {
+export function appHeader({ page = '', title = '', back = '', backLabel = t('back'), minimal = false } = {}) {
   const links = LINKS.map((l) => `
     <a href="${l.href}" ${l.page === page ? 'aria-current="page"' : ''}>${t(l.label)}</a>`).join('');
   const inLinks = LINKS.some((l) => l.page === page);
@@ -59,7 +60,7 @@ export function appHeader({ page = '', title = '', back = '', backLabel = t('bac
     : `<a class="icon-btn topbar-profile" href="#/menu" aria-label="${t('account')}">${icons.person}</a>`;
 
   return `
-  <header class="topbar ${back ? 'has-back' : ''} ${back && !inLinks ? 'wide-back' : ''}">
+  <header class="topbar ${back ? 'has-back' : ''} ${back && !inLinks ? 'wide-back' : ''} ${minimal ? 'minimal' : ''}">
     <a class="icon-btn topbar-back js-back" href="${back || '#/home'}" aria-label="${backLabel}" ${back ? '' : 'hidden'}>${icons.back}</a>
     <a class="brand" href="#/home">${logo}<span>${t('appName')}</span></a>
     <p class="topbar-title" aria-hidden="true" ${title ? '' : 'hidden'}>${title}</p>

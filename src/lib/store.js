@@ -128,7 +128,16 @@ export const hasData = () => anySnapshot && profileSeen;
 export const isBrandNew = () => brandNew && goals.length === 0;
 export const getLoadError = () => loadError;
 export const getGoals = () => goals;
-export const getGoal = (id) => goals.find((g) => g.id === id) || null;
+export const getGoal = (id) => (id === DEMO_GOAL_ID ? demoGoal : goals.find((g) => g.id === id) || null);
+
+// The "How it works" trailer shows a pretend goal ("Run a 10K") so it can
+// show a goal's page and the Edit screen to someone with no goals yet.
+// It only lives in memory: saving or deleting it does nothing.
+export const DEMO_GOAL_ID = 'tour-demo';
+let demoGoal = null;
+export function setDemoGoal(goal) {
+  demoGoal = goal ? { ...goal, id: DEMO_GOAL_ID } : null;
+}
 export const getCustomCategories = () => profile.customCategories || [];
 export const getSavedTheme = () => profile.theme;
 export const getSavedLang = () => profile.lang;
@@ -160,6 +169,7 @@ export function addGoal(goal) {
 // Replaces the goal's fields (keeping its creation date), so if the kind
 // changed, the old kind's fields don't linger.
 export function updateGoal(id, changes) {
+  if (id === DEMO_GOAL_ID) return;
   const old = getGoal(id);
   const saved = clean({ ...changes, createdAt: old?.createdAt || new Date().toISOString() });
   goals = goals.map((g) => (g.id === id ? { id, ...saved } : g));
@@ -185,6 +195,7 @@ export async function deleteAllData() {
 }
 
 export function deleteGoal(id) {
+  if (id === DEMO_GOAL_ID) return;
   goals = goals.filter((g) => g.id !== id);
   deleteDoc(goalDoc(id)).catch(report);
 }

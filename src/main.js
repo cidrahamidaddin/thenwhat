@@ -35,6 +35,7 @@ import { sampleCheckedIn, sampleNotes } from './lib/sample.js';
 import { renderHome } from './screens/home.js';
 import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
+import { renderGoalView } from './screens/goalView.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
@@ -86,8 +87,12 @@ const routes = {
       }),
     };
   },
-  // "#/goal/new" adds a goal, "#/goal/<id>" edits one
-  '/goal': (rest) => ({ html: renderEditor(rest[0] || 'new', today()), mount: mountEditor }),
+  // "#/goal/new" adds a goal, "#/goal/<id>" shows one, "#/goal/<id>/edit" edits it
+  '/goal': (rest) => {
+    const id = rest[0] || 'new';
+    if (id !== 'new' && rest[1] !== 'edit') return renderGoalView(id);
+    return { html: renderEditor(id, today()), mount: (root) => mountEditor(root, { leaveTo }) };
+  },
   '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
   '/letter': () => letterRoute(today()),
   '/share': () => ({ html: renderShare(), mount: mountShare }),
@@ -311,6 +316,20 @@ function trackVisit() {
   const hash = location.hash || '#/home';
   if (visited.length > 1 && visited[visited.length - 2] === hash) visited.pop();
   else if (visited[visited.length - 1] !== hash) visited.push(hash);
+}
+
+// Leaving a form (after Save or Delete): go to `hash` by stepping back in
+// history if we came from there, so the form doesn't stay behind the back
+// button. Otherwise go there, replacing the form's place in history.
+function leaveTo(hash) {
+  const i = visited.lastIndexOf(hash);
+  if (i !== -1 && i < visited.length - 1) {
+    const steps = i - (visited.length - 1); // e.g. -1 or -2
+    visited.length = i + 1;
+    history.go(steps);
+  } else {
+    location.replace(hash);
+  }
 }
 
 // Back buttons (class "js-back") go to the previous screen if there is one.

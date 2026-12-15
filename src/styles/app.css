@@ -772,7 +772,7 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
   transition-timing-function: cubic-bezier(0.3, 0.7, 0.3, 1);
   pointer-events: none;
 }
-.tour-spot.full { left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; border-radius: 0; box-shadow: 0 0 0 200vmax rgba(10, 20, 20, 0.62), 0 0 0 0 transparent inset; background: rgba(10, 20, 20, 0.62); }
+.tour-spot.full { left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; border-radius: 0 !important; box-shadow: 0 0 0 200vmax rgba(10, 20, 20, 0.62), 0 0 0 0 transparent inset; background: rgba(10, 20, 20, 0.62); }
 [data-theme="dark"] .tour-spot { box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.72), 0 0 0 3px var(--accent) inset; }
 [data-theme="dark"] .tour-spot.full { background: rgba(0, 0, 0, 0.72); box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.72); }
 .tour-card {
@@ -782,7 +782,7 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
   overflow: hidden; /* keeps the countdown bar inside the rounded corners */
   background: var(--card); color: var(--text);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-  opacity: 0; transition: opacity 0.3s, top 0.45s, left 0.45s;
+  opacity: 0; transition: opacity 0.26s; /* fades only: it never slides while you read */
   cursor: pointer;
 }
 .tour-card.show { opacity: 1; }
@@ -825,3 +825,30 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 }
 html.touring, html.touring body { overflow-x: clip; }
 .tour-card.side { translate: none; }
+
+/* A goal's own page (#/goal/<id>): read-only, with an Edit button. */
+.goal-view-card { display: grid; gap: 12px; }
+.goal-view-card.is-complete { border-color: var(--accent); }
+.view-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.edit-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--tap); padding: 0 16px; margin-block: -6px;
+  border: 1px solid var(--border); border-radius: 999px;
+  color: var(--text); font-weight: 600; text-decoration: none;
+}
+.edit-btn:active { background: var(--press); }
+.edit-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.view-title { font: 700 24px/1.25 var(--font-heading); overflow-wrap: anywhere; }
+.view-kind { margin-top: -6px; }
+.view-progress { display: grid; gap: 8px; }
+.view-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.view-steps li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.4; }
+.view-steps li.is-done bdi { color: var(--text-soft); text-decoration: line-through; }
+.view-check, .view-open { width: 22px; height: 22px; flex: none; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.view-check circle { fill: var(--accent); stroke: var(--accent); }
+.view-check path { stroke: var(--on-accent); }
+.view-open { stroke: var(--text-soft); }
+.view-status { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.view-why { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--border); }
+.view-why p:last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+.view-hint { text-align: center; margin-top: 14px; }

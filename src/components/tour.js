@@ -14,8 +14,17 @@
     5. if the step does something, an arrow points at the button, a tap
        circle appears on it, and the button is pressed for you
 
-  Nothing is saved: the goal it fills in is never added, and the jar it
-  shows is a pretend August (see setDemoDate). "Skip" or Esc ends it.
+  Between steps everything happens one thing at a time, so nothing ever
+  talks about a box that isn't there yet: the card fades out, the page
+  zooms back out, the spotlight moves to the next box, and only then does
+  the card come back with the new text. A button that changes what's
+  shown (like a goal kind) is pressed *before* its explanation, so the
+  text always describes what's on the screen.
+
+  Nothing is saved: the goal it fills in is never added, the jar it shows
+  is a pretend August (see setDemoDate), and the "Run a 10K" goal it opens
+  is a pretend goal that only lives in memory (see setDemoGoal in
+  store.js). "Skip" or Esc ends it.
 
   How the zoom works: #app gets transform: scale(z) with its
   transform-origin on the box's center. Scaling around a point keeps that
@@ -26,10 +35,16 @@
 import { t, num, getLang } from '../lib/i18n.js';
 import { opensOn } from '../screens/letter.js';
 import { YEAR } from '../lib/dates.js';
+import { setDemoGoal, DEMO_GOAL_ID } from '../lib/store.js';
+import { celebrate } from './dialog.js';
 
 const SEEN = 'thenwhat.tourSeen';
 const MAX_ZOOM = 1.06;
-const MARGIN = 10; // the spotlight stays this far inside the screen
+const MARGIN = 10; // a box taller than the screen is cut off this far inside it
+const PAD = 8; // space between a box and its frame
+const EDGE = 4; // a frame never comes closer than this to the screen's edge
+const FADE = 260; // how long the card takes to fade in or out (see .tour-card)
+const MOVE = 560; // how long the spotlight takes to move (see .tour-spot), plus a moment
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -60,16 +75,45 @@ const EXAMPLE = {
   ar: { title: 'قراءة ١٢ كتابًا', target: '١٢', unit: 'كتب' },
 };
 
+// The pretend goal the trailer opens, views, edits and finishes.
+const DEMO = {
+  en: {
+    title: 'Run a 10K',
+    steps: ['Run 2K without stopping', 'Run a 5K', 'Run a 10K'],
+    why: 'To feel strong, and to finish something I once thought I couldn’t.',
+  },
+  ar: {
+    title: 'الجري ١٠ كم',
+    steps: ['الجري ٢ كم دون توقف', 'الجري ٥ كم', 'الجري ١٠ كم'],
+    why: 'لأشعر بالقوة، ولأنجز شيئًا كنت أظن أنني لا أستطيعه.',
+  },
+};
+function demoGoal() {
+  const d = DEMO[getLang()] || DEMO.en;
+  return {
+    title: d.title,
+    kind: 'steps',
+    // The first two steps are done; the trailer ticks off the last one.
+    steps: d.steps.map((text, i) => ({ text, done: i < 2 })),
+    category: 'Health and fitness',
+    why: d.why,
+    createdAt: new Date().toISOString(),
+  };
+}
+
 /*
   The steps. Each one can have:
     go         a screen to open first (quietly, no arrow)
     before     something to do before the step starts
     when       skip the step if this returns false
+    press      a button to press first, before the explanation (e.g. a
+               goal kind, so the text matches what's on the screen)
     spot       the box to zoom into (extra: a second box to include)
     text       what to say (an i18n key)
     fill       form fields to type the example into, after the explanation
-    tap        a button the arrow points at and presses, at the end
+    tap        a button that leads somewhere else, pressed at the end
     beforeTap  something to do just before pressing it
+    finish     the celebration you get when a goal is finished
 */
 const STEPS = [
   // Home
@@ -79,24 +123,30 @@ const STEPS = [
 
   // The jar, on a pretend August 20, so it has marbles and notes
   { spot: '.jar-screen .jar-big', text: 'tourJarFull' },
-  { spot: '.jar-screen .chips', text: 'tourMonths', tap: '.chip[data-month="2"]' },
-  { spot: '.jar-screen .note-card', text: 'tourNote' },
-  { spot: '.jar-screen .jar-big', text: 'tourLayer', tap: '.chip[data-month="6"]' },
-  { spot: '.jar-screen .note-card', text: 'tourNoteJuly' },
+  { spot: '.jar-screen .chips', text: 'tourMonths' },
+  { press: '.chip[data-month="2"]', spot: '.jar-screen .note-card', text: 'tourNote' },
+  { spot: '.jar-screen .jar-big', text: 'tourLayer' },
+  { press: '.chip[data-month="6"]', spot: '.jar-screen .note-card', text: 'tourNoteJuly' },
 
   // Adding a goal
   { go: '#/home', before: () => setDemoDate(null), spot: '.home .section-head', text: 'tourAdd',
     tap: '.home .section-head .icon-btn' },
   { spot: field('title'), text: 'tourTitleField', fill: { title: 'title' } },
-  { spot: '.goal-form .segmented', text: 'tourKinds', tap: kind('yesno') },
-  { spot: '.goal-form fieldset.field', extra: '.goal-form [data-kind="yesno"]', text: 'tourYesno', tap: kind('number') },
-  { spot: '.goal-form [data-kind="number"]', text: 'tourNumber', fill: { target: 'target', unit: 'unit' }, tap: kind('steps') },
-  { spot: '.goal-form [data-kind="steps"]', text: 'tourSteps' },
+  { spot: '.goal-form .segmented', text: 'tourKinds' },
+  { press: kind('yesno'), spot: '.goal-form fieldset.field', extra: '.goal-form [data-kind="yesno"]', text: 'tourYesno' },
+  { press: kind('number'), spot: '.goal-form [data-kind="number"]', text: 'tourNumber', fill: { target: 'target', unit: 'unit' } },
+  { press: kind('steps'), spot: '.goal-form [data-kind="steps"]', text: 'tourSteps' },
   { spot: field('category'), extra: '.goal-form .picker', text: 'tourCategory' },
   { spot: field('why'), text: 'tourWhy' },
   { spot: '.goal-form .btn-primary', text: 'tourSave' },
   { spot: '.goal-form .delete-note', text: 'tourDelete' },
   { spot: '.editor-import', text: 'tourImport' },
+
+  // Looking at a goal, editing it, finishing it (the pretend "Run a 10K")
+  { go: `#/goal/${DEMO_GOAL_ID}`, spot: '.goal-view-card', text: 'tourView' },
+  { spot: '.goal-view .edit-btn', text: 'tourEdit', tap: '.goal-view .edit-btn' },
+  { press: '.goal-form .steps-list .step-row:nth-child(3) .step-done', spot: '.goal-form .steps-list', text: 'tourTick' },
+  { finish: true },
 
   // Account page, sharing, the letter
   { go: '#/home', spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
@@ -256,24 +306,40 @@ export async function startTour() {
     const a = app.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    const pad = 8;
     // Zoom less for wide boxes, so the box still fits on the screen.
-    let z = Math.min(MAX_ZOOM, (innerWidth - 2 * MARGIN - 2 * pad) / r.width);
+    let z = Math.min(MAX_ZOOM, (innerWidth - 2 * MARGIN - 2 * PAD) / r.width);
     if (z < 1 || reducedMotion() || inTopBar(el)) z = 1;
     app.style.transformOrigin = `${cx - a.left}px ${cy - a.top}px`;
     app.style.transition = '';
     void app.offsetWidth;
     app.style.transform = z === 1 ? '' : `scale(${z})`;
 
-    // The center stays put and the size grows by z. Then keep the whole
-    // spotlight inside the screen.
-    const left = Math.max(MARGIN, cx - (r.width * z) / 2 - pad);
-    const top = Math.max(MARGIN, cy - (r.height * z) / 2 - pad);
-    const right = Math.min(innerWidth - MARGIN, cx + (r.width * z) / 2 + pad);
-    const bottom = Math.min(innerHeight - MARGIN, cy + (r.height * z) / 2 + pad);
+    // The center stays put and the size grows by z.
+    const w = r.width * z, h = r.height * z;
+    // How much room there is between the box and each edge of the screen.
+    const roomX = Math.min(cx - w / 2, innerWidth - (cx + w / 2)) - EDGE;
+    const roomY = Math.min(cy - h / 2, innerHeight - (cy + h / 2)) - EDGE;
+    const fitsY = roomY >= 0;
+    // The same space on every side: 8px, or less for a box close to an
+    // edge (like the account button), so the frame stays even instead of
+    // being squashed on one side.
+    let pad = Math.max(0, Math.min(PAD, roomX, fitsY ? roomY : PAD));
+    let left = cx - w / 2 - pad, right = cx + w / 2 + pad;
+    let top = cy - h / 2 - pad, bottom = cy + h / 2 + pad;
+    if (!fitsY) { // taller than the screen: cut it off at the edges
+      top = Math.max(MARGIN, top);
+      bottom = Math.min(innerHeight - MARGIN, bottom);
+    }
     const box = { left, top, width: right - left, height: bottom - top };
+
+    // Corners that follow the box: a round frame for a round button, and
+    // for the rest the box's own corner plus the padding.
+    const radius = extra ? 18 : parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    const round = !extra && radius >= Math.min(r.width, r.height) / 2 - 1;
+    const corner = round ? Math.min(box.width, box.height) / 2 : Math.max(10, radius * z + pad);
     Object.assign(spot.style, {
       left: left + 'px', top: top + 'px', width: box.width + 'px', height: box.height + 'px',
+      borderRadius: corner + 'px',
     });
     spot.classList.remove('full');
     return box;
@@ -338,24 +404,31 @@ export async function startTour() {
     }
   }
 
-  // Before a tap: the spotlight moves onto the button, the arrow appears
-  // in the gap between the button and the text card and points at it,
-  // then a tap circle shows on the button.
+  // Fade the card out (if it's showing) and wait until it's gone.
+  async function hideCard() {
+    if (!card.classList.contains('show')) return;
+    card.classList.remove('show');
+    await sleep(reducedMotion() ? 0 : FADE);
+  }
+  // Darken the whole screen (while changing screens).
+  const dimAll = () => spot.classList.add('full');
+
+  // Pressing a button: the card fades away, the spotlight moves onto the
+  // button, the arrow points at it, then a tap circle shows on it.
   async function pointAndTap(el, long) {
-    await unzoom();
-    const box = focus(el);
-    await sleep(reducedMotion() ? 50 : 500);
-    placeCard(box);
+    await Promise.all([hideCard(), unzoom()]);
+    focus(el);
+    await sleep(reducedMotion() ? 50 : MOVE);
     const r = el.getBoundingClientRect();
-    const c = card.getBoundingClientRect();
     const x = r.left + r.width / 2;
-    // Below the button if the card is below it (or there's no room above).
-    const below = c.top >= r.bottom || (c.bottom > r.top && r.top < 80);
+    // Under the button pointing up, or above it pointing down if the
+    // button is near the bottom of the screen.
+    const below = r.bottom + 70 < innerHeight;
     arrow.classList.toggle('down', !below);
     arrow.style.left = x - 20 + 'px';
-    arrow.style.top = (below ? r.bottom + 4 : r.top - 60) + 'px';
+    arrow.style.top = (below ? r.bottom + 8 : r.top - 64) + 'px';
     arrow.classList.add('show');
-    await wait(long ? 2400 : 1600);
+    await wait(long ? 1800 : 1100);
     if (stopped) return;
     tap.style.left = x - 24 + 'px';
     tap.style.top = r.top + r.height / 2 - 24 + 'px';
@@ -368,9 +441,10 @@ export async function startTour() {
 
   // A card in the middle of the screen (welcome and goodbye). Waits for
   // its button (or Skip).
-  async function centerCard(title, body, buttonLabel) {
-    zoomOut();
-    spot.classList.add('full');
+  // With `auto`, it goes on by itself after a reading pause, like a step.
+  async function centerCard(title, body, buttonLabel, auto = false) {
+    await Promise.all([hideCard(), unzoom()]);
+    dimAll();
     card.classList.remove('side');
     card.classList.add('centered', 'show');
     card.style.top = '';
@@ -380,17 +454,25 @@ export async function startTour() {
     heading.hidden = false;
     heading.textContent = title;
     nextBtn.textContent = buttonLabel;
-    nextBtn.classList.add('btn-primary');
-    timer.parentElement.hidden = true;
+    nextBtn.classList.toggle('btn-primary', !auto);
+    timer.parentElement.hidden = !auto;
+    timer.style.transition = 'none';
+    timer.style.transform = 'scaleX(0)';
     text.style.minHeight = '';
     text.textContent = '';
     await type(body);
     if (stopped) return;
-    if (!matchMedia('(pointer: coarse)').matches) nextBtn.focus(); // keyboards only
-    await new Promise((resolve) => {
-      hurry = resolve; // Next (this card's button) and Skip both call it
-    });
-    hurry = null;
+    if (auto) {
+      await wait(1400 + body.length * 38, true);
+    } else {
+      if (!matchMedia('(pointer: coarse)').matches) nextBtn.focus(); // keyboards only
+      await new Promise((resolve) => {
+        hurry = resolve; // Next (this card's button) and Skip both call it
+      });
+      hurry = null;
+    }
+    await hideCard();
+    card.classList.remove('centered');
     heading.hidden = true;
     nextBtn.textContent = t('tourNext');
     nextBtn.classList.remove('btn-primary');
@@ -399,26 +481,57 @@ export async function startTour() {
 
   const example = EXAMPLE[getLang()] || EXAMPLE.en;
   const total = STEPS.length;
+  setDemoGoal(demoGoal());
   try {
     await goTo('#/home');
     await centerCard(t('tourWelcomeTitle'), t('tourWelcome'), t('tourStart'));
 
     for (const [i, step] of STEPS.entries()) {
       if (stopped) break;
-      await unzoom();
+      // 1. The old card fades out while the page zooms back out.
+      await Promise.all([hideCard(), unzoom()]);
+      arrow.classList.remove('show');
       step.before?.();
-      if (step.go) await goTo(step.go);
+      if (step.go && location.hash !== step.go) {
+        dimAll(); // no frame left on a box of the old screen
+        await goTo(step.go);
+      }
       if (step.when && !step.when()) continue;
+
+      if (step.finish) {
+        // Finishing a goal: the real celebration, then a word about it.
+        dimAll();
+        celebrate();
+        await wait(3400);
+        document.querySelector('dialog.celebrate')?.close();
+        if (stopped) break;
+        await sleep(300);
+        await centerCard(t('tourFinishTitle'), t('tourFinish'), t('tourNext'), true);
+        continue;
+      }
+
+      // 2. Press first (e.g. a goal kind), so the text that comes next
+      //    describes what's already on the screen.
+      if (step.press) {
+        const button = await waitFor(step.press);
+        if (button) {
+          await pointAndTap(button);
+          if (stopped) break;
+          button.click();
+          await sleep(reducedMotion() ? 200 : 800); // a moment to see what changed
+        }
+      }
 
       const el = await waitFor(step.spot);
       if (!el) continue;
       timer.style.transition = 'none';
       timer.style.transform = 'scaleX(0)';
       count.textContent = t('tourCount', num(i + 1), num(total));
-      card.classList.remove('show');
       text.textContent = '';
+      // 3. The spotlight moves to the new box. Wait until it's there.
       const box = focus(el, step.extra);
-      await sleep(reducedMotion() ? 50 : 500); // let the zoom finish
+      await sleep(reducedMotion() ? 50 : MOVE);
+      // 4. Only then the card comes back, with the new text.
       // Measure the card with the whole text in it, and keep that height
       // while the text types itself, so it never grows over the box.
       const words = t(step.text, opensOn());
@@ -428,6 +541,7 @@ export async function startTour() {
       text.textContent = '';
       placeCard(box);
       card.classList.add('show');
+      await sleep(reducedMotion() ? 0 : FADE / 2);
       await type(words);
       if (stopped) break;
 
@@ -442,6 +556,7 @@ export async function startTour() {
       await wait(1400 + words.length * 38, true);
       if (stopped) break;
 
+      // 5. A button that leads to another screen.
       if (step.tap) {
         const target = find(step.tap);
         if (target) {
@@ -449,14 +564,11 @@ export async function startTour() {
           if (stopped) break;
           step.beforeTap?.();
           const link = target.closest('[href]');
-          if (link) {
-            await unzoom();
-            location.replace(link.getAttribute('href'));
-            await sleep(350);
-          } else {
-            target.click(); // a month or a goal kind: press it in place
-            await sleep(1000); // a moment to see what the tap did
-          }
+          await unzoom();
+          dimAll();
+          if (link) location.replace(link.getAttribute('href'));
+          else target.click();
+          await sleep(350);
         }
       }
     }
@@ -464,13 +576,13 @@ export async function startTour() {
     if (!stopped) {
       setDemoDate(null);
       await goTo('#/home');
-      card.classList.remove('show');
-      await sleep(200);
       skipBtn.hidden = true;
       await centerCard(t('tourEndTitle'), t('tourEnd'), t('tourDone'));
     }
   } finally {
     setDemoDate(null);
+    setDemoGoal(null);
+    document.querySelector('dialog.celebrate')?.close();
     zoomOut();
     app.style.transformOrigin = '';
     document.removeEventListener('keydown', onKey);

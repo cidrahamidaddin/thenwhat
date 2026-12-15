@@ -59,7 +59,7 @@ function topCard(today, checkedIn) {
 
 // ---- Goal cards -----------------------------------------------------------
 
-function goalDetail(goal) {
+export function goalDetail(goal) {
   const p = progress(goal);
 
   if (goal.kind === 'number') {

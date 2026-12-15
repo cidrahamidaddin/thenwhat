@@ -95,7 +95,7 @@ export function renderEditor(id, today) {
     `<option value="${escapeHtml(c)}" ${c === g.category ? 'selected' : ''}>${escapeHtml(categoryLabel(c))}</option>`).join('');
 
   return `
-  ${appHeader({ title: isNew ? t('newGoal') : t('editGoal'), back: '#/home', backLabel: t('backNoSave') })}
+  ${appHeader({ title: isNew ? t('newGoal') : t('editGoal'), back: isNew ? '#/home' : `#/goal/${encodeURIComponent(id)}`, backLabel: t('backNoSave') })}
   <div class="screen editor-screen">
     ${pageHeading(isNew ? t('newGoal') : t('editGoal'))}
     ${isNew ? `<a class="import-link editor-import" href="#/import">${t('importFromEditor')}</a>` : ''}
@@ -187,7 +187,9 @@ const wholeNumber = (text) => {
   return /^\s*\d+\s*$/.test(latin) ? Number(latin) : NaN;
 };
 
-export function mountEditor(root) {
+// leaveTo(hash) goes to another screen without leaving this form behind
+// the back button (see main.js).
+export function mountEditor(root, { leaveTo = (h) => { location.hash = h; } } = {}) {
   const form = root.querySelector('.goal-form');
   if (!form) return; // the "not found" screen has no form
   const id = form.dataset.id;
@@ -313,7 +315,8 @@ export function mountEditor(root) {
     if (justFinished) goal.completedAt = new Date().toISOString();
     else if (isComplete(goal)) goal.completedAt = before?.completedAt;
     if (id) updateGoal(id, goal); else addGoal(goal);
-    location.hash = '#/home';
+    // A new goal: back to the list. An edited one: back to its page.
+    leaveTo(id ? `#/goal/${encodeURIComponent(id)}` : '#/home');
     if (justFinished) celebrate();
   });
 
@@ -329,7 +332,7 @@ export function mountEditor(root) {
     });
     if (ok) {
       deleteGoal(id);
-      location.hash = '#/home';
+      leaveTo('#/home');
     }
   });
 }

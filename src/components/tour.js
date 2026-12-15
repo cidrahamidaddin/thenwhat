@@ -450,6 +450,7 @@ export async function startTour() {
     dimAll();
     card.classList.remove('side');
     card.classList.add('centered', 'show');
+    card.classList.toggle('auto', auto); // timed: buttons laid out like a step's
     card.style.top = '';
     card.style.left = '';
     card.style.width = '';

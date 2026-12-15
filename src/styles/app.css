@@ -791,7 +791,10 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .tour-card.centered .tour-text { font: 400 16px/1.55 var(--font-body); color: var(--text-soft); min-height: 0; margin-bottom: 4px; }
 .tour-heading { font: 700 22px/1.3 var(--font-heading); margin-bottom: 10px; }
 .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.tour-card.centered .tour-actions { justify-content: center; flex-direction: row-reverse; gap: 16px; margin-top: 14px; }
+/* Skip always on the start side and Next on the end side, on every card,
+   so a quick tap on Next never lands on Skip. */
+.tour-card.centered .tour-actions { justify-content: center; gap: 16px; margin-top: 14px; }
+.tour-card.centered.auto .tour-actions { justify-content: space-between; }
 .tour-count { font-size: 13px; color: var(--text-soft); }
 .tour-skip, .tour-next {
   min-height: var(--tap); min-width: var(--tap); padding: 0 10px;

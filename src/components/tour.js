@@ -44,6 +44,8 @@ const MARGIN = 10; // a box taller than the screen is cut off this far inside it
 const PAD = 8; // space between a box and its frame
 const EDGE = 4; // a frame never comes closer than this to the screen's edge
 const FADE = 260; // how long the card takes to fade in or out (see .tour-card)
+// Time to read a card once it's typed: a short pause plus a little per letter.
+const readTime = (str) => 1000 + str.length * 26;
 const MOVE = 560; // how long the spotlight takes to move (see .tour-spot), plus a moment
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -468,7 +470,7 @@ export async function startTour() {
     await type(body);
     if (stopped) return;
     if (auto) {
-      await wait(1400 + body.length * 38, true);
+      await wait(readTime(body), true);
     } else {
       if (!matchMedia('(pointer: coarse)').matches) nextBtn.focus(); // keyboards only
       await new Promise((resolve) => {
@@ -556,8 +558,8 @@ export async function startTour() {
       }
       if (stopped) break;
 
-      // Time to read: about the speed of reading aloud, plus a pause.
-      await wait(1400 + words.length * 38, true);
+      // Time to read what was just typed.
+      await wait(readTime(words), true);
       if (stopped) break;
 
       // Buttons pressed one after another (the goal kinds).

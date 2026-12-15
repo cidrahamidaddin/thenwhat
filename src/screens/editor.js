@@ -19,11 +19,12 @@ const icons = {
   remove: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
 };
 
-// The label and help text are keys in i18n.js.
+// The label and help text are keys in i18n.js. Yes/no comes first: it's
+// the most common kind, and the one a new goal starts as.
 const KINDS = [
+  { value: 'yesno', label: 'kindYesno', help: 'kindYesnoHelp' },
   { value: 'number', label: 'kindNumber', help: 'kindNumberHelp' },
   { value: 'steps', label: 'kindSteps', help: 'kindStepsHelp' },
-  { value: 'yesno', label: 'kindYesno', help: 'kindYesnoHelp' },
 ];
 
 const NEW_CATEGORY = '__new';
@@ -65,7 +66,7 @@ export function renderEditor(id, today) {
   const goal = isNew ? null : getGoal(id);
   if (!isNew && !goal) return notFound();
 
-  const g = goal || { title: '', kind: 'number', category: '', why: '', target: '', current: 0, unit: '', steps: [] };
+  const g = goal || { title: '', kind: 'yesno', category: '', why: '', target: '', current: 0, unit: '', steps: [] };
   const steps = g.steps?.length ? g.steps : [{ text: '', done: false }, { text: '', done: false }];
 
   const kindButtons = KINDS.map((k) => `

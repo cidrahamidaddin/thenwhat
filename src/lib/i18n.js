@@ -238,11 +238,11 @@ const STRINGS = {
     secretTitle: (n, year) => `I've set ${num(n)} ${n === 1 ? 'goal' : 'goals'} for ${year}.`,
     secretLine: (n) => `Keeping ${n === 1 ? 'it' : 'them'} to myself for now.`,
     shareImage: 'Share goals',
-    shareYours: 'Share yours:',
+    shareYours: 'Write yours:',
     saveImage: 'Save image',
     shareHint: 'On your phone, Share opens the share sheet: pick X and the image is attached. Or save it and add it to a post yourself.',
     imageTitle: (year) => `My ${year} goals`,
-    shareCaption: (year, url) => `My ${year} goals #ThenWhat_2027\n\nShare yours: ${url}`,
+    shareCaption: (year, url) => `My ${year} goals #ThenWhat_2027\n\nWrite yours: ${url}`,
     imageFooter: 'for the other 364 days',
 
     // Letter
@@ -423,11 +423,11 @@ const STRINGS = {
     secretTitle: (n, year) => `حددت ${arGoals(n)} لعام ${year}.`,
     secretLine: () => 'وسأبقيها سرًا حاليًا.',
     shareImage: 'شارك أهدافك',
-    shareYours: 'شارك أهدافك:',
+    shareYours: 'اكتب أهدافك:',
     saveImage: 'احفظ الصورة',
     shareHint: 'على جوالك، زر المشاركة يفتح قائمة المشاركة: اختر X وستُرفق الصورة. أو احفظها وأضفها إلى منشورك بنفسك.',
     imageTitle: (year) => `أهدافي لعام ${year}`,
-    shareCaption: (year, url) => `أهدافي لعام ${year} #ThenWhat_2027\n\nشارك أهدافك: ${url}`,
+    shareCaption: (year, url) => `أهدافي لعام ${year} #ThenWhat_2027\n\nاكتب أهدافك: ${url}`,
     imageFooter: `للأيام الـ${arNum(364)} الأخرى`,
 
     backAccount: 'العودة إلى الحساب',

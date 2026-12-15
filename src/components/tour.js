@@ -1,33 +1,45 @@
 /*
-  "How it works": a short trailer that plays by itself the first time
+  "How it works": a guided trailer that plays by itself the first time
   someone opens the app (and again from the account page).
 
-  It walks through the real app, not pictures of it. Each step:
+  It walks through the real app, not pictures of it. After a welcome card,
+  each step:
     1. goes to a screen (by changing the address, like a tap would)
     2. zooms into one box on it: the page grows a little around that box
        and everything else gets darker (the "spotlight")
-    3. types a short explanation, letter by letter
-    4. if the step leads somewhere, an arrow points at the button, a tap
-       circle appears on it, and the next screen opens, without the
-       person touching anything
+    3. types a short explanation, letter by letter (and sometimes types
+       into the form too, like "Read 12 books")
+    4. waits long enough to read it (the thin bar shows how long), then
+       goes on by itself. "Next" goes on straight away.
+    5. if the step does something, an arrow points at the button, a tap
+       circle appears on it, and the button is pressed for you
 
-  Nothing is saved or changed: it only visits screens. "Skip" (or the Esc
-  key) ends it at any time; tapping the text box skips the wait.
+  Nothing is saved: the goal it fills in is never added, and the jar it
+  shows is a pretend August (see setDemoDate). "Skip" or Esc ends it.
 
-  How the zoom works: #app gets transform: scale(1.08) with its
+  How the zoom works: #app gets transform: scale(z) with its
   transform-origin on the box's center. Scaling around a point keeps that
-  point still, so the box stays where it is and grows; the rest of the
-  page grows away from it. The spotlight is an empty box with a huge
-  shadow around it (box-shadow: 0 0 0 200vmax): the shadow is the dark
-  layer, and the box itself is the hole you see through.
+  point still, so the box stays where it is and grows. The spotlight is an
+  empty box with a huge shadow around it (box-shadow: 0 0 0 200vmax): the
+  shadow is the dark layer, and the box itself is the hole you see through.
 */
-import { t, num } from '../lib/i18n.js';
+import { t, num, getLang } from '../lib/i18n.js';
 import { opensOn } from '../screens/letter.js';
+import { YEAR } from '../lib/dates.js';
 
 const SEEN = 'thenwhat.tourSeen';
-const ZOOM = 1.08;
+const MAX_ZOOM = 1.06;
+const MARGIN = 10; // the spotlight stays this far inside the screen
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// main.js hands us a way to show the app on another day (the pretend
+// August) and to redraw the screen.
+let setDemoDate = () => {};
+let redraw = () => {};
+export function configureTour(options) {
+  ({ setDemoDate, redraw } = options);
+}
 
 // The first visible element of a list of selectors (some buttons only
 // show on phones, others only on laptops).
@@ -38,23 +50,62 @@ function find(selectors) {
   }
   return null;
 }
-const letterInBar = '.topbar a[href="#/letter"]';
+const letterLink = ['.menu-row[href="#/letter"]', '.topbar a[href="#/letter"]'];
+const kind = (k) => `.goal-form .seg:has(input[value="${k}"])`;
+const field = (name) => `.goal-form .field:has([name="${name}"])`;
 
-// The trailer. `spot`: the box to zoom into. `tap`: the button the arrow
-// points at, then "taps" to open the next screen. `when`: skip the step
-// if it returns false.
+// Example text typed into the goal form, in the app's language.
+const EXAMPLE = {
+  en: { title: 'Read 12 books', target: '12', unit: 'books' },
+  ar: { title: 'قراءة ١٢ كتابًا', target: '١٢', unit: 'كتب' },
+};
+
+/*
+  The steps. Each one can have:
+    go         a screen to open first (quietly, no arrow)
+    before     something to do before the step starts
+    when       skip the step if this returns false
+    spot       the box to zoom into (extra: a second box to include)
+    text       what to say (an i18n key)
+    fill       form fields to type the example into, after the explanation
+    tap        a button the arrow points at and presses, at the end
+    beforeTap  something to do just before pressing it
+    after      something to do when the step is over
+*/
 const STEPS = [
-  { go: '#/home', spot: '.top-card .jar-link', text: 'tourJar', tap: '.top-card .open-jar' },
-  { spot: '.jar-screen .chips', text: 'tourMonths' },
-  { go: '#/home', spot: '.home .section-head', text: 'tourAdd', tap: '.home .section-head .icon-btn' },
-  { spot: '.goal-form .segmented', text: 'tourKinds' },
+  // Home
+  { go: '#/home', spot: '.top-card .top-info', text: 'tourHome' },
+  { spot: '.top-card .jar-link', text: 'tourJar', tap: '.top-card .open-jar',
+    beforeTap: () => setDemoDate(new Date(YEAR, 7, 20)) },
+
+  // The jar, on a pretend August 20, so it has marbles and notes
+  { spot: '.jar-screen .jar-big', text: 'tourJarFull' },
+  { spot: '.jar-screen .chips', text: 'tourMonths', tap: '.chip[data-month="2"]' },
+  { spot: '.jar-screen .note-card', text: 'tourNote' },
+  { spot: '.jar-screen .jar-big', text: 'tourLayer', tap: '.chip[data-month="6"]' },
+  { spot: '.jar-screen .note-card', text: 'tourNoteJuly' },
+
+  // Adding a goal
+  { go: '#/home', before: () => setDemoDate(null), spot: '.home .section-head', text: 'tourAdd',
+    tap: '.home .section-head .icon-btn' },
+  { spot: field('title'), text: 'tourTitleField', fill: { title: 'title' } },
+  { spot: '.goal-form .segmented', text: 'tourKinds', tap: kind('yesno') },
+  { spot: '.goal-form fieldset.field', extra: '.goal-form [data-kind="yesno"]', text: 'tourYesno', tap: kind('number') },
+  { spot: '.goal-form [data-kind="number"]', text: 'tourNumber', fill: { target: 'target', unit: 'unit' }, tap: kind('steps') },
+  { spot: '.goal-form [data-kind="steps"]', text: 'tourSteps', after: () => find(kind('number'))?.click() },
+  { spot: field('category'), extra: '.goal-form .picker', text: 'tourCategory' },
+  { spot: field('why'), text: 'tourWhy' },
+  { spot: '.goal-form .btn-primary', text: 'tourSave' },
+  { spot: '.goal-form .delete-note', text: 'tourDelete' },
   { spot: '.editor-import', text: 'tourImport' },
+
+  // Account page, sharing, the letter
   { go: '#/home', spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
   { spot: '.menu-row[href="#/share"]', text: 'tourShare' },
-  // Phones: the letter is on the account page. Laptops: in the top bar.
-  { spot: ['.menu-row[href="#/letter"]', letterInBar], text: 'tourLetterLink', tap: ['.menu-row[href="#/letter"]', letterInBar] },
-  { spot: ['.letter-screen .paper', '.letter-screen .envelope'], text: 'tourLetter', arg: opensOn },
-  { go: '#/home', end: true },
+  { spot: letterLink, text: 'tourLetterLink', tap: letterLink, longPoint: true },
+  { when: () => find('.letter-screen .paper'), spot: '.letter-screen .paper', text: 'tourLetter' },
+  { when: () => find('.letter-screen .btn-seal'), spot: '.letter-screen .btn-seal', text: 'tourSeal' },
+  { when: () => find('.letter-screen .envelope'), spot: '.letter-screen .envelope', text: 'tourSealed' },
 ];
 
 let running = false;
@@ -79,44 +130,63 @@ export async function startTour() {
   layer.setAttribute('aria-modal', 'true');
   layer.setAttribute('aria-label', t('tourTitle'));
   layer.innerHTML = `
-    <div class="tour-spot"></div>
+    <div class="tour-spot full"></div>
     <svg class="tour-arrow" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 52V6M6 20L20 6l14 14"/></svg>
     <div class="tour-tap" aria-hidden="true"></div>
     <div class="tour-card">
+      <h2 class="tour-heading" hidden></h2>
       <p class="tour-text" aria-hidden="true"></p>
       <p class="visually-hidden tour-said" aria-live="polite"></p>
       <div class="tour-actions">
-        <span class="tour-count"></span>
         <button type="button" class="tour-skip">${t('tourSkip')}</button>
+        <span class="tour-count"></span>
+        <button type="button" class="tour-next">${t('tourNext')}</button>
       </div>
+      <div class="tour-timer"><span></span></div>
     </div>`;
   document.body.append(layer);
   // The zoom makes the page a little wider than the screen. Don't let it
   // scroll sideways (in Arabic it otherwise slides the whole page over).
   document.documentElement.classList.add('touring');
-  const spot = layer.querySelector('.tour-spot');
-  const arrow = layer.querySelector('.tour-arrow');
-  const tap = layer.querySelector('.tour-tap');
-  const card = layer.querySelector('.tour-card');
-  const text = layer.querySelector('.tour-text');
-  const said = layer.querySelector('.tour-said');
-  const count = layer.querySelector('.tour-count');
-  const skipBtn = layer.querySelector('.tour-skip');
+
+  const $ = (sel) => layer.querySelector(sel);
+  const spot = $('.tour-spot');
+  const arrow = $('.tour-arrow');
+  const tap = $('.tour-tap');
+  const card = $('.tour-card');
+  const heading = $('.tour-heading');
+  const text = $('.tour-text');
+  const said = $('.tour-said');
+  const count = $('.tour-count');
+  const skipBtn = $('.tour-skip');
+  const nextBtn = $('.tour-next');
+  const timer = $('.tour-timer span');
 
   // Ending early: every wait below checks `stopped`.
   let stopped = false;
-  let hurry = null; // resolves the current wait when the text box is tapped
+  let hurry = null; // set during a wait; Next (or a tap on the card) calls it
   const stop = () => { stopped = true; hurry?.(); };
   skipBtn.addEventListener('click', stop);
-  card.addEventListener('click', (e) => { if (e.target !== skipBtn) hurry?.(); });
-  const onKey = (e) => { if (e.key === 'Escape') stop(); };
+  nextBtn.addEventListener('click', () => hurry?.());
+  card.addEventListener('click', (e) => { if (!e.target.closest('button')) hurry?.(); });
+  const onKey = (e) => {
+    if (e.key === 'Escape') stop();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') hurry?.();
+  };
   document.addEventListener('keydown', onKey);
-  skipBtn.focus();
 
-  // A wait that a tap on the text box (or Skip) cuts short.
-  const wait = (ms) => new Promise((resolve) => {
-    const timer = setTimeout(done, ms);
-    function done() { clearTimeout(timer); hurry = null; resolve(); }
+  // A wait that Next (or Skip) cuts short. With `show`, the thin bar at
+  // the bottom of the card counts it down.
+  const wait = (ms, show = false) => new Promise((resolve) => {
+    if (show) {
+      timer.style.transition = 'none';
+      timer.style.transform = 'scaleX(1)';
+      void timer.offsetWidth; // apply the reset before starting the countdown
+      timer.style.transition = `transform ${ms}ms linear`;
+      timer.style.transform = 'scaleX(0)';
+    }
+    const id = setTimeout(done, ms);
+    function done() { clearTimeout(id); hurry = null; resolve(); }
     hurry = done;
   });
 
@@ -124,7 +194,7 @@ export async function startTour() {
   // so the trailer's screens don't pile up behind the back button.
   async function goTo(hash) {
     if (location.hash !== hash) location.replace(hash);
-    await sleep(60);
+    await sleep(80);
   }
 
   // Wait (up to 3 s) for a screen to draw the element.
@@ -137,141 +207,253 @@ export async function startTour() {
     return null;
   }
 
-  function zoomOut() {
-    app.style.transform = '';
+  const zoomOut = () => { app.style.transform = ''; };
+  const inTopBar = (el) => !!document.querySelector('.topbar')?.contains(el);
+
+  // The area two elements cover together (e.g. the kind buttons and the
+  // checkbox under them).
+  function areaOf(el, extra) {
+    const r = el.getBoundingClientRect();
+    const x = extra && find(extra);
+    if (!x) return r;
+    const e = x.getBoundingClientRect();
+    const left = Math.min(r.left, e.left), top = Math.min(r.top, e.top);
+    const right = Math.max(r.right, e.right), bottom = Math.max(r.bottom, e.bottom);
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
   }
 
-  // Zoom into an element and move the spotlight onto it.
-  function focus(el) {
-    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  // Scroll so the box sits in the upper part of the screen, clear of the
+  // top bar, leaving room for the text card under it.
+  function scrollToShow(el, extra) {
     zoomOut();
-    const r = el.getBoundingClientRect();   // where it is at normal size
+    if (inTopBar(el)) { window.scrollTo(0, 0); return; }
+    const bar = document.querySelector('.topbar');
+    const barH = bar ? bar.getBoundingClientRect().height : 0;
+    const r = areaOf(el, extra);
+    const room = innerHeight - barH;
+    // Small boxes: centered at 35% of the space under the bar.
+    // Tall ones: their top just under the bar.
+    const wanted = r.height < room * 0.4 ? barH + room * 0.35 - r.height / 2 : barH + 20;
+    window.scrollBy(0, r.top - wanted);
+  }
+
+  // Zoom into the box and move the spotlight onto it.
+  function focus(el, extra) {
+    scrollToShow(el, extra);
+    const r = areaOf(el, extra);
     const a = app.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    const z = reducedMotion() ? 1 : ZOOM;
+    const pad = 8;
+    // Zoom less for wide boxes, so the box still fits on the screen.
+    let z = Math.min(MAX_ZOOM, (innerWidth - 2 * MARGIN - 2 * pad) / r.width);
+    if (z < 1 || reducedMotion() || inTopBar(el)) z = 1;
     app.style.transformOrigin = `${cx - a.left}px ${cy - a.top}px`;
-    app.style.transform = `scale(${z})`;
-    // The center stays put; the size grows by z. Plus 8px of breathing room.
-    const w = r.width * z + 16;
-    const h = r.height * z + 16;
-    const box = { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
+    app.style.transform = z === 1 ? '' : `scale(${z})`;
+
+    // The center stays put and the size grows by z. Then keep the whole
+    // spotlight inside the screen.
+    const left = Math.max(MARGIN, cx - (r.width * z) / 2 - pad);
+    const top = Math.max(MARGIN, cy - (r.height * z) / 2 - pad);
+    const right = Math.min(innerWidth - MARGIN, cx + (r.width * z) / 2 + pad);
+    const bottom = Math.min(innerHeight - MARGIN, cy + (r.height * z) / 2 + pad);
+    const box = { left, top, width: right - left, height: bottom - top };
     Object.assign(spot.style, {
-      left: box.left + 'px', top: box.top + 'px', width: w + 'px', height: h + 'px',
+      left: left + 'px', top: top + 'px', width: box.width + 'px', height: box.height + 'px',
     });
     spot.classList.remove('full');
     return box;
   }
 
-  // Put the text box under the spotlight if there's room, else above it.
+  // The text card goes under the spotlight if there's room, else above it,
+  // else beside it (wide screens), else at the bottom of the screen.
   function placeCard(box) {
-    card.classList.remove('centered');
-    const gap = 70; // room for the arrow
+    card.classList.remove('centered', 'side');
+    card.style.left = '';
+    card.style.width = '';
+    const gap = 64; // room for the arrow
+    const cardH = card.offsetHeight || 170;
+    const cardW = card.offsetWidth || 380;
     const below = box.top + box.height + gap;
-    const cardH = card.offsetHeight || 150;
-    if (below + cardH < innerHeight - 12) {
-      card.style.top = below + 'px';
-      card.style.bottom = '';
+    const right = box.left + box.width;
+    const roomRight = innerWidth - right - 64;
+    const roomLeft = box.left - 64;
+    let top;
+    if (below + cardH < innerHeight - 12) top = below;
+    else if (box.top - gap - cardH > 12) top = box.top - gap - cardH;
+    else if (Math.max(roomRight, roomLeft) >= 260) {
+      // Beside it, narrower if needed.
+      const w = Math.min(cardW, Math.max(roomRight, roomLeft));
+      card.classList.add('side');
+      card.style.width = w + 'px';
+      card.style.left = (roomRight >= roomLeft ? right + 32 : box.left - 32 - w) + 'px';
+      top = Math.min(Math.max(12, box.top + box.height / 2 - card.offsetHeight / 2), innerHeight - card.offsetHeight - 12);
     } else {
-      card.style.top = Math.max(12, box.top - gap - cardH) + 'px';
-      card.style.bottom = '';
+      // No room anywhere (a tall box on a small screen): card at the
+      // bottom, and the spotlight shows only the top part of the box.
+      top = innerHeight - cardH - 16;
+      const maxH = top - 20 - box.top;
+      if (maxH > 80 && box.height > maxH) spot.style.height = maxH + 'px';
     }
+    card.style.top = top + 'px';
   }
 
   // Type the text one letter at a time. Screen readers get it all at once.
+  // Next finishes the typing straight away.
   async function type(str) {
     said.textContent = str;
     if (reducedMotion()) { text.textContent = str; return; }
-    text.textContent = '';
     let cut = false;
-    const prev = hurry;
     hurry = () => { cut = true; };
     for (let i = 1; i <= str.length && !cut && !stopped; i++) {
       text.textContent = str.slice(0, i);
-      await sleep(str[i - 1] === ' ' ? 15 : 22);
+      await sleep(str[i - 1] === ' ' ? 18 : 26);
     }
     text.textContent = str;
-    hurry = prev;
+    hurry = null;
+  }
+
+  // Type into a form field, like a person would.
+  async function typeInto(input, value) {
+    input.value = '';
+    for (const ch of value) {
+      if (stopped) return;
+      input.value += ch;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await sleep(reducedMotion() ? 0 : 80);
+    }
   }
 
   // The arrow appears next to the button and points at it, then a tap
   // circle shows on the button.
-  async function pointAndTap(el, box) {
+  async function pointAndTap(el, long) {
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
-    const cardIsBelow = parseFloat(card.style.top) > box.top;
+    const cardIsBelow = parseFloat(card.style.top) > r.top;
     arrow.classList.toggle('down', !cardIsBelow);
     arrow.style.left = x - 20 + 'px';
-    arrow.style.top = (cardIsBelow ? r.bottom + 6 : r.top - 62) + 'px';
+    arrow.style.top = (cardIsBelow ? r.bottom + 4 : r.top - 60) + 'px';
     arrow.classList.add('show');
-    await wait(900);
+    await wait(long ? 2400 : 1500);
     if (stopped) return;
     tap.style.left = x - 24 + 'px';
     tap.style.top = r.top + r.height / 2 - 24 + 'px';
     tap.classList.remove('go');
     void tap.offsetWidth; // restart the animation
     tap.classList.add('go');
-    await sleep(450);
+    await sleep(500);
     arrow.classList.remove('show');
   }
 
-  const steps = STEPS.filter((s) => !s.end);
-  try {
+  // A card in the middle of the screen (welcome and goodbye). Waits for
+  // its button (or Skip).
+  async function centerCard(title, body, buttonLabel) {
+    zoomOut();
     spot.classList.add('full');
+    card.classList.remove('side');
+    card.classList.add('centered', 'show');
+    card.style.top = '';
+    card.style.left = '';
+    card.style.width = '';
+    count.textContent = '';
+    heading.hidden = false;
+    heading.textContent = title;
+    nextBtn.textContent = buttonLabel;
+    nextBtn.classList.add('btn-primary');
+    timer.parentElement.hidden = true;
+    text.style.minHeight = '';
+    text.textContent = '';
+    await type(body);
+    if (stopped) return;
+    nextBtn.focus();
+    await new Promise((resolve) => {
+      hurry = resolve; // Next (this card's button) and Skip both call it
+    });
+    hurry = null;
+    heading.hidden = true;
+    nextBtn.textContent = t('tourNext');
+    nextBtn.classList.remove('btn-primary');
+    timer.parentElement.hidden = false;
+  }
+
+  const example = EXAMPLE[getLang()] || EXAMPLE.en;
+  const total = STEPS.length;
+  try {
+    await goTo('#/home');
+    await centerCard(t('tourWelcomeTitle'), t('tourWelcome'), t('tourStart'));
+
     for (const [i, step] of STEPS.entries()) {
       if (stopped) break;
+      step.before?.();
       if (step.go) await goTo(step.go);
-      if (step.end) break;
+      if (step.when && !step.when()) continue;
 
       const el = await waitFor(step.spot);
       if (!el) continue;
-      count.textContent = t('tourCount', num(i + 1), num(steps.length));
+      count.textContent = t('tourCount', num(i + 1), num(total));
+      card.classList.remove('show');
       text.textContent = '';
-      const box = focus(el);
-      await sleep(reducedMotion() ? 50 : 450); // let the zoom finish
+      const box = focus(el, step.extra);
+      await sleep(reducedMotion() ? 50 : 500); // let the zoom finish
+      // Measure the card with the whole text in it, and keep that height
+      // while the text types itself, so it never grows over the box.
+      const words = t(step.text, opensOn());
+      text.style.minHeight = '';
+      text.textContent = words;
+      text.style.minHeight = text.offsetHeight + 'px';
+      text.textContent = '';
       placeCard(box);
       card.classList.add('show');
-      const words = t(step.text, step.arg?.());
       await type(words);
       if (stopped) break;
 
+      // Type the example into the form.
+      for (const [name, exampleKey] of Object.entries(step.fill || {})) {
+        const input = document.querySelector(`.goal-form [name="${name}"]`);
+        if (input) await typeInto(input, example[exampleKey]);
+      }
+      if (stopped) break;
+
+      // Time to read: about the speed of reading aloud, plus a pause.
+      await wait(1400 + words.length * 38, true);
+      if (stopped) break;
+
       if (step.tap) {
-        await wait(600 + words.length * 14);
-        if (stopped) break;
         const target = find(step.tap);
         if (target) {
-          await pointAndTap(target, box);
+          await pointAndTap(target, step.longPoint);
           if (stopped) break;
-          zoomOut();
-          location.replace(target.closest('[href]').getAttribute('href'));
-          await sleep(250);
+          step.beforeTap?.();
+          const link = target.closest('[href]');
+          if (link) {
+            zoomOut();
+            location.replace(link.getAttribute('href'));
+          } else {
+            target.click(); // a month or a goal kind: press it in place
+          }
+          await sleep(350);
         }
-      } else {
-        await wait(1000 + words.length * 22);
       }
+      step.after?.();
     }
 
-    // The last card: in the middle, with a button instead of Skip.
     if (!stopped) {
+      setDemoDate(null);
       await goTo('#/home');
-      zoomOut();
-      spot.classList.add('full');
-      card.classList.add('centered', 'show');
-      card.style.top = '';
-      count.textContent = '';
-      skipBtn.textContent = t('tourDone');
-      skipBtn.classList.add('btn-primary');
-      await type(t('tourEnd'));
-      skipBtn.focus();
-      await new Promise((resolve) => skipBtn.addEventListener('click', resolve, { once: true }));
+      card.classList.remove('show');
+      await sleep(200);
+      skipBtn.hidden = true;
+      await centerCard(t('tourEndTitle'), t('tourEnd'), t('tourDone'));
     }
   } finally {
+    setDemoDate(null);
     zoomOut();
     app.style.transformOrigin = '';
     document.removeEventListener('keydown', onKey);
     document.documentElement.classList.remove('touring');
     layer.classList.add('leaving');
-    await goTo('#/home');
+    if (location.hash !== '#/home') await goTo('#/home');
+    else redraw(); // put home back to today (it may have been drawn for August)
     await sleep(reducedMotion() ? 0 : 250);
     layer.remove();
     running = false;

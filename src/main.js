@@ -41,7 +41,7 @@ import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
 import { renderPrivacy } from './screens/privacy.js';
 import { isDeleting, needsReauth, deleteAccount, DELETE_AFTER_REAUTH, GOODBYE } from './lib/account.js';
-import { shouldAutoStart, startTour } from './components/tour.js';
+import { shouldAutoStart, startTour, configureTour } from './components/tour.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 
 const app = document.getElementById('app');
@@ -173,6 +173,13 @@ function render({ onlyIfChanged = false } = {}) {
 // A brand-new account on the home screen: play the "How it works" trailer
 // once. Checked after every draw and every data change, because the
 // server's answer ("no goals") can arrive after home is already showing.
+// The trailer shows the jar on a pretend August day, using the same
+// "pretend it's another day" switch as the ?test slider.
+configureTour({
+  setDemoDate: (date) => { testDate = date; },
+  redraw: () => render(),
+});
+
 function maybeStartTour() {
   if (authState === 'signedIn' && currentRoute().base === '/home' && shouldAutoStart(isBrandNew())) startTour();
 }

@@ -71,8 +71,8 @@ const field = (name) => `.goal-form .field:has([name="${name}"])`;
 
 // Example text typed into the goal form, in the app's language.
 const EXAMPLE = {
-  en: { title: 'Read 12 books', target: '12', unit: 'books' },
-  ar: { title: 'قراءة ١٢ كتابًا', target: '١٢', unit: 'كتب' },
+  en: { title: 'Read 12 books' },
+  ar: { title: 'قراءة ١٢ كتابًا' },
 };
 
 // The pretend goal the trailer opens, views, edits and finishes.
@@ -111,6 +111,7 @@ function demoGoal() {
     spot       the box to zoom into (extra: a second box to include)
     text       what to say (an i18n key)
     fill       form fields to type the example into, after the explanation
+    pressAfter buttons pressed one after another after the explanation
     tap        a button that leads somewhere else, pressed at the end
     beforeTap  something to do just before pressing it
     finish     the celebration you get when a goal is finished
@@ -125,8 +126,7 @@ const STEPS = [
   { spot: '.jar-screen .jar-big', text: 'tourJarFull' },
   { spot: '.jar-screen .chips', text: 'tourMonths' },
   { press: '.chip[data-month="2"]', spot: '.jar-screen .note-card', text: 'tourNote' },
-  { spot: '.jar-screen .jar-big', text: 'tourLayer' },
-  { press: '.chip[data-month="6"]', spot: '.jar-screen .note-card', text: 'tourNoteJuly',
+  { spot: '.jar-screen .jar-big', text: 'tourLayer',
     // Back home with the back button, like a person would. (On laptops
     // there's no back button there; the next step's `go` takes over.)
     tap: '.topbar .topbar-back', beforeTap: () => setDemoDate(null) },
@@ -135,10 +135,8 @@ const STEPS = [
   { go: '#/home', before: () => setDemoDate(null), spot: '.home .section-head', text: 'tourAdd',
     tap: '.home .section-head .icon-btn' },
   { spot: field('title'), text: 'tourTitleField', fill: { title: 'title' } },
-  { spot: '.goal-form .segmented', text: 'tourKinds' },
-  { press: kind('yesno'), spot: '.goal-form fieldset.field', extra: '.goal-form [data-kind="yesno"]', text: 'tourYesno' },
-  { press: kind('number'), spot: '.goal-form [data-kind="number"]', text: 'tourNumber', fill: { target: 'target', unit: 'unit' } },
-  { press: kind('steps'), spot: '.goal-form [data-kind="steps"]', text: 'tourSteps' },
+  // The three kinds: one sentence, then a tap on each, one after another.
+  { spot: '.goal-form .segmented', text: 'tourKinds', pressAfter: [kind('yesno'), kind('number'), kind('steps')] },
   { spot: field('category'), extra: '.goal-form .picker', text: 'tourCategory' },
   { spot: field('why'), text: 'tourWhy' },
   { spot: '.goal-form .btn-primary', text: 'tourSave' },
@@ -146,13 +144,16 @@ const STEPS = [
   { spot: '.editor-import', text: 'tourImport' },
 
   // Looking at a goal, editing it, finishing it (the pretend "Run a 10K")
-  { go: `#/goal/${DEMO_GOAL_ID}`, spot: '.goal-view-card', text: 'tourView' },
+  // The pretend goal appears on the home list, and the trailer taps it.
+  { go: '#/home', before: () => setDemoGoal(demoGoal()), spot: `.home .goal-card[href="#/goal/${DEMO_GOAL_ID}"]`,
+    text: 'tourView', tap: `.home .goal-card[href="#/goal/${DEMO_GOAL_ID}"]` },
+  { spot: '.goal-view-card', text: 'tourViewPage' },
   { spot: '.goal-view .edit-btn', text: 'tourEdit', tap: '.goal-view .edit-btn' },
   { press: '.goal-form .steps-list .step-row:nth-child(3) .step-done', spot: '.goal-form .steps-list', text: 'tourTick' },
   { finish: true },
 
   // Account page, sharing, the letter
-  { go: '#/home', spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
+  { go: '#/home', before: () => setDemoGoal(null), spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
   { spot: '.menu-row[href="#/share"]', text: 'tourShare' },
   { spot: letterLink, text: 'tourLetterLink', tap: letterLink, longPoint: true },
   { when: () => find('.letter-screen .paper'), spot: '.letter-screen .paper', text: 'tourLetter' },
@@ -485,7 +486,6 @@ export async function startTour() {
 
   const example = EXAMPLE[getLang()] || EXAMPLE.en;
   const total = STEPS.length;
-  setDemoGoal(demoGoal());
   try {
     await goTo('#/home');
     await centerCard(t('tourWelcomeTitle'), t('tourWelcome'), t('tourStart'));
@@ -558,6 +558,17 @@ export async function startTour() {
 
       // Time to read: about the speed of reading aloud, plus a pause.
       await wait(1400 + words.length * 38, true);
+      if (stopped) break;
+
+      // Buttons pressed one after another (the goal kinds).
+      for (const sel of step.pressAfter || []) {
+        const button = find(sel);
+        if (!button || stopped) continue;
+        await pointAndTap(button);
+        if (stopped) break;
+        button.click();
+        await sleep(reducedMotion() ? 200 : 700); // a moment to see the form change
+      }
       if (stopped) break;
 
       // 5. A button that leads to another screen.

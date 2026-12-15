@@ -786,6 +786,9 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
   cursor: pointer;
 }
 .tour-card.show { opacity: 1; }
+/* While faded out, taps go through it: an invisible Skip button sitting
+   over the page used to end the trailer when you tapped there. */
+.tour-card:not(.show) { pointer-events: none; }
 .tour-card.centered { top: 50%; translate: -50% -50%; text-align: center; padding: 24px 20px 20px; }
 .tour-text { font: 500 16px/1.5 var(--font-body); min-height: 3em; }
 .tour-card.centered .tour-text { font: 400 16px/1.55 var(--font-body); color: var(--text-soft); min-height: 0; margin-bottom: 4px; }

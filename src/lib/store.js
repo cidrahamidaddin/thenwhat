@@ -138,6 +138,9 @@ let demoGoal = null;
 export function setDemoGoal(goal) {
   demoGoal = goal ? { ...goal, id: DEMO_GOAL_ID } : null;
 }
+// The goals the home screen lists: yours, plus the pretend one while the
+// trailer shows it. (Sharing and saving only ever use getGoals.)
+export const getShownGoals = () => (demoGoal ? [...goals, demoGoal] : goals);
 export const getCustomCategories = () => profile.customCategories || [];
 export const getSavedTheme = () => profile.theme;
 export const getSavedLang = () => profile.lang;

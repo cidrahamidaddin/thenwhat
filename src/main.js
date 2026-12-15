@@ -27,7 +27,7 @@ import { getThemeChoice, setThemeChoice } from './lib/theme.js';
 import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
 import {
-  startSync, stopSync, getGoals, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
+  startSync, stopSync, getGoals, getShownGoals, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
 } from './lib/store.js';
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
@@ -65,7 +65,7 @@ const dateForDay = (n) => new Date(YEAR, 0, n);
 function context(date) {
   return {
     today: date,
-    goals: getGoals(),
+    goals: getShownGoals(),
     checkedIn: sampleCheckedIn(date), // real check-ins arrive with the January milestone
     notes: sampleNotes(date),
     testMode,

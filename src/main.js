@@ -79,7 +79,9 @@ function context(date) {
   };
 }
 
-const loadingScreen = () => `<div class="screen loading" aria-busy="true" aria-label="${t('loading')}"></div>`;
+// The loading jar: lid opens, three marbles drop in, lid closes, repeat.
+// Same markup and styles as the one in index.html (its <style> is in <head>).
+const loadingScreen = () => `<div class="screen loading loader" aria-busy="true" aria-label="${t('loading')}"><svg viewBox="0 0 28 36" aria-hidden="true"><path class="l-glass" d="M9,6 L9,9 C9,11 3,11.5 3,15 L3,31 Q3,34 6,34 L22,34 Q25,34 25,31 L25,15 C25,11.5 19,11 19,9 L19,6"/><circle class="m1" cx="9.5" cy="28.6" r="3" fill="#6AB0AF"/><circle class="m2" cx="16" cy="28.6" r="3" fill="#F5A89A"/><circle class="m3" cx="12.8" cy="23.2" r="3" fill="#F2D06B"/><rect class="l-lid" x="7" y="1" width="14" height="5" rx="1.5"/></svg></div>`;
 
 // ---- Routes ------------------------------------------------------------------
 const routes = {
@@ -168,7 +170,8 @@ function render({ onlyIfChanged = false } = {}) {
     return;
   }
   if (authState === 'loading' || (authState === 'signedIn' && !hasData())) {
-    app.innerHTML = loadingScreen();
+    // Keep the jar that's already animating (from index.html) instead of restarting it.
+    if (!app.querySelector(':scope > .loader')) app.innerHTML = loadingScreen();
     return;
   }
   if (authState === 'signedOut') {

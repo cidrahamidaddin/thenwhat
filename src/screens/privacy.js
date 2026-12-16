@@ -34,6 +34,9 @@ const CONTENT = {
     <h2>Who can see it</h2>
     <p>Anyone signed in to Then What? can find your username and page photo. Your goals (their titles, progress and dates) show on your page, unless you hide them or make your account private: then only people you accept see them. Everything else is only for you: your email, what you write in “Why it matters”, your letter, and who follows you. Your data is stored with Google Firebase. As the person running the app, Cidra can technically open the database to keep it working, but doesn't read people's goals or letters.</p>
 
+    <h2>Blocking and reporting</h2>
+    <p>You can block anyone from the ⋯ button on their page: they can't see your goals or follow you, and they aren't told. Who you block is only for you. You can also report an account; the report (the reason and what you write) goes only to Cidra, who reads it to keep the app safe. The person you report isn't told who sent it. Reports are kept even if either account is deleted.</p>
+
     <h2>What the app never does</h2>
     <p>No ads. No selling or sharing your data. No tracking or analytics.</p>
 
@@ -63,6 +66,9 @@ const CONTENT = {
 
     <h2>من يستطيع رؤيتها</h2>
     <p>يستطيع أي شخص مسجّل في «وبعدين؟» أن يجد اسم المستخدم وصورة صفحتك. تظهر أهدافك (عناوينها وتقدمك فيها وتواريخها) في صفحتك، إلا إذا أخفيتها أو جعلت حسابك خاصًا: عندها لا يراها إلا من تقبلهم. وكل ما عدا ذلك لك وحدك: بريدك، وما تكتبه في «لماذا يهمّك»، ورسالتك، ومن يتابعك. بياناتك محفوظة لدى Google Firebase. بصفتها من تدير التطبيق، تستطيع سدرا تقنيًا فتح قاعدة البيانات لصيانتها، لكنها لا تقرأ أهداف الناس أو رسائلهم.</p>
+
+    <h2>الحظر والإبلاغ</h2>
+    <p>تستطيع حظر أي شخص من زر ⋯ في صفحته: لن يستطيع رؤية أهدافك أو متابعتك، ولن يُبلَّغ بذلك. ومن تحظره أمر يخصك وحدك. وتستطيع أيضًا الإبلاغ عن حساب؛ يصل البلاغ (السبب وما تكتبه) إلى سدرا وحدها، لتقرأه وتحافظ على أمان التطبيق. ولا يعرف الشخص الذي أبلغت عنه من أرسل البلاغ. تبقى البلاغات محفوظة حتى لو حُذف أحد الحسابين.</p>
 
     <h2>ما لا يفعله التطبيق أبدًا</h2>
     <p>لا إعلانات. لا بيع لبياناتك ولا مشاركتها. لا تتبّع ولا تحليلات.</p>

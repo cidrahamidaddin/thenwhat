@@ -15,6 +15,9 @@ rules_version = '2';
 //   people/{uid}/followers/{f}  who follows them
 //   people/{uid}/requests/{f}   follow requests (private accounts)
 //   people/{uid}/steals/{g_f}   f stole their goal g (only they see these)
+//   people/{uid}/blocked/{b}    uid blocked b
+//   reports/{from_target}       from reported target (nobody can read these
+//                               in the app; Cidra reads them in the console)
 //   usernames/{key}             one per username: { uid } of its owner
 //   users/{uid}/following/{t}   who they follow or asked to follow
 //   users/{uid}/notifications   "X followed you", "X accepted your request"
@@ -111,6 +114,7 @@ service cloud.firestore {
       match /followers/{fid} {
         allow read: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
         allow create: if request.auth != null && request.resource.data.keys().hasOnly(['since'])
+          && !blocks(uid, fid) && !blocks(fid, uid)
           && ((request.auth.uid == fid && fid != uid && !isPrivate(uid))
               || (request.auth.uid == uid
                   && exists(/databases/$(database)/documents/people/$(uid)/requests/$(fid))
@@ -123,6 +127,7 @@ service cloud.firestore {
       match /requests/{fid} {
         allow read, delete: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
         allow create: if request.auth != null && request.auth.uid == fid && fid != uid && isPrivate(uid)
+          && !blocks(uid, fid) && !blocks(fid, uid)
           && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is string;
       }
 
@@ -143,6 +148,37 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/people/$(uid)/goals/$(request.resource.data.goal))
           && exists(/databases/$(database)/documents/users/$(request.auth.uid)/goals/$(request.resource.data.copy));
       }
+
+      // People this person blocked. Only they add or remove them. The
+      // blocked person can read their own entry, so their app can show
+      // "You can't see this account" instead of a Follow button.
+      match /blocked/{bid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || request.auth.uid == bid);
+        allow create: if signedInAs(uid) && bid != uid
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is string;
+        allow delete: if signedInAs(uid);
+      }
+    }
+
+    // Reports: one per person per account they report (a second report
+    // replaces the first). Nobody can read them in the app, not even the
+    // person who wrote it; they are read in the Firebase console.
+    match /reports/{rid} {
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from', 'target', 'reason', 'details', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.target is string && request.resource.data.target != request.auth.uid
+        && rid == request.auth.uid + '_' + request.resource.data.target
+        && request.resource.data.reason in ['spam', 'harassment', 'inappropriate', 'hate', 'other']
+        && request.resource.data.details is string
+        && request.resource.data.details.size() >= 5 && request.resource.data.details.size() <= 500
+        && request.resource.data.at is string && request.resource.data.at.size() <= 40
+        && exists(person(request.resource.data.target));
+    }
+
+    // a blocked b.
+    function blocks(a, b) {
+      return exists(/databases/$(database)/documents/people/$(a)/blocked/$(b));
     }
 
     function ownFollowNote(uid, nid) {
@@ -159,8 +195,9 @@ service cloud.firestore {
 
     // The owner, anyone if the account is public, or an accepted follower.
     function canSee(uid) {
-      return request.auth != null && (request.auth.uid == uid || !isPrivate(uid)
-        || exists(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)));
+      return request.auth != null && (request.auth.uid == uid
+        || (!blocks(uid, request.auth.uid) && (!isPrivate(uid)
+            || exists(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)))));
     }
 
     function validPublicGoal(data) {
@@ -221,6 +258,7 @@ service cloud.firestore {
           && request.resource.data.from == request.auth.uid
           && request.resource.data.read == false
           && request.resource.data.at is string
+          && !blocks(uid, request.auth.uid)
           && ((request.resource.data.type == 'follow' && nid == 'follow_' + request.auth.uid
                 && existsAfter(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)))
               || (request.resource.data.type == 'accepted' && nid == 'accepted_' + request.auth.uid

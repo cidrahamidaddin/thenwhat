@@ -26,6 +26,7 @@ const now = () => new Date().toISOString();
 const followerDoc = (target, fid) => doc(db, 'people', target, 'followers', fid);
 const requestDoc = (target, fid) => doc(db, 'people', target, 'requests', fid);
 const followingDoc = (me, target) => doc(db, 'users', me, 'following', target);
+const blockedDoc = (owner, bid) => doc(db, 'people', owner, 'blocked', bid);
 
 // ---- People --------------------------------------------------------------
 
@@ -76,9 +77,11 @@ export async function getPageGoals(uid) {
 
 // ---- Following -----------------------------------------------------------
 
-// 'following', 'requested' or 'none'.
+// 'following', 'requested', 'none', or 'blockedYou' (they blocked you).
 export async function relationTo(me, target) {
-  const [f, r] = await Promise.all([getDoc(followerDoc(target, me)), getDoc(requestDoc(target, me))]);
+  const [f, r, b] = await Promise.all([getDoc(followerDoc(target, me)), getDoc(requestDoc(target, me)),
+    getDoc(blockedDoc(target, me))]);
+  if (b.exists()) return 'blockedYou';
   if (f.exists()) return 'following';
   return r.exists() ? 'requested' : 'none';
 }
@@ -127,6 +130,35 @@ function notify(to, type, from, goal) {
   const id = goal ? `${type}_${goal}_${from}` : `${type}_${from}`;
   setDoc(doc(db, 'users', to, 'notifications', id), { type, from, at: now(), read: false, ...(goal ? { goal } : {}) })
     .catch(() => { /* already told them before */ });
+}
+
+// ---- Blocking and reporting ---------------------------------------------------
+
+// Block: in one batch, add them to your blocked list and end every follow
+// and request between you, both ways. The rules then stop them following
+// you again, seeing your goals or sending you notifications.
+// (Their own "following" list may still have you; their app drops it.)
+export async function block(me, target) {
+  const batch = writeBatch(db);
+  batch.set(blockedDoc(me, target), { at: now() });
+  batch.delete(followerDoc(me, target));
+  batch.delete(requestDoc(me, target));
+  batch.delete(followerDoc(target, me));
+  batch.delete(requestDoc(target, me));
+  batch.delete(followingDoc(me, target));
+  await batch.commit();
+}
+
+export async function unblock(me, target) {
+  const batch = writeBatch(db);
+  batch.delete(blockedDoc(me, target));
+  await batch.commit();
+}
+
+// A report goes to reports/{you}_{them}: one per person you report, so
+// reporting them again replaces it. Nobody can read it in the app.
+export async function report(me, target, reason, details) {
+  await setDoc(doc(db, 'reports', `${me}_${target}`), { from: me, target, reason, details, at: now() });
 }
 
 // ---- Stealing a goal -------------------------------------------------------

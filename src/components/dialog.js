@@ -48,6 +48,32 @@ export function confirmDialog({ title, message, confirmLabel = t('ok'), cancelLa
   });
 }
 
+// A short list of choices (the ⋯ menu on someone's page). Resolves with the
+// chosen item's value, or null for Cancel.
+//   const v = await menuDialog({ title, items: [{ value: 'block', label: 'Block', danger: true }] });
+export function menuDialog({ title, items }) {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal menu-modal';
+    dialog.setAttribute('aria-labelledby', 'modal-title');
+    dialog.innerHTML = `
+      <form method="dialog">
+        <h2 id="modal-title">${title}</h2>
+        <div class="menu-items">
+          ${items.map((i) => `<button value="${escapeHtml(i.value)}" class="modal-btn ${i.danger ? 'is-danger' : ''}">${i.label}</button>`).join('')}
+          <button value="cancel" class="modal-btn" autofocus>${escapeHtml(t('cancel'))}</button>
+        </div>
+      </form>`;
+    dialog.addEventListener('close', () => {
+      resolve(dialog.returnValue && dialog.returnValue !== 'cancel' ? dialog.returnValue : null);
+      dialog.remove();
+    });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close('cancel'); });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
 // The pop-up shown when a number or step goal reaches 100%: a star that
 // pops in and spins, little sparkles flying out, and a message.
 // (The sparkles are 8 small dots; CSS moves each one in its own direction.)

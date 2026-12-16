@@ -30,7 +30,7 @@ export async function mountFollowing(root) {
   const rows = await Promise.all(getFollowing().map(async (id) => {
     try {
       const [person, relation] = await Promise.all([knownPerson(id) || getPerson(id), relationTo(me, id)]);
-      if (!person || relation === 'none') { forgetStale(me, id).catch(() => {}); return ''; }
+      if (!person || relation === 'none' || relation === 'blockedYou') { forgetStale(me, id).catch(() => {}); return ''; }
       return personRow(person).replace('</bdi>', `</bdi>${relation === 'requested' ? `<span class="meta">${t('requestedBtn')}</span>` : ''}`);
     } catch { return ''; }
   }));

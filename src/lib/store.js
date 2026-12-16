@@ -41,6 +41,7 @@ let requests = [];        // people asking to follow you: [{ id, at }]
 let notifications = [];   // newest first: [{ id, type, from, at, read, goal? }]
 let stealCounts = new Map(); // your goal id → how many people stole it
 let following = [];       // ids of people you follow or asked to follow
+let blocked = new Set();  // ids of people you blocked
 let unsubscribers = [];
 let onChange = () => {};
 
@@ -112,6 +113,11 @@ export function startSync(userId, changed) {
     onChange();
   }, report));
 
+  unsubscribers.push(onSnapshot(collection(db, 'people', uid, 'blocked'), (snap) => {
+    blocked = new Set(snap.docs.map((d) => d.id));
+    onChange();
+  }, report));
+
   unsubscribers.push(onSnapshot(query(collection(db, 'users', uid, 'notifications'), orderBy('at', 'desc'), limit(50)), (snap) => {
     notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     onChange();
@@ -159,6 +165,7 @@ export function stopSync() {
   notifications = [];
   stealCounts = new Map();
   following = [];
+  blocked = new Set();
 }
 
 // ---- Your public page ---------------------------------------------------------
@@ -256,12 +263,14 @@ export const getSavedLang = () => profile.lang;
 export const getUid = () => uid;
 // Your public profile: { name, nameKey, photo?, joinedAt }, or null.
 export const getMe = () => me;
-export const getRequests = () => requests;
-export const getNotifications = () => notifications;
+// Anything from someone you blocked is left out.
+export const getRequests = () => requests.filter((r) => !blocked.has(r.id));
+export const getNotifications = () => notifications.filter((n) => !blocked.has(n.from));
+export const isBlocked = (id) => blocked.has(id);
 export const getStealCount = (goalId) => stealCounts.get(goalId) || 0;
 export const getFollowing = () => following;
 // The number on the bell: follow requests waiting, plus notifications not seen yet.
-export const unseenCount = () => requests.length + notifications.filter((n) => !n.read).length;
+export const unseenCount = () => getRequests().length + getNotifications().filter((n) => !n.read).length;
 // Signed in but no username yet: the app asks for one before anything else.
 // (Automatic tests skip this unless they ask for it; see auth.js.)
 export const needsUsername = () => meKnown && !me && !sessionStorage.getItem('thenwhat.testNoName');
@@ -307,7 +316,7 @@ export function updateGoal(id, changes) {
 // Needs a connection: it reads the goal list from the server, so none are missed.
 export async function deleteAllData() {
   const fromServer = (...path) => getDocsFromServer(collection(db, ...path));
-  const [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap] = await Promise.all([
+  const [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap] = await Promise.all([
     getDocsFromServer(goalsCol()),
     fromServer('people', uid, 'goals'),
     fromServer('people', uid, 'followers'),
@@ -315,9 +324,10 @@ export async function deleteAllData() {
     fromServer('users', uid, 'notifications'),
     fromServer('users', uid, 'following'),
     fromServer('people', uid, 'steals'),
+    fromServer('people', uid, 'blocked'),
   ]);
   const batch = writeBatch(db);
-  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap]) {
+  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap]) {
     snap.forEach((d) => batch.delete(d.ref));
   }
   // Stop following everyone you follow, and take back your requests.

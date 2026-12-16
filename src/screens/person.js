@@ -9,15 +9,20 @@
   Private account and you don't follow it: the server refuses to send the
   goals (firestore.rules), and the page shows a lock instead.
   Your own page: a note that this is what others see, and a link to edit it.
+
+  Someone else's page has a ⋯ button: report them, or block them.
+  You blocked them: a note and an Unblock button, no goals.
+  They blocked you: "You can't see this account", no Follow button.
 */
-import { getUid, getStealCount, getRequests } from '../lib/store.js';
+import { getUid, getStealCount, getRequests, isBlocked } from '../lib/store.js';
 import {
   getPerson, knownPerson, relationTo, follow, unfollow, getPageGoals, startSteal, accept, decline,
+  block, unblock, report,
 } from '../lib/social.js';
 import { goalCard } from './home.js';
 import { lockIcon } from './search.js';
 import { avatar } from '../components/avatar.js';
-import { confirmDialog } from '../components/dialog.js';
+import { confirmDialog, menuDialog } from '../components/dialog.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
 import { isComplete } from '../lib/goals.js';
@@ -31,12 +36,72 @@ export function renderPerson(uid) {
   <div class="screen person-screen" data-uid="${escapeHtml(uid)}">
     ${pageHeading(name ? `<bdi>${name}</bdi>` : t('loading'))}
     <section class="person-head">
+      <button type="button" class="icon-btn more-btn" aria-label="${t('moreActions')}" hidden>${moreIcon}</button>
       ${avatar(person, 'big')}
       <h2 class="person-title"><bdi>${name}</bdi></h2>
       <div class="person-action"></div>
     </section>
     <div class="person-body" aria-busy="true"></div>
   </div>`;
+}
+
+const moreIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>`;
+
+const REASONS = ['spam', 'harassment', 'inappropriate', 'hate', 'other'];
+const reasonLabel = (r) => t('reason' + r[0].toUpperCase() + r.slice(1));
+
+// The report form: pick a reason, say what happened (5 to 500 characters).
+// Resolves once it's sent (true) or cancelled (false).
+function reportDialog(me, uid, name) {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal report-modal';
+    dialog.setAttribute('aria-labelledby', 'modal-title');
+    dialog.innerHTML = `
+      <form>
+        <h2 id="modal-title">${t('reportTitle', `<bdi>${escapeHtml(name)}</bdi>`)}</h2>
+        <fieldset class="report-reasons">
+          <legend>${t('reportReason')}</legend>
+          ${REASONS.map((r, i) => `<label><input type="radio" name="reason" value="${r}" ${i ? '' : 'required'}><span>${reasonLabel(r)}</span></label>`).join('')}
+        </fieldset>
+        <label class="report-details">
+          <span>${t('reportDetails')}</span>
+          <textarea name="details" rows="3" minlength="5" maxlength="500" required></textarea>
+          <span class="meta">${t('reportDetailsHint')}</span>
+        </label>
+        <p class="meta report-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" value="cancel" class="modal-btn cancel-btn">${t('cancel')}</button>
+          <button type="submit" class="modal-btn is-primary">${t('reportSend')}</button>
+        </div>
+      </form>`;
+    const form = dialog.querySelector('form');
+    let sent = false;
+    dialog.addEventListener('close', () => { resolve(sent); dialog.remove(); });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.querySelector('.cancel-btn').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const details = form.details.value.trim();
+      if (details.length < 5) { form.details.setCustomValidity(t('reportDetailsHint')); form.reportValidity(); return; }
+      const send = form.querySelector('[type=submit]');
+      send.disabled = true;
+      try {
+        await report(me, uid, form.reason.value, details);
+        sent = true;
+        dialog.close();
+      } catch (err) {
+        console.error('Report failed:', err);
+        send.disabled = false;
+        const error = dialog.querySelector('.report-error');
+        error.textContent = t('reportFailed');
+        error.hidden = false;
+      }
+    });
+    form.details.addEventListener('input', () => form.details.setCustomValidity(''));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
 }
 
 const stealIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
@@ -85,6 +150,14 @@ export function mountPerson(root) {
       action.innerHTML = `<p class="meta">${t('yourPageNote')}</p><a class="btn-secondary" href="#/profile">${t('editPage')}</a>`;
       return;
     }
+    const nameHtml = `<bdi>${escapeHtml(person.name)}</bdi>`;
+    if (isBlocked(uid)) {
+      action.innerHTML = `<p class="meta">${t('blockedNote', nameHtml)}</p>
+        <button type="button" class="btn-secondary unblock-btn">${t('unblock')}</button>`;
+      action.querySelector('.unblock-btn').addEventListener('click', onUnblock);
+      return;
+    }
+    if (relation === 'blockedYou') { action.innerHTML = ''; return; }
     const label = { following: t('followingBtn'), requested: t('requestedBtn') }[relation]
       || (person.private ? t('requestFollow') : t('follow'));
     // They asked to follow you: answer here too, not only in notifications.
@@ -115,6 +188,12 @@ export function mountPerson(root) {
   }
 
   async function drawGoals() {
+    if (isBlocked(uid)) { body.innerHTML = ''; body.removeAttribute('aria-busy'); return; }
+    if (relation === 'blockedYou') {
+      body.innerHTML = `<div class="card locked">${lockIcon}<h2>${t('blockedByTitle')}</h2><p class="meta">${t('blockedByText')}</p></div>`;
+      body.removeAttribute('aria-busy');
+      return;
+    }
     try {
       const goals = await getPageGoals(uid);
       if (!screen.isConnected) return;
@@ -134,6 +213,54 @@ export function mountPerson(root) {
         </div>`;
     }
     body.removeAttribute('aria-busy');
+  }
+
+  async function onMore() {
+    const name = `<bdi>${escapeHtml(person.name)}</bdi>`;
+    const blocked = isBlocked(uid);
+    const choice = await menuDialog({ title: name, items: [
+      { value: 'report', label: t('reportUser', name) },
+      blocked ? { value: 'unblock', label: t('unblockUser', name) } : { value: 'block', label: t('blockUser', name), danger: true },
+    ] });
+    if (choice === 'report') {
+      if (await reportDialog(me, uid, person.name)) {
+        await confirmDialog({ title: t('reportTitle', person.name), message: t('reportSent'), cancelLabel: null });
+      }
+    } else if (choice === 'block') {
+      const ok = await confirmDialog({ title: t('blockTitle', person.name), message: t('blockText'), confirmLabel: t('block'), danger: true });
+      if (!ok) return;
+      try {
+        await block(me, uid);
+      } catch (err) {
+        console.error('Block failed:', err);
+        await confirmDialog({ title: t('blockTitle', person.name), message: t('followFailed'), cancelLabel: null });
+        return;
+      }
+      relation = 'none';
+      redraw();
+    } else if (choice === 'unblock') {
+      onUnblock();
+    }
+  }
+
+  async function onUnblock() {
+    try {
+      await unblock(me, uid);
+    } catch (err) {
+      console.error('Unblock failed:', err);
+      return;
+    }
+    redraw();
+  }
+
+  // Firestore updates the blocked list in store.js as soon as the write is
+  // made, so by now isBlocked() already has the answer.
+  async function redraw() {
+    if (!screen.isConnected) return;
+    if (!isBlocked(uid)) relation = await relationTo(me, uid);
+    drawAction();
+    body.setAttribute('aria-busy', 'true');
+    await drawGoals();
   }
 
   async function onFollowTap(e) {
@@ -178,6 +305,11 @@ export function mountPerson(root) {
       drawHead();
       relation = uid === me ? 'self' : await relationTo(me, uid);
       if (!screen.isConnected) return;
+      if (uid !== me) {
+        const more = head.querySelector('.more-btn');
+        more.hidden = false;
+        more.addEventListener('click', onMore);
+      }
       drawAction();
       await drawGoals();
     } catch (err) {

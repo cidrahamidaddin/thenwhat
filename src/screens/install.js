@@ -62,18 +62,9 @@ function steps() {
       <button type="button" class="btn-secondary copy-link">${t('copyLink')}</button>`;
   }
   if (isIOS) {
-    // A website can't add itself, but it can open the share menu, which
-    // has "Add to Home Screen" in it. Safari's own way is the backup.
-    if (navigator.share) {
-      return `
-      <button type="button" class="btn-primary share-btn">${shareIcon}<span>${t('openShare')}</span></button>
-      <ol class="install-steps">
-        <li>${t('installIosTap')}</li>
-        <li>${t('installIos2', plusIcon)}</li>
-        <li>${t('installIos3')}</li>
-      </ol>
-      <p class="meta install-backup">${t('installIosBackup', menuIcon, shareIcon)}</p>`;
-    }
+    // A website can't add itself, and the share menu a website can open
+    // (navigator.share) leaves out "Add to Home Screen": only Safari's
+    // own Share menu has it. So we show the way there.
     return `
       <ol class="install-steps">
         <li>${t('installIos1', menuIcon, shareIcon)}</li>
@@ -124,9 +115,6 @@ export function mountInstall(root, { draw, done }) {
     await e.userChoice; // installed → "appinstalled" fires and we say so
     installEvent = null;
     draw();
-  });
-  root.querySelector('.share-btn')?.addEventListener('click', () => {
-    navigator.share({ title: t('appName'), url: location.origin + '/' }).catch(() => { /* closed it */ });
   });
   const copy = root.querySelector('.copy-link');
   copy?.addEventListener('click', async () => {

@@ -1056,6 +1056,3 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
   .install-jar { display: none; }
   .install-steps { gap: 8px; }
 }
-.share-btn { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 16px; width: 100%; }
-.share-btn .inline-icon { stroke: currentColor; }
-.install-backup { margin-top: 14px; line-height: 1.5; }

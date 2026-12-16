@@ -72,7 +72,7 @@ export function renderGoalView(id) {
       <h2 class="view-title"><bdi>${escapeHtml(goal.title)}</bdi></h2>
       <p class="meta view-kind">${t(KIND_LABEL[goal.kind] || 'viewKindYesno')}${done ? ` · ${t('completed')}` : ''}</p>
       <div class="view-progress">${progressPart(goal)}</div>
-      ${getStealCount(id) ? `<p class="meta stolen-count">${t('stolenBy', getStealCount(id))} · ${t('onlyYou')}</p>` : ''}
+      ${getStealCount(id) ? `<p class="meta stolen-count">${t('stolenBy', getStealCount(id))}</p>` : ''}
       ${goal.why ? `
       <div class="view-why">
         <p class="label">${t('whyMatters')}</p>

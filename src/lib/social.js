@@ -112,6 +112,9 @@ export async function accept(me, fid) {
   batch.delete(requestDoc(me, fid));
   await batch.commit();
   notify(fid, 'accepted', me);
+  // And for you: "X started following you" (already seen, so no badge).
+  setDoc(doc(db, 'users', me, 'notifications', `follow_${fid}`), { type: 'follow', from: fid, at: now(), read: true })
+    .catch((err) => console.error('Noting the new follower failed:', err));
 }
 
 export async function decline(me, fid) {

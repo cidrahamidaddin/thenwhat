@@ -10,9 +10,9 @@
   goals (firestore.rules), and the page shows a lock instead.
   Your own page: a note that this is what others see, and a link to edit it.
 */
-import { getUid, getStealCount } from '../lib/store.js';
+import { getUid, getStealCount, getRequests } from '../lib/store.js';
 import {
-  getPerson, knownPerson, relationTo, follow, unfollow, getPageGoals, startSteal,
+  getPerson, knownPerson, relationTo, follow, unfollow, getPageGoals, startSteal, accept, decline,
 } from '../lib/social.js';
 import { goalCard } from './home.js';
 import { lockIcon } from './search.js';
@@ -87,9 +87,31 @@ export function mountPerson(root) {
     }
     const label = { following: t('followingBtn'), requested: t('requestedBtn') }[relation]
       || (person.private ? t('requestFollow') : t('follow'));
-    action.innerHTML = `<button type="button" class="${relation === 'none' ? 'btn-primary' : 'btn-secondary'} follow-btn"
+    // They asked to follow you: answer here too, not only in notifications.
+    const asked = getRequests().some((r) => r.id === uid);
+    action.innerHTML = `${asked ? `
+      <div class="card request-card">
+        <p>${t('wantsToFollow', `<bdi>${escapeHtml(person.name)}</bdi>`)}</p>
+        <div class="note-actions">
+          <button type="button" class="small-btn is-primary accept-btn">${t('accept')}</button>
+          <button type="button" class="small-btn decline-btn">${t('decline')}</button>
+        </div>
+      </div>` : ''}
+      <button type="button" class="${relation === 'none' ? 'btn-primary' : 'btn-secondary'} follow-btn"
       aria-pressed="${relation !== 'none'}">${label}</button><p class="meta follow-error" role="alert" hidden></p>`;
     action.querySelector('.follow-btn').addEventListener('click', onFollowTap);
+    action.querySelectorAll('.accept-btn, .decline-btn').forEach((btn) => btn.addEventListener('click', async () => {
+      const card = btn.closest('.request-card');
+      card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      const yes = btn.classList.contains('accept-btn');
+      try {
+        await (yes ? accept : decline)(me, uid);
+        card.innerHTML = `<p>${t(yes ? 'requestAccepted' : 'requestDeclined')}</p>`;
+      } catch (err) {
+        console.error('Answering the request failed:', err);
+        card.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      }
+    }));
   }
 
   async function drawGoals() {
@@ -126,7 +148,15 @@ export function mountPerson(root) {
     }
     btn.disabled = true;
     try {
-      relation = relation === 'none' ? await follow(me, uid, !!person.private) : (await unfollow(me, uid), 'none');
+      try {
+        relation = relation === 'none' ? await follow(me, uid, !!person.private) : (await unfollow(me, uid), 'none');
+      } catch (err) {
+        // They may have gone private since this page opened: check, and ask instead.
+        if (relation !== 'none' || err.code !== 'permission-denied') throw err;
+        person = await getPerson(uid);
+        if (!person?.private) throw err;
+        relation = await follow(me, uid, true);
+      }
     } catch (err) {
       console.error('Follow failed:', err);
       btn.disabled = false;

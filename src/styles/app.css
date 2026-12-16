@@ -1014,3 +1014,9 @@ a.note-row:active { background: var(--press); }
 .notes-empty { text-align: center; margin-top: 32px; line-height: 1.5; }
 /* "Edit your page" is a link styled as a button: center its text. */
 a.btn-secondary { display: flex; align-items: center; justify-content: center; text-align: center; }
+/* Someone's page already shows their name under the picture, so the page
+   heading stays hidden on laptops too (screen readers still read it). */
+.person-screen .page-heading {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}

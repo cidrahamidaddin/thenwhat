@@ -8,7 +8,7 @@
   until they arrive, a plain placeholder shows. Opening this screen marks
   the notifications as seen, which clears the number on the bell.
 */
-import { getUid, getRequests, getNotifications } from '../lib/store.js';
+import { getUid, getRequests, getNotifications, getGoal } from '../lib/store.js';
 import { knownPerson, loadPeople, accept, decline, markRead } from '../lib/social.js';
 import { avatar } from '../components/avatar.js';
 import { appHeader, pageHeading } from '../components/header.js';
@@ -32,10 +32,19 @@ function requestRow({ id }) {
 }
 
 function noteRow(n) {
-  const text = n.type === 'accepted' ? t('acceptedRequest', nameOf(n.from)) : t('startedFollowing', nameOf(n.from));
+  let text;
+  let href = `#/u/${encodeURIComponent(n.from)}`;
+  if (n.type === 'stole') {
+    // Your goal's title comes from your own goals (it isn't in the note).
+    const goal = getGoal(n.goal);
+    text = goal ? t('stoleGoal', nameOf(n.from), `<bdi>${escapeHtml(goal.title)}</bdi>`) : t('stoleGoalGone', nameOf(n.from));
+    if (goal) href = `#/goal/${encodeURIComponent(n.goal)}`;
+  } else {
+    text = n.type === 'accepted' ? t('acceptedRequest', nameOf(n.from)) : t('startedFollowing', nameOf(n.from));
+  }
   return `
   <li>
-    <a class="note-row ${n.read ? '' : 'is-new'}" href="#/u/${encodeURIComponent(n.from)}">
+    <a class="note-row ${n.read ? '' : 'is-new'}" href="${href}">
       ${avatar(knownPerson(n.from), 'small')}
       <span class="note-text">${text}<span class="meta">${dateFull(new Date(n.at))}</span></span>
     </a>

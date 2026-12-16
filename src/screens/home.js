@@ -86,7 +86,8 @@ export function goalDetail(goal) {
 const checkIcon = `<svg class="done-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>`;
 
 // link: false for someone else's page, where the card only shows the goal.
-export function goalCard(goal, { link = true } = {}) {
+// extra: more HTML at the bottom of the card.
+export function goalCard(goal, { link = true, extra = '' } = {}) {
   const done = isComplete(goal);
   const tag = link ? 'a' : 'div';
   return `
@@ -97,6 +98,7 @@ export function goalCard(goal, { link = true } = {}) {
     </div>
     ${goalDetail(goal)}
     ${done && goal.completedAt ? `<p class="meta done-date">${t('achievedOn', dateFull(new Date(goal.completedAt)))}</p>` : ''}
+    ${extra}
   </${tag}>`;
 }
 

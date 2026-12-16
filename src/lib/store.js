@@ -38,7 +38,9 @@ let profileSeen = false;  // ...and the profile (needed to know if the letter is
 let loadError = null;     // set if Firestore refused to send the goals
 let pageCopy = null;      // the goals on your public page, as the server has them: id → text
 let requests = [];        // people asking to follow you: [{ id, at }]
-let notifications = [];   // newest first: [{ id, type, from, at, read }]
+let notifications = [];   // newest first: [{ id, type, from, at, read, goal? }]
+let stealCounts = new Map(); // your goal id → how many people stole it
+let following = [];       // ids of people you follow or asked to follow
 let unsubscribers = [];
 let onChange = () => {};
 
@@ -98,6 +100,18 @@ export function startSync(userId, changed) {
     onChange();
   }, report));
 
+  // Who stole your goals (only you can read these): count them per goal.
+  unsubscribers.push(onSnapshot(collection(db, 'people', uid, 'steals'), (snap) => {
+    stealCounts = new Map();
+    snap.forEach((d) => { const g = d.data().goal; stealCounts.set(g, (stealCounts.get(g) || 0) + 1); });
+    onChange();
+  }, report));
+
+  unsubscribers.push(onSnapshot(collection(db, 'users', uid, 'following'), (snap) => {
+    following = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.at.localeCompare(a.at)).map((f) => f.id);
+    onChange();
+  }, report));
+
   unsubscribers.push(onSnapshot(query(collection(db, 'users', uid, 'notifications'), orderBy('at', 'desc'), limit(50)), (snap) => {
     notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     onChange();
@@ -143,6 +157,8 @@ export function stopSync() {
   pageCopy = null;
   requests = [];
   notifications = [];
+  stealCounts = new Map();
+  following = [];
 }
 
 // ---- Your public page ---------------------------------------------------------
@@ -242,6 +258,8 @@ export const getUid = () => uid;
 export const getMe = () => me;
 export const getRequests = () => requests;
 export const getNotifications = () => notifications;
+export const getStealCount = (goalId) => stealCounts.get(goalId) || 0;
+export const getFollowing = () => following;
 // The number on the bell: follow requests waiting, plus notifications not seen yet.
 export const unseenCount = () => requests.length + notifications.filter((n) => !n.read).length;
 // Signed in but no username yet: the app asks for one before anything else.
@@ -269,6 +287,7 @@ export function addGoal(goal) {
   goals = [...goals, { id: ref.id, ...saved }]; // show it right away
   setDoc(ref, saved).catch(report);
   rememberCategory(goal.category);
+  return ref.id;
 }
 
 // Replaces the goal's fields (keeping its creation date), so if the kind
@@ -288,16 +307,17 @@ export function updateGoal(id, changes) {
 // Needs a connection: it reads the goal list from the server, so none are missed.
 export async function deleteAllData() {
   const fromServer = (...path) => getDocsFromServer(collection(db, ...path));
-  const [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap] = await Promise.all([
+  const [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap] = await Promise.all([
     getDocsFromServer(goalsCol()),
     fromServer('people', uid, 'goals'),
     fromServer('people', uid, 'followers'),
     fromServer('people', uid, 'requests'),
     fromServer('users', uid, 'notifications'),
     fromServer('users', uid, 'following'),
+    fromServer('people', uid, 'steals'),
   ]);
   const batch = writeBatch(db);
-  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap]) {
+  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap]) {
     snap.forEach((d) => batch.delete(d.ref));
   }
   // Stop following everyone you follow, and take back your requests.

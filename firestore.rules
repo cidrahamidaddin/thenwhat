@@ -14,6 +14,7 @@ rules_version = '2';
 //   people/{uid}/goals/{id}     the goals shown on their page (no "why")
 //   people/{uid}/followers/{f}  who follows them
 //   people/{uid}/requests/{f}   follow requests (private accounts)
+//   people/{uid}/steals/{g_f}   f stole their goal g (only they see these)
 //   usernames/{key}             one per username: { uid } of its owner
 //   users/{uid}/following/{t}   who they follow or asked to follow
 //   users/{uid}/notifications   "X followed you", "X accepted your request"
@@ -124,6 +125,24 @@ service cloud.firestore {
         allow create: if request.auth != null && request.auth.uid == fid && fid != uid && isPrivate(uid)
           && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is string;
       }
+
+      // "Steal this goal": one record per goal per person, so each person
+      // counts once. Only the goal's owner can see them. You can only add
+      // one for a goal you can see on their page, and only once your own
+      // copy of it is saved. No update, and the person who stole it can't
+      // delete it: the count stays even if they delete their copy.
+      match /steals/{sid} {
+        allow read, delete: if signedInAs(uid);
+        allow create: if request.auth != null && request.auth.uid != uid
+          && request.resource.data.keys().hasOnly(['goal', 'from', 'at', 'copy'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.goal is string && request.resource.data.copy is string
+          && request.resource.data.at is string
+          && sid == request.resource.data.goal + '_' + request.auth.uid
+          && canSee(uid)
+          && exists(/databases/$(database)/documents/people/$(uid)/goals/$(request.resource.data.goal))
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid)/goals/$(request.resource.data.copy));
+      }
     }
 
     function isPrivate(uid) {
@@ -180,21 +199,24 @@ service cloud.firestore {
 
       // Notifications to you. Someone else writes them, but only true ones:
       // "follow" only if they really follow you after this write, "accepted"
-      // only if you really follow them. One of each kind per person (the id).
+      // only if you really follow them, "stole" only if they really stole
+      // that goal. One of each per person (and per goal), set by the id.
       match /notifications/{nid} {
         allow read, delete: if signedInAs(uid);
         allow update: if signedInAs(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
         allow create: if request.auth != null
-          && request.resource.data.keys().hasOnly(['type', 'from', 'at', 'read'])
+          && request.resource.data.keys().hasOnly(['type', 'from', 'at', 'read', 'goal'])
           && request.resource.data.from == request.auth.uid
           && request.resource.data.read == false
           && request.resource.data.at is string
-          && nid == request.resource.data.type + '_' + request.auth.uid
-          && ((request.resource.data.type == 'follow'
+          && ((request.resource.data.type == 'follow' && nid == 'follow_' + request.auth.uid
                 && existsAfter(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)))
-              || (request.resource.data.type == 'accepted'
-                && existsAfter(/databases/$(database)/documents/people/$(request.auth.uid)/followers/$(uid))));
+              || (request.resource.data.type == 'accepted' && nid == 'accepted_' + request.auth.uid
+                && existsAfter(/databases/$(database)/documents/people/$(request.auth.uid)/followers/$(uid)))
+              || (request.resource.data.type == 'stole' && request.resource.data.goal is string
+                && nid == 'stole_' + request.resource.data.goal + '_' + request.auth.uid
+                && existsAfter(/databases/$(database)/documents/people/$(uid)/steals/$(request.resource.data.goal + '_' + request.auth.uid))));
       }
 
       // The sealed letter:

@@ -40,6 +40,7 @@ import { renderProfile, mountProfile } from './screens/profile.js';
 import { renderSearch, mountSearch } from './screens/search.js';
 import { renderPerson, mountPerson } from './screens/person.js';
 import { renderNotifications, mountNotifications } from './screens/notifications.js';
+import { renderFollowing, mountFollowing } from './screens/following.js';
 import { updateBell } from './components/header.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
@@ -95,7 +96,7 @@ const routes = {
   // "#/goal/new" adds a goal, "#/goal/<id>" shows one, "#/goal/<id>/edit" edits it
   '/goal': (rest) => {
     const id = rest[0] || 'new';
-    if (id !== 'new' && rest[1] !== 'edit') return renderGoalView(id);
+    if (id !== 'new' && id !== 'steal' && rest[1] !== 'edit') return renderGoalView(id);
     return { html: renderEditor(id, today()), mount: (root) => mountEditor(root, { leaveTo }) };
   },
   '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
@@ -103,6 +104,7 @@ const routes = {
   '/search': () => ({ html: renderSearch(), mount: mountSearch }),
   // "#/u/<id>": someone's page
   '/u': (rest) => ({ html: renderPerson(rest[0] || ''), mount: mountPerson }),
+  '/following': () => ({ html: renderFollowing(), mount: mountFollowing }),
   '/notifications': () => ({
     html: renderNotifications(),
     mount: (root) => mountNotifications(root, () => render({ onlyIfChanged: true })),
@@ -289,7 +291,7 @@ function dataChanged() {
   // The username screen comes or goes (the server answered, or you saved one).
   const gateChanged = needsUsername() !== (lastBase === 'setup');
   if (firstData || langChanged || gateChanged) render();
-  else if (['/home', '/jar', '/notifications'].includes(currentRoute().base)) render({ onlyIfChanged: true });
+  else if (['/home', '/jar', '/notifications', '/following'].includes(currentRoute().base)) render({ onlyIfChanged: true });
   updateBell(app);
   maybeStartTour();
 }
@@ -356,6 +358,9 @@ function leaveTo(hash) {
     visited.length = i + 1;
     history.go(steps);
   } else {
+    // The form's place in history is taken by the new page, so it leaves
+    // our list too (trackVisit adds the new page when the address changes).
+    visited.pop();
     location.replace(hash);
   }
 }

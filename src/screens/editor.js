@@ -10,7 +10,8 @@
 import { CATEGORIES, canDelete, DELETE_GRACE_DAYS, isComplete, categoryColor } from '../lib/goals.js';
 import { enhanceSelect } from '../components/select.js';
 import { confirmDialog, celebrate } from '../components/dialog.js';
-import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories } from '../lib/store.js';
+import { getGoal, addGoal, updateGoal, deleteGoal, getCustomCategories, getUid } from '../lib/store.js';
+import { getSteal, stealTemplate, recordSteal } from '../lib/social.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, categoryLabel, toLatinDigits, dateFull } from '../lib/i18n.js';
@@ -74,12 +75,15 @@ function notFound() {
   </div>`;
 }
 
+// id: a goal's id, 'new', or 'steal' (a new goal copied from someone's
+// page; see social.js).
 export function renderEditor(id, today) {
-  const isNew = id === 'new';
+  const steal = id === 'steal' ? getSteal() : null;
+  const isNew = id === 'new' || id === 'steal';
   const goal = isNew ? null : getGoal(id);
   if (!isNew && !goal) return notFound();
 
-  const g = goal || { title: '', kind: 'yesno', category: '', why: '', target: '', current: 0, unit: '', steps: [] };
+  const g = (steal && stealTemplate(steal.goal)) || goal || { title: '', kind: 'yesno', category: '', why: '', target: '', current: 0, unit: '', steps: [] };
   const steps = g.steps?.length ? g.steps : [{ text: '', done: false }, { text: '', done: false }];
 
   const kindButtons = KINDS.map((k) => `
@@ -98,9 +102,10 @@ export function renderEditor(id, today) {
   ${appHeader({ title: isNew ? t('newGoal') : t('editGoal'), back: isNew ? '#/home' : `#/goal/${encodeURIComponent(id)}`, backLabel: t('backNoSave') })}
   <div class="screen editor-screen">
     ${pageHeading(isNew ? t('newGoal') : t('editGoal'))}
-    ${isNew ? `<a class="import-link editor-import" href="#/import">${t('importFromEditor')}</a>` : ''}
+    ${steal ? `<p class="meta steal-note">${t('stealNote', `<bdi>${escapeHtml(steal.ownerName)}</bdi>`)}</p>`
+      : isNew ? `<a class="import-link editor-import" href="#/import">${t('importFromEditor')}</a>` : ''}
 
-    <form class="goal-form" novalidate data-id="${isNew ? '' : escapeHtml(id)}">
+    <form class="goal-form" novalidate data-id="${isNew ? '' : escapeHtml(id)}" ${steal ? 'data-steal' : ''}>
       <label class="field">
         <span class="label">${t('goal')}</span>
         <input name="title" maxlength="80" dir="auto" value="${escapeHtml(g.title)}" placeholder="${t('titlePlaceholder', num(YEAR))}" autocomplete="off">
@@ -320,7 +325,11 @@ export function mountEditor(root, { leaveTo = (h) => { location.hash = h; } } = 
     // dropped if it's no longer complete).
     if (justFinished) goal.completedAt = new Date().toISOString();
     else if (isComplete(goal)) goal.completedAt = before?.completedAt;
-    if (id) updateGoal(id, goal); else addGoal(goal);
+    if (id) updateGoal(id, goal);
+    else {
+      const newId = addGoal(goal);
+      if (form.hasAttribute('data-steal')) recordSteal(getUid(), newId);
+    }
     // A new goal: back to the list. An edited one: back to its page.
     leaveTo(id ? `#/goal/${encodeURIComponent(id)}` : '#/home');
     if (justFinished) celebrate();

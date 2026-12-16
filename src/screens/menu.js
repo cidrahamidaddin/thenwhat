@@ -73,6 +73,7 @@ export function renderMenu() {
     </fieldset>
 
     <nav class="card menu-list" aria-label="${t('more')}">
+      ${me ? `<a class="menu-row" href="#/following"><span>${t('peopleYouFollow')}</span>${chevron}</a>` : ''}
       <a class="menu-row phone-only" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
       <a class="menu-row" href="#/share"><span>${t('shareGoals', num(YEAR))}</span>${chevron}</a>
       <a class="menu-row tour-replay" href="#/home"><span>${t('tourReplay')}</span>${chevron}</a>

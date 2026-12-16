@@ -7,7 +7,7 @@
   opens the form ("#/goal/<id>/edit"), where the goal can be changed and
   its progress updated.
 */
-import { getGoal } from '../lib/store.js';
+import { getGoal, getStealCount } from '../lib/store.js';
 import { categoryColor, isComplete } from '../lib/goals.js';
 import { goalDetail } from './home.js';
 import { escapeHtml } from '../lib/html.js';
@@ -72,6 +72,7 @@ export function renderGoalView(id) {
       <h2 class="view-title"><bdi>${escapeHtml(goal.title)}</bdi></h2>
       <p class="meta view-kind">${t(KIND_LABEL[goal.kind] || 'viewKindYesno')}${done ? ` · ${t('completed')}` : ''}</p>
       <div class="view-progress">${progressPart(goal)}</div>
+      ${getStealCount(id) ? `<p class="meta stolen-count">${t('stolenBy', getStealCount(id))} · ${t('onlyYou')}</p>` : ''}
       ${goal.why ? `
       <div class="view-why">
         <p class="label">${t('whyMatters')}</p>

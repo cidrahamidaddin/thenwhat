@@ -10,9 +10,9 @@
   goals (firestore.rules), and the page shows a lock instead.
   Your own page: a note that this is what others see, and a link to edit it.
 */
-import { getUid } from '../lib/store.js';
+import { getUid, getStealCount } from '../lib/store.js';
 import {
-  getPerson, knownPerson, relationTo, follow, unfollow, getPageGoals,
+  getPerson, knownPerson, relationTo, follow, unfollow, getPageGoals, startSteal,
 } from '../lib/social.js';
 import { goalCard } from './home.js';
 import { lockIcon } from './search.js';
@@ -39,12 +39,21 @@ export function renderPerson(uid) {
   </div>`;
 }
 
-const goalsHtml = (goals) => {
+const stealIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+
+// Someone else's goals get a "Steal this goal" button. On your own page,
+// each goal says how many people stole it (only you see that).
+const goalsHtml = (goals, mine) => {
   if (!goals.length) return `<p class="meta person-empty">${t('noPublicGoals')}</p>`;
   // Unfinished goals first, like on your own home screen.
   const sorted = [...goals.filter((g) => !isComplete(g)), ...goals.filter(isComplete)];
+  const extra = (g) => {
+    if (!mine) return `<button type="button" class="steal-btn" data-goal="${escapeHtml(g.id)}">${stealIcon}<span>${t('stealGoal')}</span></button>`;
+    const n = getStealCount(g.id);
+    return n ? `<p class="meta stolen-count">${t('stolenBy', n)}</p>` : '';
+  };
   return `<h2 class="person-goals-title">${t('theirGoals')}</h2>
-    <div class="goal-list">${sorted.map((g) => goalCard(g, { link: false })).join('')}</div>`;
+    <div class="goal-list">${sorted.map((g) => goalCard(g, { link: false, extra: extra(g) })).join('')}</div>`;
 };
 
 export function mountPerson(root) {
@@ -87,7 +96,11 @@ export function mountPerson(root) {
     try {
       const goals = await getPageGoals(uid);
       if (!screen.isConnected) return;
-      body.innerHTML = goalsHtml(goals);
+      body.innerHTML = goalsHtml(goals, uid === me);
+      body.querySelectorAll('.steal-btn').forEach((btn) => btn.addEventListener('click', () => {
+        startSteal({ owner: uid, ownerName: person.name, goalId: btn.dataset.goal, goal: goals.find((g) => g.id === btn.dataset.goal) });
+        location.hash = '#/goal/steal';
+      }));
     } catch (err) {
       if (!screen.isConnected) return;
       if (err.code !== 'permission-denied') { console.error(err); fail('personFailed'); return; }

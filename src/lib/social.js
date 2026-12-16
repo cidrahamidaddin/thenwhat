@@ -6,8 +6,10 @@
     people/{uid}/requests/{f}     f asked to follow uid (private accounts)
     users/{uid}/following/{t}     uid follows (or asked to follow) t: kept so
                                   deleting an account can undo its follows
-    users/{uid}/notifications/{type_from}
-                                  "follow_<from>" or "accepted_<from>"
+    people/{uid}/steals/{goal_from}  from stole uid's goal (only uid sees these)
+    users/{uid}/notifications/{id}
+                                  "follow_<from>", "accepted_<from>" or
+                                  "stole_<goal>_<from>"
 
   Following a public account: you add yourself to their followers.
   Following a private one: you add a request; they accept (which moves you
@@ -118,9 +120,49 @@ export async function decline(me, fid) {
   await batch.commit();
 }
 
-function notify(to, type, from) {
-  setDoc(doc(db, 'users', to, 'notifications', `${type}_${from}`), { type, from, at: now(), read: false })
+function notify(to, type, from, goal) {
+  const id = goal ? `${type}_${goal}_${from}` : `${type}_${from}`;
+  setDoc(doc(db, 'users', to, 'notifications', id), { type, from, at: now(), read: false, ...(goal ? { goal } : {}) })
     .catch(() => { /* already told them before */ });
+}
+
+// ---- Stealing a goal -------------------------------------------------------
+
+// Tapping "Steal this goal" remembers which goal, then opens the new-goal
+// form filled in with it (editor.js). Kept in memory only.
+let stealing = null; // { owner, ownerName, goalId, goal }
+export const startSteal = (s) => { stealing = s; };
+export const getSteal = () => stealing;
+
+// The goal to start from: same title, kind, category, target and steps,
+// with no progress yet.
+export function stealTemplate(goal) {
+  return {
+    title: goal.title, kind: goal.kind, category: goal.category, why: '',
+    target: goal.target ?? '', current: 0, unit: goal.unit || '', achieved: false,
+    steps: (goal.steps || []).map((s) => ({ text: s.text, done: false })),
+  };
+}
+
+// After your copy (copyId) is saved: count the steal and tell the owner.
+// The writes go to the server in order, so the rules can check that your
+// copy exists. Stealing the same goal again doesn't count twice (the rules
+// refuse a second record), so that error is ignored.
+export function recordSteal(me, copyId) {
+  if (!stealing) return;
+  const { owner, goalId } = stealing;
+  stealing = null;
+  setDoc(doc(db, 'people', owner, 'steals', `${goalId}_${me}`), { goal: goalId, from: me, at: now(), copy: copyId })
+    .then(() => notify(owner, 'stole', me, goalId), () => { /* stolen before */ });
+}
+
+// ---- Who you follow ---------------------------------------------------------
+
+// If someone declined your request, your own list still has them: remove it.
+export async function forgetStale(me, target) {
+  const batch = writeBatch(db);
+  batch.delete(followingDoc(me, target));
+  await batch.commit();
 }
 
 // Opening the notifications screen marks them as seen.

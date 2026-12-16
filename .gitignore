@@ -8,3 +8,6 @@ node_modules
 screenshots
 ui-debug.log
 public/tesseract
+
+# Test screenshots saved by accident in the project root
+/*.png

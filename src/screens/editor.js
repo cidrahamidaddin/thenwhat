@@ -161,7 +161,7 @@ export function renderEditor(id, today) {
       <p class="error" data-error="category" hidden></p>
 
       <label class="field">
-        <span class="label">${t('why')} <span class="optional">${t('optional')}</span></span>
+        <span class="label">${t('why')} <span class="optional">${t('optional')} · ${t('whyPrivate')}</span></span>
         <textarea name="why" rows="2" maxlength="140" dir="auto" placeholder="${t('whyPlaceholder')}">${escapeHtml(g.why ?? '')}</textarea>
       </label>
 

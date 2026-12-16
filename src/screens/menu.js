@@ -6,7 +6,8 @@ import { startTour } from '../components/tour.js';
 import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
 import { getThemeChoice, setThemeChoice } from '../lib/theme.js';
-import { saveLang } from '../lib/store.js';
+import { saveLang, getMe } from '../lib/store.js';
+import { avatar } from '../components/avatar.js';
 import { t, num, getLang, setLang } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
 import { escapeHtml } from '../lib/html.js';
@@ -31,6 +32,7 @@ const LANGS = [
 
 export function renderMenu() {
   const user = auth.currentUser;
+  const me = getMe(); // your public profile, or null before you pick a username
   const choice = getThemeChoice();
   const themeButtons = THEMES.map((th) => `
     <label class="seg">
@@ -49,10 +51,15 @@ export function renderMenu() {
   <div class="screen menu-screen">
     ${pageHeading(t('accountTitle'))}
 
-    <section class="card account-card">
-      <p class="account-name">${escapeHtml(user?.displayName || t('signedIn'))}</p>
-      <p class="meta">${escapeHtml(user?.email || '')}</p>
-    </section>
+    <a class="card account-card profile-link" href="#/profile">
+      ${avatar(me)}
+      <span class="profile-link-text">
+        <span class="account-name"><bdi>${escapeHtml(me?.name || t('pickUsername'))}</bdi></span>
+        <span class="meta">${me ? t('editPublicPage') : t('pickUsernameHelp')}</span>
+        <span class="meta account-email">${escapeHtml(user?.email || '')}</span>
+      </span>
+      ${chevron}
+    </a>
 
     <fieldset class="menu-section">
       <legend class="label">${t('appearance')}</legend>

@@ -4,6 +4,8 @@
     users/{uid}                 settings: custom categories, theme, time zone
     users/{uid}/goals/{goalId}  one document per goal
     users/{uid}/letter/2027     the sealed letter (unreadable until Dec 31, 2027)
+    people/{uid}                your public profile: username and photo
+    usernames/{key}             one per username, saying whose it is (see people.js)
 
   Screens call the same small functions as before (getGoals, addGoal, ...).
   Reads come from a local copy that onSnapshot keeps up to date: Firestore
@@ -21,6 +23,7 @@ import { SAMPLE_GOALS, CATEGORIES } from './goals.js';
 let uid = null;
 let goals = [];
 let profile = {};
+let me = null;            // your public profile (people/{uid}), or null if none yet
 let goalsLoaded = false;  // the server has answered at least once
 let brandNew = false;     // ...and said: no goals at all (a new account)
 let anySnapshot = false;  // we have goals to show (maybe from the offline copy)
@@ -78,6 +81,11 @@ export function startSync(userId, changed) {
     onChange();
   }));
 
+  unsubscribers.push(onSnapshot(doc(db, 'people', uid), (snap) => {
+    me = snap.exists() ? snap.data() : null;
+    onChange();
+  }, report));
+
   // Remember the time zone, for sending check-in reminders at the right hour.
   setDoc(userDoc(), { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, { merge: true }).catch(report);
 }
@@ -88,6 +96,7 @@ export function stopSync() {
   uid = null;
   goals = [];
   profile = {};
+  me = null;
   goalsLoaded = false;
   brandNew = false;
   anySnapshot = false;
@@ -145,6 +154,8 @@ export const getCustomCategories = () => profile.customCategories || [];
 export const getSavedTheme = () => profile.theme;
 export const getSavedLang = () => profile.lang;
 export const getUid = () => uid;
+// Your public profile: { name, nameKey, photo?, joinedAt }, or null.
+export const getMe = () => me;
 
 // When the letter was sealed (an ISO date string), or undefined. Kept on the
 // profile because the letter itself can't be read until it opens.
@@ -190,6 +201,9 @@ export async function deleteAllData() {
   goalsSnap.forEach((d) => batch.delete(d.ref));
   batch.delete(doc(db, 'users', uid, 'letter', '2027'));
   batch.delete(userDoc());
+  // Your public page, and your username (so someone else can take it).
+  batch.delete(doc(db, 'people', uid));
+  if (me?.nameKey) batch.delete(doc(db, 'usernames', me.nameKey));
   // Stop listening first: otherwise the app would see "no language saved"
   // and write the profile straight back.
   const done = batch.commit();

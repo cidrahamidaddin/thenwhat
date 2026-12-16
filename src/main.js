@@ -36,6 +36,7 @@ import { renderHome } from './screens/home.js';
 import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderGoalView } from './screens/goalView.js';
+import { renderProfile, mountProfile } from './screens/profile.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
@@ -94,6 +95,7 @@ const routes = {
     return { html: renderEditor(id, today()), mount: (root) => mountEditor(root, { leaveTo }) };
   },
   '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
+  '/profile': () => ({ html: renderProfile(), mount: (root) => mountProfile(root, { leaveTo }) }),
   '/letter': () => letterRoute(today()),
   '/share': () => ({ html: renderShare(), mount: mountShare }),
   '/import': () => ({ html: renderImport(), mount: mountImport }),

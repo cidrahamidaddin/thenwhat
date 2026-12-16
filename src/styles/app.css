@@ -174,7 +174,7 @@ svg { display: block; }
 .field-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
 
 /* 16px text stops iPhone Safari from zooming in when an input is tapped */
-.goal-form input[type="text"], .goal-form input:not([type]), .goal-form select, .goal-form textarea {
+.goal-form input[type="text"], .goal-form input:not([type]), .goal-form select, .goal-form textarea, .profile-form input[type="text"] {
   width: 100%;
   min-height: var(--tap);
   padding: 10px 12px;
@@ -193,7 +193,7 @@ svg { display: block; }
   background-size: 5px 5px; background-repeat: no-repeat;
   padding-right: 36px;
 }
-.goal-form input:focus, .goal-form select:focus, .goal-form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.goal-form input:focus, .goal-form select:focus, .goal-form textarea:focus, .profile-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .goal-form ::placeholder { color: var(--text-soft); opacity: 0.7; }
 
 /* Kind picker: three radio buttons that look like one segmented control */
@@ -856,5 +856,41 @@ html.touring, html.touring body { overflow-x: clip; }
 .view-open { stroke: var(--text-soft); }
 .view-status { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .view-why { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--border); }
-.view-why p:last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+.view-why p[dir] { white-space: pre-wrap; overflow-wrap: anywhere; }
 .view-hint { text-align: center; margin-top: 14px; }
+
+/* Profile pictures: a photo, or a first letter on a teal, salmon or
+   butter circle (see avatar.js). */
+.avatar {
+  width: 48px; height: 48px; flex: none; border-radius: 50%;
+  display: inline-grid; place-items: center; object-fit: cover;
+  font: 700 20px/1 var(--font-heading); color: #163635;
+}
+.avatar.small { width: 36px; height: 36px; font-size: 15px; }
+.avatar.big { width: 96px; height: 96px; font-size: 40px; }
+.avatar-teal { background: #6AB0AF; }
+.avatar-salmon { background: #F5A89A; }
+.avatar-butter { background: #F2D06B; }
+.avatar-empty { background: var(--track); }
+.avatar-empty svg { width: 58%; height: 58%; fill: none; stroke: var(--text-soft); stroke-width: 1.7; stroke-linecap: round; }
+
+/* The account page's top card: your picture and username, links to #/profile. */
+.profile-link { display: flex; align-items: center; gap: 14px; min-height: 76px; }
+.profile-link:active { background: var(--press); }
+.profile-link-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.profile-link-text .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-link .account-email { font-size: 12px; opacity: 0.85; }
+.profile-link > svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--text-soft); stroke-width: 2; }
+
+/* #/profile: pick a username and a photo. */
+.profile-form { display: grid; gap: 10px; }
+.photo-row { display: flex; align-items: center; gap: 18px; margin-bottom: 6px; }
+.photo-buttons { display: grid; gap: 4px; justify-items: start; }
+.photo-pick { display: inline-flex; align-items: center; margin-top: 0; min-height: var(--tap); padding: 0 16px; }
+.photo-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo-remove { min-height: var(--tap); color: var(--text-soft); }
+.name-status { min-height: 1.4em; font-weight: 500; }
+.name-status[data-kind="bad"] { color: var(--cat-personal); }
+.name-status[data-kind="good"] { color: var(--cat-career); }
+.profile-form .btn-primary { margin-top: 6px; }
+.public-note { margin-top: 14px; text-align: center; }

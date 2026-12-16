@@ -10,6 +10,8 @@ rules_version = '2';
 //   users/{uid}                 one document per person (categories, theme)
 //   users/{uid}/goals/{goalId}  their goals
 //   users/{uid}/letter/2027     the sealed letter to their future self
+//   people/{uid}                public profile: username and photo
+//   usernames/{key}             one per username: { uid } of its owner
 //
 // {uid} is the person's sign-in id. request.auth.uid is the id of whoever is
 // making the request. They must match, so you can only touch your own data.
@@ -59,6 +61,50 @@ service cloud.firestore {
         && (data.kind != 'steps' || (data.steps is list && data.steps.size() >= 2 && data.steps.size() <= 12))
         && (!('achieved' in data) || data.achieved is bool);
     }
+
+    // ---- Public profiles -------------------------------------------------
+
+    function person(uid) {
+      return /databases/$(database)/documents/people/$(uid);
+    }
+
+    // What a public profile may hold. The photo is a small JPEG written as
+    // text (the app shrinks it to about 15 KB; 100,000 characters at most).
+    function validPerson(data) {
+      return data.keys().hasOnly(['name', 'nameKey', 'photo', 'joinedAt'])
+        && data.name is string && data.name.size() >= 3 && data.name.size() <= 20
+        && data.nameKey is string && data.nameKey.size() >= 3 && data.nameKey.size() <= 40
+        && data.joinedAt is string && data.joinedAt.size() <= 40
+        && (!('photo' in data) || (data.photo is string && data.photo.size() <= 100000
+            && data.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
+    }
+
+    // Anyone signed in can see a profile. You can only write your own, and
+    // only with a username you own: getAfter() looks at the database as it
+    // will be after this batch, so the username must be yours by then.
+    match /people/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if signedInAs(uid) && validPerson(request.resource.data)
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.nameKey)).data.uid == uid;
+      allow delete: if signedInAs(uid);
+    }
+
+    // Taking a username = creating its document. There's no update rule,
+    // so if the document already exists (someone has that name), it can't
+    // be taken. It must be the name your profile will point to.
+    // Giving one up = deleting it, only when your profile no longer uses it
+    // (you changed your name, or deleted your account).
+    match /usernames/{key} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(person(request.auth.uid)).data.nameKey == key;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid
+        && (!existsAfter(person(request.auth.uid)) || getAfter(person(request.auth.uid)).data.nameKey != key);
+    }
+
+    // ---- Your own data ----------------------------------------------------
 
     match /users/{uid} {
       allow read: if signedInAs(uid);

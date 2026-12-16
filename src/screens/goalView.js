@@ -76,6 +76,7 @@ export function renderGoalView(id) {
       <div class="view-why">
         <p class="label">${t('whyMatters')}</p>
         <p dir="auto">${escapeHtml(goal.why)}</p>
+        <p class="meta">${t('onlyYou')}</p>
       </div>` : ''}
       ${dates.length ? `<p class="meta view-dates">${dates.join(' · ')}</p>` : ''}
     </section>

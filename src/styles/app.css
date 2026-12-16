@@ -904,7 +904,9 @@ html.touring, html.touring body { overflow-x: clip; }
 /* Your picture in the top bar's account button. */
 .topbar-profile:has(.avatar) { padding: 0; overflow: hidden; }
 .topbar-profile .avatar { width: 100%; height: 100%; font-size: 17px; display: grid; }
-.name-status { min-height: 1.4em; font-weight: 500; }
+.name-status { font-weight: 500; }
+.name-status:empty { margin-top: -10px; } /* no message: no extra gap */
+#name-rules { margin-top: -4px; } /* right under the box */
 .name-status[data-kind="bad"] { color: var(--cat-personal); }
 .name-status[data-kind="good"] { color: var(--cat-career); }
 .profile-form .btn-primary { margin-top: 6px; }

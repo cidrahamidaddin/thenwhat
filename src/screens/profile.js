@@ -62,8 +62,8 @@ export function renderProfile({ setup = false } = {}) {
                autocapitalize="off" spellcheck="false" value="${escapeHtml(name)}"
                aria-describedby="name-status name-rules">
       </label>
-      <p class="meta name-status" id="name-status" aria-live="polite"></p>
       <p class="meta" id="name-rules">${t('nameRules', num(MIN), num(MAX))}</p>
+      <p class="meta name-status" id="name-status" aria-live="polite"></p>
 
       <button type="submit" class="btn-primary">${setup ? t('setupGo') : t('saveChanges')}</button>
     </form>

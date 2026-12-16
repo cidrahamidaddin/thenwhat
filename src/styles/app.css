@@ -1008,3 +1008,5 @@ a.note-row:active { background: var(--press); }
 /* Not seen yet: a dot at the end of the row. */
 .note-row.is-new::after { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--cat-personal); }
 .notes-empty { text-align: center; margin-top: 32px; line-height: 1.5; }
+/* "Edit your page" is a link styled as a button: center its text. */
+a.btn-secondary { display: flex; align-items: center; justify-content: center; text-align: center; }

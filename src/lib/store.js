@@ -64,7 +64,10 @@ export function startSync(userId, changed) {
   uid = userId;
   onChange = changed;
 
-  unsubscribers.push(onSnapshot(goalsCol(), (snap) => {
+  // includeMetadataChanges: also tell us when the server confirms the
+  // offline copy (otherwise, with nothing new, goalsLoaded never turns true
+  // and your public page never starts syncing).
+  unsubscribers.push(onSnapshot(goalsCol(), { includeMetadataChanges: true }, (snap) => {
     goals = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byCreated);
     anySnapshot = true;
     // Only decide "this account has no goals" from the server's answer,
@@ -84,7 +87,7 @@ export function startSync(userId, changed) {
 
   // The copy of your goals on your public page. Once the server has told
   // us what's there, syncPage() keeps it matching your goals.
-  unsubscribers.push(onSnapshot(collection(db, 'people', uid, 'goals'), (snap) => {
+  unsubscribers.push(onSnapshot(collection(db, 'people', uid, 'goals'), { includeMetadataChanges: true }, (snap) => {
     if (pageCopy === null && snap.metadata.fromCache) return; // wait for the server
     pageCopy = new Map(snap.docs.map((d) => [d.id, stable(d.data())]));
     syncPage();

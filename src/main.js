@@ -42,7 +42,8 @@ import { renderPerson, mountPerson } from './screens/person.js';
 import { renderNotifications, mountNotifications } from './screens/notifications.js';
 import { renderFollowing, mountFollowing } from './screens/following.js';
 import { updateBell } from './components/header.js';
-import { renderMenu, mountMenu } from './screens/menu.js';
+import { renderMenu, mountMenu, renderSettings, mountSettings } from './screens/menu.js';
+import { renderBlocked, mountBlocked } from './screens/blocked.js';
 import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
@@ -102,7 +103,9 @@ const routes = {
     if (id !== 'new' && id !== 'steal' && rest[1] !== 'edit') return renderGoalView(id);
     return { html: renderEditor(id, today()), mount: (root) => mountEditor(root, { leaveTo }) };
   },
-  '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
+  '/menu': () => ({ html: renderMenu(), mount: mountMenu }),
+  '/settings': () => ({ html: renderSettings(), mount: (root) => mountSettings(root, render) }),
+  '/blocked': () => ({ html: renderBlocked(), mount: (root) => mountBlocked(root, render) }),
   '/profile': () => ({ html: renderProfile(), mount: (root) => mountProfile(root, { leaveTo }) }),
   '/search': () => ({ html: renderSearch(), mount: mountSearch }),
   // "#/u/<id>": someone's page
@@ -307,7 +310,7 @@ function dataChanged() {
   // The username screen comes or goes (the server answered, or you saved one).
   const gateChanged = needsUsername() !== (lastBase === 'setup');
   if (firstData || langChanged || gateChanged) render();
-  else if (['/home', '/jar', '/notifications', '/following'].includes(currentRoute().base)) render({ onlyIfChanged: true });
+  else if (['/home', '/jar', '/notifications', '/following', '/blocked', '/menu'].includes(currentRoute().base)) render({ onlyIfChanged: true });
   updateBell(app);
   maybeStartTour();
 }

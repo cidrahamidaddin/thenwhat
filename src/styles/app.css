@@ -309,6 +309,7 @@ svg { display: block; }
 /* the small line under a setting, like "Automatic follows your phone's setting." */
 .menu-section .meta { font-size: 12px; opacity: 0.85; margin-top: -2px; }
 .menu-list { padding: 0; overflow: hidden; }
+.menu-list + .menu-list { margin-top: 16px; }
 .menu-row {
   display: flex; align-items: center; justify-content: space-between;
   min-height: 52px; padding: 0 16px;
@@ -1081,3 +1082,8 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
   background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
 }
 .report-error { color: var(--danger); margin-top: 10px; }
+
+/* ---------- Blocked accounts (#/blocked) ---------- */
+.blocked-help { margin: 0 0 12px; }
+.blocked-row .small-btn { flex: none; }
+.following-slot:empty { display: none; }

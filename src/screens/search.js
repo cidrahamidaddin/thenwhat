@@ -101,19 +101,25 @@ export function mountSearch(root) {
     try {
       const found = await searchPeople(text);
       if (n !== asked || !input.isConnected) return; // a newer search, or we left
-      // Your following list (store.js) holds both follows and waiting
-      // requests. A public account can only be a follow; for a private one
-      // ask the server which it is (at most a few of them).
+      // Draw the results straight away. Your own account says so; people
+      // you follow say "Following". Your following list (store.js) also
+      // holds waiting requests: a public account can only be a follow, but
+      // for a private one the server is asked, and the label added after.
       const me = getUid();
       const mine = new Set(getFollowing());
-      const notes = new Map(found.filter((p) => mine.has(p.uid)).map((p) => [p.uid, p.private ? '' : t('followingBtn')]));
-      await Promise.all(found.filter((p) => mine.has(p.uid) && p.private).map(async (p) => {
-        const rel = await relationTo(me, p.uid).catch(() => 'none');
-        notes.set(p.uid, { following: t('followingBtn'), requested: t('requestedBtn') }[rel] || '');
-      }));
-      if (n !== asked || !input.isConnected) return;
-      list.innerHTML = found.map((p) => personRow(p, notes.get(p.uid))).join('');
+      const note = (p) => {
+        if (p.uid === me) return t('yourAccount');
+        return mine.has(p.uid) && !p.private ? t('followingBtn') : '';
+      };
+      list.innerHTML = found.map((p) => personRow(p, note(p))).join('');
       list.hidden = !found.length;
+      found.filter((p) => mine.has(p.uid) && p.private).forEach(async (p) => {
+        const rel = await relationTo(me, p.uid).catch(() => 'none');
+        const label = { following: t('followingBtn'), requested: t('requestedBtn') }[rel];
+        if (n !== asked || !label) return;
+        const row = list.querySelector(`a[href="#/u/${encodeURIComponent(p.uid)}"]`);
+        if (row) row.outerHTML = personRow(p, label);
+      });
       status.textContent = found.length ? '' : t('noResults');
     } catch (err) {
       if (n !== asked) return;

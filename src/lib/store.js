@@ -267,6 +267,7 @@ export const getMe = () => me;
 export const getRequests = () => requests.filter((r) => !blocked.has(r.id));
 export const getNotifications = () => notifications.filter((n) => !blocked.has(n.from));
 export const isBlocked = (id) => blocked.has(id);
+export const getBlockedIds = () => [...blocked];
 export const getStealCount = (goalId) => stealCounts.get(goalId) || 0;
 export const getFollowing = () => following;
 // The number on the bell: follow requests waiting, plus notifications not seen yet.

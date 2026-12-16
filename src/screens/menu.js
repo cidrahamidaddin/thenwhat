@@ -1,12 +1,15 @@
 /*
-  Account menu (#/menu): who's signed in, Light / Dark / Automatic,
-  English / Arabic, links to the letter and share image, and Sign out.
+  Account menu (#/menu): who's signed in, the people you follow (and
+  block), links to the letter, share image, tour and Settings, and Sign out.
+
+  Settings (#/settings): Light / Dark / Automatic, English / Arabic, and
+  Delete account at the bottom, away from everyday buttons.
 */
 import { startTour } from '../components/tour.js';
 import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
 import { getThemeChoice, setThemeChoice } from '../lib/theme.js';
-import { saveLang, getMe } from '../lib/store.js';
+import { saveLang, getMe, getBlockedIds } from '../lib/store.js';
 import { avatar } from '../components/avatar.js';
 import { t, num, getLang, setLang } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
@@ -33,18 +36,7 @@ const LANGS = [
 export function renderMenu() {
   const user = auth.currentUser;
   const me = getMe(); // your public profile, or null before you pick a username
-  const choice = getThemeChoice();
-  const themeButtons = THEMES.map((th) => `
-    <label class="seg">
-      <input type="radio" name="theme" value="${th.value}" ${choice === th.value ? 'checked' : ''}>
-      <span>${t(th.label)}</span>
-    </label>`).join('');
-  const lang = getLang();
-  const langButtons = LANGS.map((l) => `
-    <label class="seg">
-      <input type="radio" name="lang" value="${l.value}" ${lang === l.value ? 'checked' : ''}>
-      <span lang="${l.value}">${l.label}</span>
-    </label>`).join('');
+  const blocked = getBlockedIds().length;
 
   return `
   ${appHeader({ page: 'menu', title: t('accountTitle'), back: '#/home' })}
@@ -61,6 +53,60 @@ export function renderMenu() {
       ${chevron}
     </a>
 
+    ${me ? `
+    <nav class="card menu-list" aria-label="${t('people')}">
+      <a class="menu-row" href="#/following"><span>${t('peopleYouFollow')}</span>${chevron}</a>
+      ${blocked ? `<a class="menu-row" href="#/blocked"><span>${t('blockedAccounts')}</span>${chevron}</a>` : ''}
+    </nav>` : ''}
+
+    <nav class="card menu-list" aria-label="${t('more')}">
+      <a class="menu-row phone-only" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
+      <a class="menu-row" href="#/share"><span>${t('shareGoals', num(YEAR))}</span>${chevron}</a>
+      <a class="menu-row tour-replay" href="#/home"><span>${t('tourReplay')}</span>${chevron}</a>
+      <a class="menu-row" href="#/settings"><span>${t('settings')}</span>${chevron}</a>
+    </nav>
+
+    <button type="button" class="text-btn sign-out">${t('signOut')}</button>
+    ${credit()}
+  </div>`;
+}
+
+export function mountMenu(root) {
+  // Play the "How it works" trailer again.
+  root.querySelector('.tour-replay').addEventListener('click', (e) => {
+    e.preventDefault();
+    startTour();
+  });
+
+  root.querySelector('.sign-out').addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: t('signOutTitle'),
+      message: t('signOutMessage'),
+      confirmLabel: t('signOut'),
+    });
+    if (ok) await signOut(); // main.js notices and shows the sign-in screen
+  });
+}
+
+export function renderSettings() {
+  const choice = getThemeChoice();
+  const themeButtons = THEMES.map((th) => `
+    <label class="seg">
+      <input type="radio" name="theme" value="${th.value}" ${choice === th.value ? 'checked' : ''}>
+      <span>${t(th.label)}</span>
+    </label>`).join('');
+  const lang = getLang();
+  const langButtons = LANGS.map((l) => `
+    <label class="seg">
+      <input type="radio" name="lang" value="${l.value}" ${lang === l.value ? 'checked' : ''}>
+      <span lang="${l.value}">${l.label}</span>
+    </label>`).join('');
+
+  return `
+  ${appHeader({ title: t('settings'), back: '#/menu' })}
+  <div class="screen menu-screen settings-screen">
+    ${pageHeading(t('settings'))}
+
     <fieldset class="menu-section">
       <legend class="label">${t('appearance')}</legend>
       <div class="segmented">${themeButtons}</div>
@@ -72,21 +118,12 @@ export function renderMenu() {
       <div class="segmented two" dir="ltr">${langButtons}</div>
     </fieldset>
 
-    <nav class="card menu-list" aria-label="${t('more')}">
-      ${me ? `<a class="menu-row" href="#/following"><span>${t('peopleYouFollow')}</span>${chevron}</a>` : ''}
-      <a class="menu-row phone-only" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
-      <a class="menu-row" href="#/share"><span>${t('shareGoals', num(YEAR))}</span>${chevron}</a>
-      <a class="menu-row tour-replay" href="#/home"><span>${t('tourReplay')}</span>${chevron}</a>
-    </nav>
-
-    <button type="button" class="text-btn sign-out">${t('signOut')}</button>
     <button type="button" class="text-btn delete-account">${t('deleteAccount')}</button>
-    ${credit()}
   </div>`;
 }
 
 // redraw() draws the screen again, used after the language changes.
-export function mountMenu(root, redraw) {
+export function mountSettings(root, redraw) {
   root.querySelectorAll('input[name="theme"]').forEach((radio) => {
     radio.addEventListener('change', () => {
       // Light/dark is kept per device (not on your account): your phone can
@@ -101,21 +138,6 @@ export function mountMenu(root, redraw) {
       saveLang(radio.value);  // your account, so other devices follow
       redraw();               // draw the menu again in the new language
     });
-  });
-
-  // Play the "How it works" trailer again.
-  root.querySelector('.tour-replay').addEventListener('click', (e) => {
-    e.preventDefault();
-    startTour();
-  });
-
-  root.querySelector('.sign-out').addEventListener('click', async () => {
-    const ok = await confirmDialog({
-      title: t('signOutTitle'),
-      message: t('signOutMessage'),
-      confirmLabel: t('signOut'),
-    });
-    if (ok) await signOut(); // main.js notices and shows the sign-in screen
   });
 
   // Delete account: two "are you sure?"s, then (if Google wants it) signing

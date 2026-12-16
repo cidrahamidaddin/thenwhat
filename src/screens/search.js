@@ -13,6 +13,42 @@ import { avatar } from '../components/avatar.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
 import { t } from '../lib/i18n.js';
+import { usingEmulator } from '../lib/firebase.js';
+import { tourRunning } from '../components/tour.js';
+
+// A one-time tip the first time someone opens search: the box is lit up,
+// the rest dims (the same spotlight as the "How it works" tour), and a
+// card explains what search is for. Tests use the emulator; they see it
+// only with ?searchtip.
+const TIP_SEEN = 'thenwhat.searchTipSeen';
+function showTip(input) {
+  const form = input.closest('.search-form');
+  const box = form.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'tour search-tip';
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-modal', 'true');
+  layer.setAttribute('aria-labelledby', 'search-tip-title');
+  layer.innerHTML = `
+    <div class="tour-spot" style="left:${box.left - 6}px;top:${box.top - 6}px;width:${box.width + 12}px;height:${box.height + 12}px"></div>
+    <div class="tour-card show" style="top:${box.bottom + 18}px">
+      <h2 class="tour-heading" id="search-tip-title">${t('searchTipTitle')}</h2>
+      <p class="tour-text">${t('searchTipText')}</p>
+      <div class="tour-actions"><span></span><button type="button" class="tour-next">${t('gotIt')}</button></div>
+    </div>`;
+  const close = () => {
+    localStorage.setItem(TIP_SEEN, '1');
+    document.removeEventListener('keydown', onKey);
+    layer.remove();
+    input.focus();
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  // Any tap closes it, on the card or the dimmed page.
+  layer.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  document.body.append(layer);
+  layer.querySelector('.tour-next').focus();
+}
 
 export const lockIcon = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 const chevron = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
@@ -88,6 +124,8 @@ export function mountSearch(root) {
 
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 300); });
   run();
+  const testing = usingEmulator && !new URLSearchParams(location.search).has('searchtip');
+  if (!localStorage.getItem(TIP_SEEN) && !testing && !tourRunning()) { showTip(input); return; }
   // Straight to typing on a laptop; on a phone the keyboard would cover
   // the results you came back to, so only when the box is empty.
   if (!input.value) input.focus();

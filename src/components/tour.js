@@ -155,6 +155,7 @@ const STEPS = [
 ];
 
 let running = false;
+export const tourRunning = () => running;
 
 // Play it by itself only once per device, for a new account (the server
 // says it has no goals). Not during automatic tests, unless ?tour is added.

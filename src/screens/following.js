@@ -31,7 +31,7 @@ export async function mountFollowing(root) {
     try {
       const [person, relation] = await Promise.all([knownPerson(id) || getPerson(id), relationTo(me, id)]);
       if (!person || relation === 'none' || relation === 'blockedYou') { forgetStale(me, id).catch(() => {}); return ''; }
-      return personRow(person).replace('</bdi>', `</bdi>${relation === 'requested' ? `<span class="meta">${t('requestedBtn')}</span>` : ''}`);
+      return personRow(person, relation === 'requested' ? t('requestedBtn') : '');
     } catch { return ''; }
   }));
   if (!list.isConnected) return;

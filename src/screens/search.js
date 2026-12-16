@@ -4,9 +4,11 @@
   It asks the server a short moment after you stop typing (not on every
   key), and only the answer to the latest question is shown. What you
   typed is remembered, so coming back from someone's page shows the same
-  results.
+  results. People you follow say "Following" ("Requested" while a
+  private account hasn't answered yet).
 */
-import { searchPeople } from '../lib/social.js';
+import { searchPeople, relationTo } from '../lib/social.js';
+import { getUid, getFollowing } from '../lib/store.js';
 import { avatar } from '../components/avatar.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
@@ -17,13 +19,15 @@ const chevron = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d
 
 let lastText = '';
 
-// One person in a list: picture, username, a lock if the account is private.
-export function personRow(person) {
+// One person in a list: picture, username, a lock if the account is
+// private, and an optional note on the right (like "Following").
+export function personRow(person, note = '') {
   return `
   <a class="person-row" href="#/u/${encodeURIComponent(person.uid)}">
     ${avatar(person, 'small')}
     <bdi class="person-name">${escapeHtml(person.name)}</bdi>
     ${person.private ? `${lockIcon}<span class="visually-hidden">${t('privateAccount')}</span>` : ''}
+    ${note ? `<span class="meta">${note}</span>` : ''}
     ${chevron}
   </a>`;
 }
@@ -61,7 +65,18 @@ export function mountSearch(root) {
     try {
       const found = await searchPeople(text);
       if (n !== asked || !input.isConnected) return; // a newer search, or we left
-      list.innerHTML = found.map(personRow).join('');
+      // Your following list (store.js) holds both follows and waiting
+      // requests. A public account can only be a follow; for a private one
+      // ask the server which it is (at most a few of them).
+      const me = getUid();
+      const mine = new Set(getFollowing());
+      const notes = new Map(found.filter((p) => mine.has(p.uid)).map((p) => [p.uid, p.private ? '' : t('followingBtn')]));
+      await Promise.all(found.filter((p) => mine.has(p.uid) && p.private).map(async (p) => {
+        const rel = await relationTo(me, p.uid).catch(() => 'none');
+        notes.set(p.uid, { following: t('followingBtn'), requested: t('requestedBtn') }[rel] || '');
+      }));
+      if (n !== asked || !input.isConnected) return;
+      list.innerHTML = found.map((p) => personRow(p, notes.get(p.uid))).join('');
       list.hidden = !found.length;
       status.textContent = found.length ? '' : t('noResults');
     } catch (err) {

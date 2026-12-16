@@ -532,12 +532,16 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 /* The number on the bell. */
 .topbar-bell { position: relative; }
 .badge {
-  position: absolute; top: 2px; inset-inline-end: 0;
+  /* Its middle sits on the button's circle, at the top corner (45°):
+     the line runs 21.5px from the middle; 22 − 21.5·cos45° ≈ 6.8px from the
+     outside, minus the 1px border (positions start inside it). */
+  position: absolute; top: 5.8px; inset-inline-end: 5.8px; transform: translate(50%, -50%);
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
   display: grid; place-items: center;
   background: var(--cat-personal); color: #fff; font: 700 11px/1 var(--font-body);
 }
 .badge[hidden] { display: none; }
+[dir="rtl"] .badge { transform: translate(-50%, -50%); }
 
 /* Phone, inside a screen: back button, centered title, and an empty space
    the size of a button on the other side so the title stays centered. */

@@ -50,6 +50,7 @@ import { renderPrivacy } from './screens/privacy.js';
 import { isDeleting, needsReauth, deleteAccount, DELETE_AFTER_REAUTH, GOODBYE } from './lib/account.js';
 import { shouldAutoStart, startTour, configureTour } from './components/tour.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
+import { shouldShowInstall, renderInstall, mountInstall } from './screens/install.js';
 
 const app = document.getElementById('app');
 
@@ -144,6 +145,18 @@ function loadErrorScreen(err) {
 }
 
 function render({ onlyIfChanged = false } = {}) {
+  // On a phone, in the browser: "Add to your home screen" comes first
+  // (with a link to carry on in the browser). See install.js.
+  if (shouldShowInstall() && currentRoute().base !== '/privacy') {
+    if (lastBase === 'install') return; // already showing it
+    const draw = () => {
+      lastBase = 'install';
+      app.innerHTML = renderInstall();
+      mountInstall(app, { draw, done: () => { lastBase = ''; lastHtml = ''; render(); } });
+    };
+    draw();
+    return;
+  }
   if (isDeleting()) {
     app.innerHTML = `<div class="screen deleting" aria-live="polite"><p>${t('deleting')}</p></div>`;
     return;

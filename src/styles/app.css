@@ -1035,3 +1035,24 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .steal-note { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; line-height: 1.5; }
 .following-list[aria-busy="true"] { min-height: 60px; }
 .person-row .meta { flex: none; }
+
+/* ---------- "Add to your home screen" (src/screens/install.js) ---------- */
+.install-screen { justify-content: flex-start; padding-top: 48px; padding-bottom: 24px; }
+.install-jar { width: 64px; margin-bottom: 4px; }
+.install-screen .signin-title { font-size: 26px; line-height: 1.25; }
+.install-screen .signin-text { max-width: 340px; margin: 4px 0 14px; }
+.install-card { width: 100%; max-width: 380px; margin: 4px auto 0; text-align: start; }
+.install-steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 12px; line-height: 1.5; }
+.install-steps li::marker { font-weight: 700; color: var(--accent); }
+.inline-icon { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.install-steps circle { fill: var(--text); stroke: none; }
+.install-card .btn-primary, .install-card .btn-secondary { width: 100%; margin-top: 0; }
+.install-card .copy-link { margin-top: 14px; }
+.install-done { font-weight: 600; text-align: center; margin: 0; }
+.install-skip { display: block; margin: 18px auto 0; }
+/* Short phones (iPhone SE): no jar, less space, so "Continue in the browser" fits. */
+@media (max-height: 620px) {
+  .install-screen { padding-top: 20px; }
+  .install-jar { display: none; }
+  .install-steps { gap: 8px; }
+}

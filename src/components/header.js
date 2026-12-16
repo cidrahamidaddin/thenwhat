@@ -25,6 +25,8 @@
   the same shape on every screen: main.js can then keep the bar on the
   page and update it, instead of building a new one on each tap.
 */
+import { getMe } from '../lib/store.js';
+import { avatar } from './avatar.js';
 import { t } from '../lib/i18n.js';
 
 const icons = {
@@ -55,9 +57,12 @@ export function appHeader({ page = '', title = '', back = '', backLabel = t('bac
   const onProfile = page === 'menu';
 
   // On the profile page, the profile button is highlighted and takes you back.
+  // It shows your profile picture once you have a username.
+  const me = getMe();
+  const face = me ? avatar(me, 'small') : icons.person;
   const profile = onProfile
-    ? `<a class="icon-btn topbar-profile js-back" href="${back || '#/home'}" aria-current="page" aria-label="${t('back')}">${icons.person}</a>`
-    : `<a class="icon-btn topbar-profile" href="#/menu" aria-label="${t('account')}">${icons.person}</a>`;
+    ? `<a class="icon-btn topbar-profile js-back" href="${back || '#/home'}" aria-current="page" aria-label="${t('back')}">${face}</a>`
+    : `<a class="icon-btn topbar-profile" href="#/menu" aria-label="${t('account')}">${face}</a>`;
 
   return `
   <header class="topbar ${back ? 'has-back' : ''} ${back && !inLinks ? 'wide-back' : ''} ${minimal ? 'minimal' : ''}">

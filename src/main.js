@@ -27,7 +27,7 @@ import { getThemeChoice, setThemeChoice } from './lib/theme.js';
 import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
 import {
-  startSync, stopSync, getGoals, getShownGoals, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
+  startSync, stopSync, getGoals, getShownGoals, needsUsername, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
 } from './lib/store.js';
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
@@ -163,6 +163,16 @@ function render({ onlyIfChanged = false } = {}) {
     return;
   }
   const { base, rest } = currentRoute();
+  // A new account (or one from before usernames): choose a username first.
+  // Not a route: whatever address you're on, this screen comes first.
+  if (needsUsername() && base !== '/privacy') {
+    if (lastBase === 'setup') return; // already showing it
+    lastHtml = '';
+    lastBase = 'setup';
+    show(renderProfile({ setup: true }));
+    mountProfile(app, { leaveTo: () => location.replace('#/home') });
+    return;
+  }
   const screen = routes[base](rest);
   const { html, mount } = typeof screen === 'string' ? { html: screen } : screen;
 
@@ -188,7 +198,9 @@ configureTour({
 });
 
 function maybeStartTour() {
-  if (authState === 'signedIn' && currentRoute().base === '/home' && shouldAutoStart(isBrandNew())) startTour();
+  // Not until we know about the username, and not over the username screen.
+  if (authState === 'signedIn' && hasData() && !needsUsername() && currentRoute().base === '/home'
+    && shouldAutoStart(isBrandNew())) startTour();
 }
 let lastHtml = '';
 let lastBase = '';
@@ -263,7 +275,9 @@ function dataChanged() {
 
   const firstData = (!lastHadData && hasData()) || (!hasData() && getLoadError());
   lastHadData = hasData();
-  if (firstData || langChanged) render();
+  // The username screen comes or goes (the server answered, or you saved one).
+  const gateChanged = needsUsername() !== (lastBase === 'setup');
+  if (firstData || langChanged || gateChanged) render();
   else if (['/home', '/jar'].includes(currentRoute().base)) render({ onlyIfChanged: true });
   maybeStartTour();
 }

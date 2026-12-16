@@ -885,12 +885,31 @@ html.touring, html.touring body { overflow-x: clip; }
 /* #/profile: pick a username and a photo. */
 .profile-form { display: grid; gap: 10px; }
 .photo-row { display: flex; align-items: center; gap: 18px; margin-bottom: 6px; }
-.photo-buttons { display: grid; gap: 4px; justify-items: start; }
-.photo-pick { display: inline-flex; align-items: center; margin-top: 0; min-height: var(--tap); padding: 0 16px; }
-.photo-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.photo-remove { min-height: var(--tap); color: var(--text-soft); }
+.photo-row { position: relative; }
+/* The picture is a button; a little pen in a circle sits on its corner. */
+.photo-edit { position: relative; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.photo-edit .avatar { display: grid; }
+.photo-pen {
+  position: absolute; inset-inline-end: -2px; bottom: -2px;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--card); border: 1.5px solid var(--border); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+.photo-pen svg { width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.photo-edit:active .photo-pen { background: var(--press); }
+/* Change photo / Remove photo, next to the picture. */
+.photo-menu { position: absolute; top: 8px; inset-inline-start: 112px; z-index: 5; padding: 6px; display: grid; min-width: 170px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); }
+.photo-menu button { min-height: var(--tap); padding: 0 12px; border: 0; background: none; color: var(--text); font: 500 15px var(--font-body); text-align: start; border-radius: 10px; cursor: pointer; }
+.photo-menu button:active, .photo-menu button:hover { background: var(--press); }
+.photo-menu .photo-remove { color: var(--cat-personal); }
+/* Your picture in the top bar's account button. */
+.topbar-profile:has(.avatar) { padding: 0; overflow: hidden; }
+.topbar-profile .avatar { width: 100%; height: 100%; font-size: 17px; display: grid; }
 .name-status { min-height: 1.4em; font-weight: 500; }
 .name-status[data-kind="bad"] { color: var(--cat-personal); }
 .name-status[data-kind="good"] { color: var(--cat-career); }
 .profile-form .btn-primary { margin-top: 6px; }
 .public-note { margin-top: 14px; text-align: center; }
+/* The "Choose your username" screen right after signing up. */
+.profile-screen.is-setup { padding-top: 28px; }
+.setup-title { font: 700 26px/1.25 var(--font-heading); margin-bottom: 8px; }
+.setup-intro { color: var(--text-soft); margin: 0 0 18px; line-height: 1.5; }

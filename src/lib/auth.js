@@ -63,6 +63,12 @@ export function redirectError() {
 // made-up Google account without opening Google at all. The Auth emulator
 // accepts this fake account; the real Firebase never would.
 if (usingEmulator) {
-  window.__testSignIn = (email = 'tester@example.com') => signInWithCredential(auth,
-    GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name: 'Test Person' })));
+  // Tests skip the "choose your username" screen, unless they pass
+  // { askName: true } to test that screen itself.
+  window.__testSignIn = (email = 'tester@example.com', { askName = false, name = 'Test Person' } = {}) => {
+    if (askName) sessionStorage.removeItem('thenwhat.testNoName');
+    else sessionStorage.setItem('thenwhat.testNoName', '1');
+    return signInWithCredential(auth,
+      GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name })));
+  };
 }

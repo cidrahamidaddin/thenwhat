@@ -7,7 +7,12 @@
 
   The photo is shrunk on the phone before saving (people.js). Without one,
   your first letter on a colored circle is used (avatar.js).
+
+  With { setup: true } it's the first screen after signing up ("Choose
+  your username"): no back button, and the name box starts with the name
+  on your Google account, tidied to fit the rules. You can change it.
 */
+import { auth } from '../lib/firebase.js';
 import { getUid, getMe } from '../lib/store.js';
 import { savePerson, isTaken, shrinkPhoto } from '../lib/people.js';
 import { problemWith, tidy, keyOf, MIN, MAX } from '../lib/username.js';
@@ -16,35 +21,51 @@ import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
 import { t, num } from '../lib/i18n.js';
 
-export function renderProfile() {
+// A starting suggestion from your Google name: only allowed characters,
+// at most 20 of them. Empty if what's left isn't a good name.
+function suggestedName() {
+  const google = tidy((auth.currentUser?.displayName || '').replace(/[^\p{L}\p{M}\p{N}_. -]/gu, ''));
+  const cut = tidy([...google].slice(0, MAX).join(''));
+  return problemWith(cut) ? '' : cut;
+}
+
+const pen = `<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>`;
+
+export function renderProfile({ setup = false } = {}) {
   const me = getMe();
+  const title = setup ? t('setupTitle') : t('publicPage');
+  const name = me?.name || (setup ? suggestedName() : '');
   return `
-  ${appHeader({ title: t('publicPage'), back: '#/menu' })}
-  <div class="screen profile-screen">
-    ${pageHeading(t('publicPage'))}
+  ${appHeader(setup ? { minimal: true } : { title, back: '#/menu' })}
+  <div class="screen profile-screen ${setup ? 'is-setup' : ''}">
+    ${setup ? `<h1 class="setup-title">${title}</h1><p class="setup-intro">${t('setupIntro')}</p>` : pageHeading(title)}
     <form class="card profile-form" novalidate>
+      <!-- The picture is the button: tap it to add a photo, or (if there is
+           one) to choose between changing and removing it. -->
       <div class="photo-row">
-        <div class="photo-preview">${avatar(me, 'big')}</div>
-        <div class="photo-buttons">
-          <label class="btn-secondary photo-pick">
-            <span>${me?.photo ? t('changePhoto') : t('choosePhoto')}</span>
-            <input type="file" accept="image/*" class="visually-hidden">
-          </label>
-          <button type="button" class="text-btn photo-remove" ${me?.photo ? '' : 'hidden'}>${t('removePhoto')}</button>
+        <button type="button" class="photo-edit" aria-haspopup="true" aria-expanded="false"
+                aria-label="${me?.photo ? t('editPhoto') : t('choosePhoto')}">
+          <span class="photo-preview">${avatar(me, 'big')}</span>
+          <span class="photo-pen" aria-hidden="true">${pen}</span>
+        </button>
+        <div class="photo-menu card" role="menu" hidden>
+          <button type="button" role="menuitem" class="photo-change">${t('changePhoto')}</button>
+          <button type="button" role="menuitem" class="photo-remove">${t('removePhoto')}</button>
         </div>
+        <input type="file" accept="image/*" class="visually-hidden" tabindex="-1" aria-hidden="true">
       </div>
       <p class="meta photo-error" role="alert" hidden>${t('photoFailed')}</p>
 
       <label class="field">
         <span class="label">${t('username')}</span>
         <input name="username" type="text" maxlength="40" dir="auto" autocomplete="off"
-               autocapitalize="off" spellcheck="false" value="${escapeHtml(me?.name || '')}"
+               autocapitalize="off" spellcheck="false" value="${escapeHtml(name)}"
                aria-describedby="name-status name-rules">
       </label>
       <p class="meta name-status" id="name-status" aria-live="polite"></p>
       <p class="meta" id="name-rules">${t('nameRules', num(MIN), num(MAX))}</p>
 
-      <button type="submit" class="btn-primary">${t('saveChanges')}</button>
+      <button type="submit" class="btn-primary">${setup ? t('setupGo') : t('saveChanges')}</button>
     </form>
     <p class="meta public-note">${t('publicNote')}</p>
   </div>`;
@@ -55,8 +76,9 @@ export function mountProfile(root, { leaveTo }) {
   const input = form.username;
   const status = form.querySelector('.name-status');
   const preview = form.querySelector('.photo-preview');
-  const pickLabel = form.querySelector('.photo-pick span');
-  const removeBtn = form.querySelector('.photo-remove');
+  const editBtn = form.querySelector('.photo-edit');
+  const menu = form.querySelector('.photo-menu');
+  const fileInput = form.querySelector('input[type=file]');
   const photoError = form.querySelector('.photo-error');
   const saveBtn = form.querySelector('.btn-primary');
   const me = getMe();
@@ -66,9 +88,23 @@ export function mountProfile(root, { leaveTo }) {
   const showPreview = () => {
     const name = tidy(input.value);
     preview.innerHTML = avatar(name || photo ? { name, nameKey: keyOf(name), photo } : null, 'big');
-    pickLabel.textContent = photo ? t('changePhoto') : t('choosePhoto');
-    removeBtn.hidden = !photo;
+    editBtn.setAttribute('aria-label', photo ? t('editPhoto') : t('choosePhoto'));
   };
+
+  // Tapping the picture: no photo yet → pick one straight away.
+  // A photo already → a small menu: Change photo / Remove photo.
+  const closeMenu = () => { menu.hidden = true; editBtn.setAttribute('aria-expanded', 'false'); };
+  editBtn.addEventListener('click', () => {
+    if (!photo) { fileInput.click(); return; }
+    menu.hidden = !menu.hidden;
+    editBtn.setAttribute('aria-expanded', String(!menu.hidden));
+    if (!menu.hidden) menu.querySelector('button').focus();
+  });
+  menu.querySelector('.photo-change').addEventListener('click', () => { closeMenu(); fileInput.click(); });
+  menu.querySelector('.photo-remove').addEventListener('click', () => { closeMenu(); photo = null; showPreview(); editBtn.focus(); });
+  // A tap anywhere else, or Esc, closes the menu.
+  root.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.photo-menu, .photo-edit')) closeMenu(); });
+  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); editBtn.focus(); } });
 
   const say = (key, kind = '') => {
     status.textContent = key ? t(key, num(MIN), num(MAX)) : '';
@@ -95,8 +131,9 @@ export function mountProfile(root, { leaveTo }) {
     }, 450);
   }
   input.addEventListener('input', () => { check(); showPreview(); });
+  if (input.value && keyOf(input.value) !== me?.nameKey) { check(); showPreview(); } // the suggested name
 
-  form.querySelector('input[type=file]').addEventListener('change', async (e) => {
+  fileInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = ''; // so picking the same photo again still works
     if (!file) return;
@@ -108,7 +145,6 @@ export function mountProfile(root, { leaveTo }) {
     }
     showPreview();
   });
-  removeBtn.addEventListener('click', () => { photo = null; showPreview(); });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

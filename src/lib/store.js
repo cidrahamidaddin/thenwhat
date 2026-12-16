@@ -24,6 +24,7 @@ let uid = null;
 let goals = [];
 let profile = {};
 let me = null;            // your public profile (people/{uid}), or null if none yet
+let meKnown = false;      // the server has said whether you have one
 let goalsLoaded = false;  // the server has answered at least once
 let brandNew = false;     // ...and said: no goals at all (a new account)
 let anySnapshot = false;  // we have goals to show (maybe from the offline copy)
@@ -81,8 +82,13 @@ export function startSync(userId, changed) {
     onChange();
   }));
 
-  unsubscribers.push(onSnapshot(doc(db, 'people', uid), (snap) => {
+  // includeMetadataChanges: also tell us when the server confirms what the
+  // offline copy said (otherwise "no profile" from the copy is never confirmed).
+  unsubscribers.push(onSnapshot(doc(db, 'people', uid), { includeMetadataChanges: true }, (snap) => {
     me = snap.exists() ? snap.data() : null;
+    // "No profile" only counts once the server says so (an empty offline
+    // copy on a new phone doesn't mean you have no username).
+    if (me || !snap.metadata.fromCache) meKnown = true;
     onChange();
   }, report));
 
@@ -97,6 +103,7 @@ export function stopSync() {
   goals = [];
   profile = {};
   me = null;
+  meKnown = false;
   goalsLoaded = false;
   brandNew = false;
   anySnapshot = false;
@@ -132,7 +139,9 @@ function firstTimeSetup() {
 // ---- Reading -----------------------------------------------------------------
 
 export const isSignedIn = () => uid !== null;
-export const hasData = () => anySnapshot && profileSeen;
+// (Online, also wait to hear whether you have a username, so a new account
+// goes straight to choosing one instead of flashing the home screen first.)
+export const hasData = () => anySnapshot && profileSeen && (meKnown || !navigator.onLine);
 // The server said this account has no goals (and none were brought over).
 export const isBrandNew = () => brandNew && goals.length === 0;
 export const getLoadError = () => loadError;
@@ -156,6 +165,9 @@ export const getSavedLang = () => profile.lang;
 export const getUid = () => uid;
 // Your public profile: { name, nameKey, photo?, joinedAt }, or null.
 export const getMe = () => me;
+// Signed in but no username yet: the app asks for one before anything else.
+// (Automatic tests skip this unless they ask for it; see auth.js.)
+export const needsUsername = () => meKnown && !me && !sessionStorage.getItem('thenwhat.testNoName');
 
 // When the letter was sealed (an ISO date string), or undefined. Kept on the
 // profile because the letter itself can't be read until it opens.

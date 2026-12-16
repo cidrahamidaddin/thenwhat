@@ -4,8 +4,13 @@
     users/{uid}                 settings: custom categories, theme, time zone
     users/{uid}/goals/{goalId}  one document per goal
     users/{uid}/letter/2027     the sealed letter (unreadable until Dec 31, 2027)
-    people/{uid}                your public profile: username and photo
+    people/{uid}                your public profile: username, photo, private?
+    people/{uid}/goals/{id}     the goals on your page: a copy of your goals
+                                without "why" and without hidden ones
+    people/{uid}/requests/{f}   people asking to follow you
+    users/{uid}/notifications   "X started following you", ...
     usernames/{key}             one per username, saying whose it is (see people.js)
+    (following and followers: see social.js)
 
   Screens call the same small functions as before (getGoals, addGoal, ...).
   Reads come from a local copy that onSnapshot keeps up to date: Firestore
@@ -15,6 +20,7 @@
 */
 import {
   collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, arrayUnion, getDocsFromServer,
+  query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, usingEmulator } from './firebase.js';
 import { letterDb } from './letterdb.js';
@@ -30,6 +36,9 @@ let brandNew = false;     // ...and said: no goals at all (a new account)
 let anySnapshot = false;  // we have goals to show (maybe from the offline copy)
 let profileSeen = false;  // ...and the profile (needed to know if the letter is sealed)
 let loadError = null;     // set if Firestore refused to send the goals
+let pageCopy = null;      // the goals on your public page, as the server has them: id → text
+let requests = [];        // people asking to follow you: [{ id, at }]
+let notifications = [];   // newest first: [{ id, type, from, at, read }]
 let unsubscribers = [];
 let onChange = () => {};
 
@@ -65,12 +74,31 @@ export function startSync(userId, changed) {
       if (goals.length === 0) brandNew = !firstTimeSetup();
     }
     loadError = null;
+    syncPage();
     onChange();
   }, (err) => {
     report(err);
     loadError = err;
     onChange();
   }));
+
+  // The copy of your goals on your public page. Once the server has told
+  // us what's there, syncPage() keeps it matching your goals.
+  unsubscribers.push(onSnapshot(collection(db, 'people', uid, 'goals'), (snap) => {
+    if (pageCopy === null && snap.metadata.fromCache) return; // wait for the server
+    pageCopy = new Map(snap.docs.map((d) => [d.id, stable(d.data())]));
+    syncPage();
+  }, report));
+
+  unsubscribers.push(onSnapshot(collection(db, 'people', uid, 'requests'), (snap) => {
+    requests = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.at.localeCompare(a.at));
+    onChange();
+  }, report));
+
+  unsubscribers.push(onSnapshot(query(collection(db, 'users', uid, 'notifications'), orderBy('at', 'desc'), limit(50)), (snap) => {
+    notifications = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    onChange();
+  }, report));
 
   unsubscribers.push(onSnapshot(userDoc(), (snap) => {
     profile = snap.data() || {};
@@ -109,6 +137,50 @@ export function stopSync() {
   anySnapshot = false;
   profileSeen = false;
   loadError = null;
+  pageCopy = null;
+  requests = [];
+  notifications = [];
+}
+
+// ---- Your public page ---------------------------------------------------------
+
+// What a goal looks like on your page: no "why" (it's private), and only
+// the fields the security rules allow there.
+const PAGE_FIELDS = ['title', 'kind', 'category', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt'];
+function pageVersion(goal) {
+  return clean(Object.fromEntries(PAGE_FIELDS.map((k) => [k, goal[k]])));
+}
+
+// The same data always gives the same text (keys sorted), so we can tell
+// whether the copy on the page is up to date by comparing two strings.
+function stable(value) {
+  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stable(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+// Make the page match your goals: add or update the goals that should
+// show, remove the rest. Runs whenever your goals or the page change.
+// Only once the server has answered for both, so an empty offline copy
+// never wipes your page.
+function syncPage() {
+  if (pageCopy === null || !goalsLoaded) return;
+  const want = new Map(goals.filter((g) => !g.hidden).map((g) => [g.id, pageVersion(g)]));
+  for (const [id, goal] of want) {
+    const text = stable(goal);
+    if (pageCopy.get(id) !== text) {
+      pageCopy.set(id, text);
+      setDoc(doc(db, 'people', uid, 'goals', id), goal).catch(report);
+    }
+  }
+  for (const id of [...pageCopy.keys()]) {
+    if (!want.has(id)) {
+      pageCopy.delete(id);
+      deleteDoc(doc(db, 'people', uid, 'goals', id)).catch(report);
+    }
+  }
 }
 
 // A brand-new account: bring over goals made on this device before sign-in
@@ -165,6 +237,10 @@ export const getSavedLang = () => profile.lang;
 export const getUid = () => uid;
 // Your public profile: { name, nameKey, photo?, joinedAt }, or null.
 export const getMe = () => me;
+export const getRequests = () => requests;
+export const getNotifications = () => notifications;
+// The number on the bell: follow requests waiting, plus notifications not seen yet.
+export const unseenCount = () => requests.length + notifications.filter((n) => !n.read).length;
 // Signed in but no username yet: the app asks for one before anything else.
 // (Automatic tests skip this unless they ask for it; see auth.js.)
 export const needsUsername = () => meKnown && !me && !sessionStorage.getItem('thenwhat.testNoName');
@@ -208,9 +284,24 @@ export function updateGoal(id, changes) {
 // only allows deleting it in a batch that also deletes the profile.
 // Needs a connection: it reads the goal list from the server, so none are missed.
 export async function deleteAllData() {
-  const goalsSnap = await getDocsFromServer(goalsCol());
+  const fromServer = (...path) => getDocsFromServer(collection(db, ...path));
+  const [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap] = await Promise.all([
+    getDocsFromServer(goalsCol()),
+    fromServer('people', uid, 'goals'),
+    fromServer('people', uid, 'followers'),
+    fromServer('people', uid, 'requests'),
+    fromServer('users', uid, 'notifications'),
+    fromServer('users', uid, 'following'),
+  ]);
   const batch = writeBatch(db);
-  goalsSnap.forEach((d) => batch.delete(d.ref));
+  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap]) {
+    snap.forEach((d) => batch.delete(d.ref));
+  }
+  // Stop following everyone you follow, and take back your requests.
+  followingSnap.forEach((d) => {
+    batch.delete(doc(db, 'people', d.id, 'followers', uid));
+    batch.delete(doc(db, 'people', d.id, 'requests', uid));
+  });
   batch.delete(doc(db, 'users', uid, 'letter', '2027'));
   batch.delete(userDoc());
   // Your public page, and your username (so someone else can take it).
@@ -221,6 +312,15 @@ export async function deleteAllData() {
   const done = batch.commit();
   stopSync();
   await done;
+}
+
+// Show or hide a goal on your public page (syncPage does the rest).
+export function setGoalHidden(id, hidden) {
+  const goal = getGoal(id);
+  if (!goal || id === DEMO_GOAL_ID) return;
+  const { id: _, ...rest } = goal;
+  if (hidden) rest.hidden = true; else delete rest.hidden;
+  updateGoal(id, rest);
 }
 
 export function deleteGoal(id) {

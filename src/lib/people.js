@@ -1,7 +1,7 @@
 /*
   Public profiles: your username and photo.
 
-    people/{uid}        { name, nameKey, photo?, joinedAt }   anyone signed in can read
+    people/{uid}        { name, nameKey, photo?, joinedAt, private? }   anyone signed in can read
     usernames/{key}     { uid }                                one per username
 
   Why two collections? Firestore can't say "no two documents may have the
@@ -13,7 +13,7 @@
   Changing your username, in one batch (all of it, or none):
     create usernames/<new>, delete usernames/<old>, update people/{uid}.
 */
-import { doc, getDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { keyOf, tidy } from './username.js';
 
@@ -37,6 +37,7 @@ export async function savePerson(uid, current, { name, photo }) {
   }
   const person = { name: tidy(name), nameKey: key, joinedAt: current?.joinedAt || new Date().toISOString() };
   if (photo) person.photo = photo;
+  if (current?.private) person.private = true;
   batch.set(personDoc(uid), person);
   try {
     await batch.commit();
@@ -47,6 +48,11 @@ export async function savePerson(uid, current, { name, photo }) {
     }
     throw err;
   }
+}
+
+// Private account on or off. Only changes that one field.
+export function setPrivate(uid, on) {
+  return setDoc(personDoc(uid), { private: on }, { merge: true });
 }
 
 // Shrink a photo to a small square JPEG, as text ("data:image/jpeg;base64,…")

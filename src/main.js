@@ -37,6 +37,10 @@ import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderGoalView } from './screens/goalView.js';
 import { renderProfile, mountProfile } from './screens/profile.js';
+import { renderSearch, mountSearch } from './screens/search.js';
+import { renderPerson, mountPerson } from './screens/person.js';
+import { renderNotifications, mountNotifications } from './screens/notifications.js';
+import { updateBell } from './components/header.js';
 import { renderMenu, mountMenu } from './screens/menu.js';
 import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
@@ -96,6 +100,13 @@ const routes = {
   },
   '/menu': () => ({ html: renderMenu(), mount: (root) => mountMenu(root, render) }),
   '/profile': () => ({ html: renderProfile(), mount: (root) => mountProfile(root, { leaveTo }) }),
+  '/search': () => ({ html: renderSearch(), mount: mountSearch }),
+  // "#/u/<id>": someone's page
+  '/u': (rest) => ({ html: renderPerson(rest[0] || ''), mount: mountPerson }),
+  '/notifications': () => ({
+    html: renderNotifications(),
+    mount: (root) => mountNotifications(root, () => render({ onlyIfChanged: true })),
+  }),
   '/letter': () => letterRoute(today()),
   '/share': () => ({ html: renderShare(), mount: mountShare }),
   '/import': () => ({ html: renderImport(), mount: mountImport }),
@@ -278,7 +289,8 @@ function dataChanged() {
   // The username screen comes or goes (the server answered, or you saved one).
   const gateChanged = needsUsername() !== (lastBase === 'setup');
   if (firstData || langChanged || gateChanged) render();
-  else if (['/home', '/jar'].includes(currentRoute().base)) render({ onlyIfChanged: true });
+  else if (['/home', '/jar', '/notifications'].includes(currentRoute().base)) render({ onlyIfChanged: true });
+  updateBell(app);
   maybeStartTour();
 }
 

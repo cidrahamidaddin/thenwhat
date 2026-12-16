@@ -528,11 +528,21 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .topbar-nav { display: none; }
-.topbar-profile { margin-inline-start: auto; }
+.topbar-search { margin-inline-start: auto; }
+/* The number on the bell. */
+.topbar-bell { position: relative; }
+.badge {
+  position: absolute; top: 2px; inset-inline-end: 0;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  display: grid; place-items: center;
+  background: var(--cat-personal); color: #fff; font: 700 11px/1 var(--font-body);
+}
+.badge[hidden] { display: none; }
 
 /* Phone, inside a screen: back button, centered title, and an empty space
    the size of a button on the other side so the title stays centered. */
-.topbar.has-back .brand, .topbar.has-back .topbar-profile { display: none; }
+.topbar.has-back .brand, .topbar.has-back .topbar-profile,
+.topbar.has-back .topbar-search, .topbar.has-back .topbar-bell { display: none; }
 .topbar.has-back::after { content: ""; width: var(--tap); flex: none; }
 
 /* The page's own heading: hidden on phones (the bar shows the title) but
@@ -547,12 +557,12 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   .screen { padding-top: 36px; }
   .topbar .topbar-back, .topbar .topbar-title { display: none; }
   .topbar.has-back .brand { display: flex; }
-  .topbar.has-back .topbar-profile { display: grid; }
+  .topbar.has-back .topbar-profile, .topbar.has-back .topbar-search, .topbar.has-back .topbar-bell { display: grid; }
   .topbar.has-back::after { display: none; }
   /* Pages that aren't in the links (profile, goal editor) keep a back button. */
   .topbar.wide-back .topbar-back { display: grid; margin-inline-end: 8px; }
   /* The profile button, highlighted while you're on the profile page. */
-  .topbar-profile[aria-current="page"] { background: var(--track); border-color: var(--accent); }
+  .topbar-profile[aria-current="page"], .topbar-search[aria-current="page"], .topbar-bell[aria-current="page"] { background: var(--track); border-color: var(--accent); }
   /* "Letter to future me" is in the header links, so the menu doesn't repeat it. */
   .phone-only { display: none !important; }
 
@@ -674,7 +684,6 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 
 /* ---------- Add from a list (src/screens/import.js) ---------- */
 .head-actions { display: flex; gap: 8px; }
-.empty-import { margin-top: 12px; }
 .import-screen .field textarea { width: 100%; }
 .photo-btn { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .photo-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
@@ -704,7 +713,8 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .editor-import { margin: 0 0 16px; border-style: solid; border-color: var(--accent); }
 
 /* ---------- Privacy page (src/screens/privacy.js) ---------- */
-.topbar.minimal .topbar-nav, .topbar.minimal .topbar-profile { display: none; }
+.topbar.minimal .topbar-nav, .topbar.minimal .topbar-profile,
+.topbar.minimal .topbar-search, .topbar.minimal .topbar-bell { display: none; }
 .privacy { padding: 20px 20px 16px; line-height: 1.55; }
 .privacy h2 { font-size: 17px; margin: 22px 0 6px; }
 .privacy ul { padding-inline-start: 20px; margin: 0; }
@@ -915,3 +925,86 @@ html.touring, html.touring body { overflow-x: clip; }
 .profile-screen.is-setup { padding-top: 28px; }
 .setup-title { font: 700 26px/1.25 var(--font-heading); margin-bottom: 8px; }
 .setup-intro { color: var(--text-soft); margin: 0 0 18px; line-height: 1.5; }
+
+/* ---------- Your page settings (#/profile) ---------- */
+.page-settings { margin-top: 16px; }
+.switch-row { display: flex; align-items: center; gap: 16px; min-height: var(--tap); cursor: pointer; }
+.switch-text { display: grid; gap: 2px; flex: 1; }
+.switch-title { font-weight: 600; }
+/* An on/off switch, drawn from a checkbox. */
+input[role="switch"] {
+  appearance: none; flex: none; position: relative; cursor: pointer;
+  width: 50px; height: 30px; margin: 7px 0; border-radius: 15px;
+  background: var(--track); border: 1px solid var(--border); transition: background 0.15s;
+}
+input[role="switch"]::after {
+  content: ""; position: absolute; top: 3px; inset-inline-start: 3px;
+  width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
+input[role="switch"]:checked::after { transform: translateX(20px); }
+[dir="rtl"] input[role="switch"]:checked::after { transform: translateX(-20px); }
+input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.setting-error { color: var(--cat-personal); margin-top: 6px; }
+.page-goals-title { font-size: 19px; margin: 24px 0 4px; }
+.shown-goals { padding: 4px 0; margin-top: 10px; }
+.shown-goals .import-row { cursor: pointer; }
+.shown-goals bdi { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.see-page { margin-top: 16px; }
+.show-row { margin-top: 10px; font-weight: 500; }
+
+/* ---------- Search (#/search) and lists of people ---------- */
+.search-form input {
+  width: 100%; min-height: 48px; padding: 0 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-small, 12px);
+  background: var(--card); color: var(--text); font: 16px var(--font-body);
+}
+.search-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.search-status { margin: 12px 4px; }
+.search-status:empty { display: none; }
+.person-list { padding: 4px 0; margin-top: 12px; }
+.person-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 16px; color: var(--text); }
+.person-row + .person-row { border-top: 1px solid var(--border); }
+.person-row:active { background: var(--press); }
+.person-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-row svg, .lock { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--text-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .person-row:hover, .note-row:is(a):hover { background: var(--press); } }
+
+/* ---------- Someone's page (#/u/…) ---------- */
+.person-head { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 8px 0 4px; }
+.person-head[hidden] { display: none; }
+.person-title { font: 700 22px var(--font-heading); min-height: 1.3em; }
+.person-action { display: grid; justify-items: center; gap: 8px; width: 100%; max-width: 320px; }
+.person-action .btn-primary, .person-action .btn-secondary { width: 100%; margin: 0; }
+.follow-error { color: var(--cat-personal); }
+.person-body { margin-top: 20px; }
+.person-body[aria-busy="true"] { min-height: 120px; }
+.person-goals-title { font-size: 19px; margin-bottom: 12px; }
+.person-empty { text-align: center; margin-top: 16px; }
+.goal-card.is-static:active { background: var(--card); }
+@media (hover: hover) { .goal-card.is-static:hover { background: var(--card); } }
+.locked { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 24px 20px; }
+.locked .lock { width: 28px; height: 28px; margin-bottom: 4px; }
+.locked h2 { font-size: 17px; }
+
+/* ---------- Notifications (#/notifications) ---------- */
+.notes-heading { font-size: 17px; margin: 8px 0 10px; }
+.note-list { list-style: none; padding: 4px 0; margin: 0 0 16px; }
+.note-list > li + li { border-top: 1px solid var(--border); }
+.note-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; color: var(--text); }
+a.note-row:active { background: var(--press); }
+.note-who { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: var(--tap); color: var(--text); font-weight: 600; }
+.note-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-actions { display: flex; gap: 8px; flex: none; }
+.small-btn {
+  min-height: var(--tap); padding: 0 14px; border-radius: 22px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--card); color: var(--text); font: 600 14px var(--font-body);
+}
+.small-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.small-btn:disabled { opacity: 0.5; cursor: default; }
+.note-text { display: grid; gap: 2px; flex: 1; line-height: 1.4; }
+.note-text bdi { font-weight: 600; }
+/* Not seen yet: a dot at the end of the row. */
+.note-row.is-new::after { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--cat-personal); }
+.notes-empty { text-align: center; margin-top: 32px; line-height: 1.5; }

@@ -1,0 +1,133 @@
+/*
+  Finding people, following them, and the notifications that come with it.
+
+    people/{uid}/goals/{id}       the goals shown on their page (store.js keeps it)
+    people/{uid}/followers/{f}    f follows uid
+    people/{uid}/requests/{f}     f asked to follow uid (private accounts)
+    users/{uid}/following/{t}     uid follows (or asked to follow) t: kept so
+                                  deleting an account can undo its follows
+    users/{uid}/notifications/{type_from}
+                                  "follow_<from>" or "accepted_<from>"
+
+  Following a public account: you add yourself to their followers.
+  Following a private one: you add a request; they accept (which moves you
+  from requests to followers, in one batch) or decline (deletes it).
+  The security rules check every step (firestore.rules).
+*/
+import {
+  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, setDoc,
+} from 'firebase/firestore';
+import { db } from './firebase.js';
+import { keyOf } from './username.js';
+
+const now = () => new Date().toISOString();
+const followerDoc = (target, fid) => doc(db, 'people', target, 'followers', fid);
+const requestDoc = (target, fid) => doc(db, 'people', target, 'requests', fid);
+const followingDoc = (me, target) => doc(db, 'users', me, 'following', target);
+
+// ---- People --------------------------------------------------------------
+
+// Profiles we've already fetched, so lists don't ask the server again.
+// uid → profile, or null if the account no longer exists.
+const people = new Map();
+
+export const knownPerson = (uid) => people.get(uid);
+
+export async function getPerson(uid) {
+  const snap = await getDoc(doc(db, 'people', uid));
+  const person = snap.exists() ? { uid, ...snap.data() } : null;
+  people.set(uid, person);
+  return person;
+}
+
+// Fetch the profiles we don't have yet (for the notifications list).
+export async function loadPeople(uids) {
+  const missing = [...new Set(uids)].filter((u) => !people.has(u));
+  await Promise.all(missing.map((u) => getPerson(u).catch(() => null)));
+  return missing.length > 0;
+}
+
+// Usernames that start with what was typed. Firestore can't search inside
+// text, but it can find a range: everything from "sa" up to "sa" followed
+// by the highest character there is, which is every key starting with "sa".
+export async function searchPeople(text) {
+  const key = keyOf(text);
+  if (!key) return [];
+  const q = query(collection(db, 'people'),
+    where('nameKey', '>=', key), where('nameKey', '<', key + ''),
+    orderBy('nameKey'), limit(20));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => {
+    const person = { uid: d.id, ...d.data() };
+    people.set(d.id, person);
+    return person;
+  });
+}
+
+// The goals on someone's page, oldest first. Rejects with code
+// 'permission-denied' when the account is private and you don't follow it.
+export async function getPageGoals(uid) {
+  const snap = await getDocs(collection(db, 'people', uid, 'goals'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+}
+
+// ---- Following -----------------------------------------------------------
+
+// 'following', 'requested' or 'none'.
+export async function relationTo(me, target) {
+  const [f, r] = await Promise.all([getDoc(followerDoc(target, me)), getDoc(requestDoc(target, me))]);
+  if (f.exists()) return 'following';
+  return r.exists() ? 'requested' : 'none';
+}
+
+// Follow (public account) or ask to follow (private). Returns the new relation.
+export async function follow(me, target, isPrivate) {
+  const batch = writeBatch(db);
+  batch.set(isPrivate ? requestDoc(target, me) : followerDoc(target, me), isPrivate ? { at: now() } : { since: now() });
+  batch.set(followingDoc(me, target), { at: now() });
+  await batch.commit();
+  // Tell them. One "followed you" per person: following again after
+  // unfollowing doesn't send another (the rules refuse it), so it's fine
+  // if this fails.
+  if (!isPrivate) notify(target, 'follow', me);
+  return isPrivate ? 'requested' : 'following';
+}
+
+// Unfollow, or take back a request.
+export async function unfollow(me, target) {
+  const batch = writeBatch(db);
+  batch.delete(followerDoc(target, me));
+  batch.delete(requestDoc(target, me));
+  batch.delete(followingDoc(me, target));
+  await batch.commit();
+}
+
+// Someone asked to follow you: let them in (and tell them), or not.
+export async function accept(me, fid) {
+  const batch = writeBatch(db);
+  batch.set(followerDoc(me, fid), { since: now() });
+  batch.delete(requestDoc(me, fid));
+  await batch.commit();
+  notify(fid, 'accepted', me);
+}
+
+export async function decline(me, fid) {
+  const batch = writeBatch(db);
+  batch.delete(requestDoc(me, fid));
+  await batch.commit();
+}
+
+function notify(to, type, from) {
+  setDoc(doc(db, 'users', to, 'notifications', `${type}_${from}`), { type, from, at: now(), read: false })
+    .catch(() => { /* already told them before */ });
+}
+
+// Opening the notifications screen marks them as seen.
+export function markRead(me, notifications) {
+  const unread = notifications.filter((n) => !n.read);
+  if (!unread.length) return;
+  const batch = writeBatch(db);
+  unread.forEach((n) => batch.update(doc(db, 'users', me, 'notifications', n.id), { read: true }));
+  batch.commit().catch((err) => console.error('Marking notifications read failed:', err));
+}

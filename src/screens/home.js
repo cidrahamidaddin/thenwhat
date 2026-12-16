@@ -85,17 +85,19 @@ export function goalDetail(goal) {
 
 const checkIcon = `<svg class="done-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>`;
 
-function goalCard(goal) {
+// link: false for someone else's page, where the card only shows the goal.
+export function goalCard(goal, { link = true } = {}) {
   const done = isComplete(goal);
+  const tag = link ? 'a' : 'div';
   return `
-  <a class="card goal-card ${done ? 'is-complete' : ''}" href="#/goal/${encodeURIComponent(goal.id)}">
+  <${tag} class="card goal-card ${done ? 'is-complete' : ''} ${link ? '' : 'is-static'}" ${link ? `href="#/goal/${encodeURIComponent(goal.id)}"` : ''}>
     <div class="goal-head">
       <h3>${done ? checkIcon : ''}<bdi>${escapeHtml(goal.title)}</bdi>${done ? `<span class="visually-hidden"> (${t('completed')})</span>` : ''}</h3>
       <span class="category" style="color:${categoryColor(goal.category)}">${escapeHtml(categoryLabel(goal.category))}</span>
     </div>
     ${goalDetail(goal)}
     ${done && goal.completedAt ? `<p class="meta done-date">${t('achievedOn', dateFull(new Date(goal.completedAt)))}</p>` : ''}
-  </a>`;
+  </${tag}>`;
 }
 
 function emptyGoals() {
@@ -142,12 +144,12 @@ export function renderHome({ today, goals, checkedIn }) {
         </div>
 
         <div class="goal-list">
-          ${goals.length ? active.map(goalCard).join('') : emptyGoals()}
+          ${goals.length ? active.map((g) => goalCard(g)).join('') : emptyGoals()}
         </div>
         ${goals.length ? `<a class="import-link" href="#/import">${icons.import}<span>${t('importLink')}</span></a>` : ''}
         ${finished.length ? `
         <h2 class="done-heading">${t('completedHeading')}</h2>
-        <div class="goal-list">${finished.map(goalCard).join('')}</div>` : ''}
+        <div class="goal-list">${finished.map((g) => goalCard(g)).join('')}</div>` : ''}
       </div>
     </div>
   </div>`;

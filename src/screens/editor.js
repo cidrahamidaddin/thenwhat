@@ -165,6 +165,11 @@ export function renderEditor(id, today) {
         <textarea name="why" rows="2" maxlength="140" dir="auto" placeholder="${t('whyPlaceholder')}">${escapeHtml(g.why ?? '')}</textarea>
       </label>
 
+      <label class="achieved-row show-row">
+        <input type="checkbox" name="shown" ${g.hidden ? '' : 'checked'}>
+        <span>${t('showOnPage')}</span>
+      </label>
+
       ${isNew ? '' : goalDates(goal)}
       <button type="submit" class="btn-primary">${isNew ? t('addGoalButton') : t('saveChanges')}</button>
       ${isNew ? `<p class="meta delete-note">${t(today.getFullYear() < YEAR ? 'deleteBefore2027' : 'deleteNewNote')}</p>` : deleteArea(goal, today)}
@@ -279,6 +284,7 @@ export function mountEditor(root, { leaveTo = (h) => { location.hash = h; } } = 
     if (!title) fail('title', t('errTitle'));
 
     const goal = { title, kind, why: f.why.value.trim() };
+    if (!f.shown.checked) goal.hidden = true;
 
     if (kind === 'number') {
       const target = wholeNumber(f.target.value);

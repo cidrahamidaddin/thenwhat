@@ -10,8 +10,13 @@ rules_version = '2';
 //   users/{uid}                 one document per person (categories, theme)
 //   users/{uid}/goals/{goalId}  their goals
 //   users/{uid}/letter/2027     the sealed letter to their future self
-//   people/{uid}                public profile: username and photo
+//   people/{uid}                public profile: username, photo, private?
+//   people/{uid}/goals/{id}     the goals shown on their page (no "why")
+//   people/{uid}/followers/{f}  who follows them
+//   people/{uid}/requests/{f}   follow requests (private accounts)
 //   usernames/{key}             one per username: { uid } of its owner
+//   users/{uid}/following/{t}   who they follow or asked to follow
+//   users/{uid}/notifications   "X followed you", "X accepted your request"
 //
 // {uid} is the person's sign-in id. request.auth.uid is the id of whoever is
 // making the request. They must match, so you can only touch your own data.
@@ -49,7 +54,8 @@ service cloud.firestore {
     // A goal must look like what the app saves, with sensible sizes,
     // so nobody can stuff huge or strange data into the database.
     function validGoal(data) {
-      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt'])
+      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt', 'hidden'])
+        && (!('hidden' in data) || data.hidden is bool)
         && data.title is string && data.title.size() > 0 && data.title.size() <= 80
         && data.kind in ['number', 'steps', 'yesno']
         && data.category is string && data.category.size() > 0 && data.category.size() <= 40
@@ -71,7 +77,8 @@ service cloud.firestore {
     // What a public profile may hold. The photo is a small JPEG written as
     // text (the app shrinks it to about 15 KB; 100,000 characters at most).
     function validPerson(data) {
-      return data.keys().hasOnly(['name', 'nameKey', 'photo', 'joinedAt'])
+      return data.keys().hasOnly(['name', 'nameKey', 'photo', 'joinedAt', 'private'])
+        && (!('private' in data) || data.private is bool)
         && data.name is string && data.name.size() >= 3 && data.name.size() <= 20
         && data.nameKey is string && data.nameKey.size() >= 3 && data.nameKey.size() <= 40
         && data.joinedAt is string && data.joinedAt.size() <= 40
@@ -87,6 +94,53 @@ service cloud.firestore {
       allow create, update: if signedInAs(uid) && validPerson(request.resource.data)
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.nameKey)).data.uid == uid;
       allow delete: if signedInAs(uid);
+
+      // The goals on their page. A copy of their goals without "why", kept
+      // by the app (store.js). Anyone signed in can see them, unless the
+      // account is private: then only the owner and accepted followers.
+      match /goals/{goalId} {
+        allow read: if canSee(uid);
+        allow create, update: if signedInAs(uid) && validPublicGoal(request.resource.data);
+        allow delete: if signedInAs(uid);
+      }
+
+      // Followers. You can follow a public account yourself. For a private
+      // one, the owner adds you when accepting your request (in the same
+      // batch that removes the request). Either side can end it.
+      match /followers/{fid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
+        allow create: if request.auth != null && request.resource.data.keys().hasOnly(['since'])
+          && ((request.auth.uid == fid && fid != uid && !isPrivate(uid))
+              || (request.auth.uid == uid
+                  && exists(/databases/$(database)/documents/people/$(uid)/requests/$(fid))
+                  && !existsAfter(/databases/$(database)/documents/people/$(uid)/requests/$(fid))));
+        allow delete: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
+      }
+
+      // Follow requests, only to private accounts. The owner accepts or
+      // declines (deletes); the person asking can take it back.
+      match /requests/{fid} {
+        allow read, delete: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
+        allow create: if request.auth != null && request.auth.uid == fid && fid != uid && isPrivate(uid)
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is string;
+      }
+    }
+
+    function isPrivate(uid) {
+      return get(person(uid)).data.get('private', false) == true;
+    }
+
+    // The owner, anyone if the account is public, or an accepted follower.
+    function canSee(uid) {
+      return request.auth != null && (request.auth.uid == uid || !isPrivate(uid)
+        || exists(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)));
+    }
+
+    function validPublicGoal(data) {
+      return data.keys().hasOnly(['title', 'kind', 'category', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 80
+        && data.kind in ['number', 'steps', 'yesno']
+        && data.category is string && data.category.size() <= 40;
     }
 
     // Taking a username = creating its document. There's no update rule,
@@ -115,6 +169,32 @@ service cloud.firestore {
       match /goals/{goalId} {
         allow read, delete: if signedInAs(uid);
         allow create, update: if signedInAs(uid) && validGoal(request.resource.data);
+      }
+
+      // Who you follow (or asked to follow): your own list, so deleting
+      // your account can find and remove you from their followers.
+      match /following/{tid} {
+        allow read, delete: if signedInAs(uid);
+        allow create, update: if signedInAs(uid) && request.resource.data.keys().hasOnly(['at']);
+      }
+
+      // Notifications to you. Someone else writes them, but only true ones:
+      // "follow" only if they really follow you after this write, "accepted"
+      // only if you really follow them. One of each kind per person (the id).
+      match /notifications/{nid} {
+        allow read, delete: if signedInAs(uid);
+        allow update: if signedInAs(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['type', 'from', 'at', 'read'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.read == false
+          && request.resource.data.at is string
+          && nid == request.resource.data.type + '_' + request.auth.uid
+          && ((request.resource.data.type == 'follow'
+                && existsAfter(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)))
+              || (request.resource.data.type == 'accepted'
+                && existsAfter(/databases/$(database)/documents/people/$(request.auth.uid)/followers/$(uid))));
       }
 
       // The sealed letter:

@@ -1,0 +1,79 @@
+/*
+  Search (#/search): find people by username.
+
+  It asks the server a short moment after you stop typing (not on every
+  key), and only the answer to the latest question is shown. What you
+  typed is remembered, so coming back from someone's page shows the same
+  results.
+*/
+import { searchPeople } from '../lib/social.js';
+import { avatar } from '../components/avatar.js';
+import { appHeader, pageHeading } from '../components/header.js';
+import { escapeHtml } from '../lib/html.js';
+import { t } from '../lib/i18n.js';
+
+export const lockIcon = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const chevron = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+
+let lastText = '';
+
+// One person in a list: picture, username, a lock if the account is private.
+export function personRow(person) {
+  return `
+  <a class="person-row" href="#/u/${encodeURIComponent(person.uid)}">
+    ${avatar(person, 'small')}
+    <bdi class="person-name">${escapeHtml(person.name)}</bdi>
+    ${person.private ? `${lockIcon}<span class="visually-hidden">${t('privateAccount')}</span>` : ''}
+    ${chevron}
+  </a>`;
+}
+
+export function renderSearch() {
+  return `
+  ${appHeader({ page: 'search', title: t('findPeople'), back: '#/home' })}
+  <div class="screen search-screen">
+    ${pageHeading(t('findPeople'))}
+    <form class="search-form" role="search" onsubmit="return false">
+      <input type="search" name="q" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="${t('searchPlaceholder')}" aria-label="${t('searchPlaceholder')}" value="${escapeHtml(lastText)}">
+    </form>
+    <p class="meta search-status" aria-live="polite"></p>
+    <div class="card person-list" hidden></div>
+  </div>`;
+}
+
+export function mountSearch(root) {
+  const input = root.querySelector('.search-form input');
+  const status = root.querySelector('.search-status');
+  const list = root.querySelector('.person-list');
+  let timer = null;
+  let asked = 0;
+
+  async function run() {
+    const text = input.value.trim();
+    lastText = input.value;
+    const n = ++asked;
+    if (!text) {
+      list.hidden = true;
+      status.textContent = t('searchHint');
+      return;
+    }
+    try {
+      const found = await searchPeople(text);
+      if (n !== asked || !input.isConnected) return; // a newer search, or we left
+      list.innerHTML = found.map(personRow).join('');
+      list.hidden = !found.length;
+      status.textContent = found.length ? '' : t('noResults');
+    } catch (err) {
+      if (n !== asked) return;
+      console.error('Search failed:', err);
+      status.textContent = t('searchFailed');
+    }
+  }
+
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 300); });
+  run();
+  // Straight to typing on a laptop; on a phone the keyboard would cover
+  // the results you came back to, so only when the box is empty.
+  if (!input.value) input.focus();
+}

@@ -10,7 +10,7 @@ import { appHeader, pageHeading } from '../components/header.js';
 import { t, getLang, dateFull } from '../lib/i18n.js';
 
 const LINKEDIN = 'https://www.linkedin.com/in/cidrahamidaddin/';
-const UPDATED = new Date(2026, 11, 15); // December 15, 2026
+const UPDATED = new Date(2026, 11, 16); // December 16, 2026
 
 const CONTENT = {
   en: `
@@ -22,6 +22,7 @@ const CONTENT = {
       <li>Your goals: their progress, the dates you added and achieved them, and any categories you make.</li>
       <li>Your language and time zone. The time zone is only for sending reminders at the right hour.</li>
       <li>Your letter to future you. The app's security rules stop anyone, you included, from opening it before December 31, 2027.</li>
+      <li>Your username and the photo you choose for your page, who you follow, and who follows you.</li>
     </ul>
 
     <h2>Kept on your phone only</h2>
@@ -31,7 +32,7 @@ const CONTENT = {
     </ul>
 
     <h2>Who can see it</h2>
-    <p>Only you, when you're signed in. Your data is stored with Google Firebase. As the person running the app, Cidra can technically open the database to keep it working, but doesn't read people's goals or letters.</p>
+    <p>Anyone signed in to Then What? can find your username and page photo. Your goals (their titles, progress and dates) show on your page, unless you hide them or make your account private: then only people you accept see them. Everything else is only for you: your email, what you write in “Why it matters”, your letter, and who follows you. Your data is stored with Google Firebase. As the person running the app, Cidra can technically open the database to keep it working, but doesn't read people's goals or letters.</p>
 
     <h2>What the app never does</h2>
     <p>No ads. No selling or sharing your data. No tracking or analytics.</p>
@@ -51,6 +52,7 @@ const CONTENT = {
       <li>أهدافك: تقدمك فيها، وتاريخ إضافتها وتحقيقها، وأي فئات تضيفها.</li>
       <li>لغتك ومنطقتك الزمنية. المنطقة الزمنية فقط لإرسال التذكيرات في الوقت المناسب.</li>
       <li>رسالتك إلى نفسك في المستقبل. قواعد الأمان في التطبيق تمنع أي أحد، وأنت منهم، من فتحها قبل ٣١ ديسمبر ٢٠٢٧.</li>
+      <li>اسم المستخدم والصورة التي تختارها لصفحتك، ومن تتابع، ومن يتابعك.</li>
     </ul>
 
     <h2>ما يبقى على جوالك فقط</h2>
@@ -60,7 +62,7 @@ const CONTENT = {
     </ul>
 
     <h2>من يستطيع رؤيتها</h2>
-    <p>أنت فقط، عندما تسجّل دخولك. بياناتك محفوظة لدى Google Firebase. بصفتها من تدير التطبيق، تستطيع سدرا تقنيًا فتح قاعدة البيانات لصيانتها، لكنها لا تقرأ أهداف الناس أو رسائلهم.</p>
+    <p>يستطيع أي شخص مسجّل في «وبعدين؟» أن يجد اسم المستخدم وصورة صفحتك. تظهر أهدافك (عناوينها وتقدمك فيها وتواريخها) في صفحتك، إلا إذا أخفيتها أو جعلت حسابك خاصًا: عندها لا يراها إلا من تقبلهم. وكل ما عدا ذلك لك وحدك: بريدك، وما تكتبه في «لماذا يهمّك»، ورسالتك، ومن يتابعك. بياناتك محفوظة لدى Google Firebase. بصفتها من تدير التطبيق، تستطيع سدرا تقنيًا فتح قاعدة البيانات لصيانتها، لكنها لا تقرأ أهداف الناس أو رسائلهم.</p>
 
     <h2>ما لا يفعله التطبيق أبدًا</h2>
     <p>لا إعلانات. لا بيع لبياناتك ولا مشاركتها. لا تتبّع ولا تحليلات.</p>

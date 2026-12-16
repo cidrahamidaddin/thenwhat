@@ -8,13 +8,17 @@
   The photo is shrunk on the phone before saving (people.js). Without one,
   your first letter on a colored circle is used (avatar.js).
 
+  Below the form (not on the setup screen): a "Private account" switch and
+  the list of goals with a tick for each one shown on your page. These save
+  as soon as you tap them.
+
   With { setup: true } it's the first screen after signing up ("Choose
   your username"): no back button, and the name box starts with the name
   on your Google account, tidied to fit the rules. You can change it.
 */
 import { auth } from '../lib/firebase.js';
-import { getUid, getMe } from '../lib/store.js';
-import { savePerson, isTaken, shrinkPhoto } from '../lib/people.js';
+import { getUid, getMe, getGoals, setGoalHidden } from '../lib/store.js';
+import { savePerson, isTaken, shrinkPhoto, setPrivate } from '../lib/people.js';
 import { problemWith, tidy, keyOf, MIN, MAX } from '../lib/username.js';
 import { avatar } from '../components/avatar.js';
 import { appHeader, pageHeading } from '../components/header.js';
@@ -67,8 +71,36 @@ export function renderProfile({ setup = false } = {}) {
 
       <button type="submit" class="btn-primary">${setup ? t('setupGo') : t('saveChanges')}</button>
     </form>
+    ${setup ? '' : pageSettings(me)}
     <p class="meta public-note">${t('publicNote')}</p>
   </div>`;
+}
+
+// Private switch and which goals show. Needs a username first.
+function pageSettings(me) {
+  if (!me) return '';
+  const goals = getGoals();
+  const rows = goals.map((g) => `
+    <label class="import-row">
+      <input type="checkbox" data-goal="${escapeHtml(g.id)}" ${g.hidden ? '' : 'checked'}>
+      <bdi>${escapeHtml(g.title)}</bdi>
+    </label>`).join('');
+  return `
+    <section class="card page-settings">
+      <label class="switch-row">
+        <span class="switch-text">
+          <span class="switch-title">${t('privateAccount')}</span>
+          <span class="meta">${t('privateHelp')}</span>
+        </span>
+        <input type="checkbox" role="switch" class="private-switch" ${me.private ? 'checked' : ''}>
+      </label>
+      <p class="meta setting-error" role="alert" hidden>${t('settingFailed')}</p>
+    </section>
+
+    <h2 class="section-title page-goals-title">${t('goalsOnPage')}</h2>
+    <p class="meta">${goals.length ? t('goalsOnPageHelp') : t('noGoalsYet')}</p>
+    ${goals.length ? `<div class="card import-list shown-goals">${rows}</div>` : ''}
+    <a class="import-link see-page" href="#/u/${encodeURIComponent(getUid())}">${t('seeMyPage')}</a>`;
 }
 
 export function mountProfile(root, { leaveTo }) {
@@ -145,6 +177,23 @@ export function mountProfile(root, { leaveTo }) {
     }
     showPreview();
   });
+
+  // Page settings save straight away.
+  const privateSwitch = root.querySelector('.private-switch');
+  privateSwitch?.addEventListener('change', async () => {
+    const error = root.querySelector('.setting-error');
+    error.hidden = true;
+    try {
+      await setPrivate(getUid(), privateSwitch.checked);
+    } catch (err) {
+      console.error('Saving private failed:', err);
+      privateSwitch.checked = !privateSwitch.checked;
+      error.hidden = false;
+    }
+  });
+  root.querySelectorAll('[data-goal]').forEach((box) => box.addEventListener('change', () => {
+    setGoalHidden(box.dataset.goal, !box.checked);
+  }));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -46,7 +46,7 @@ function noteRow(n) {
   <li>
     <a class="note-row ${n.read ? '' : 'is-new'}" href="${href}">
       ${avatar(knownPerson(n.from), 'small')}
-      <span class="note-text">${text}<span class="meta">${dateFull(new Date(n.at))}</span></span>
+      <span class="note-text"><span>${text}</span><span class="meta">${dateFull(new Date(n.at))}</span></span>
     </a>
   </li>`;
 }

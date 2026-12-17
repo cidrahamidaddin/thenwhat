@@ -44,6 +44,7 @@ import { renderFollowing, mountFollowing } from './screens/following.js';
 import { updateBell } from './components/header.js';
 import { renderMenu, mountMenu, renderSettings, mountSettings } from './screens/menu.js';
 import { renderBlocked, mountBlocked } from './screens/blocked.js';
+import { renderNotFound } from './screens/notFound.js';
 import { letterRoute } from './screens/letter.js';
 import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
@@ -119,6 +120,7 @@ const routes = {
   '/share': () => ({ html: renderShare(), mount: mountShare }),
   '/import': () => ({ html: renderImport(), mount: mountImport }),
   '/privacy': () => renderPrivacy(),
+  '/notfound': () => renderNotFound(),
 };
 
 // ---- Drawing the screen --------------------------------------------------------
@@ -128,7 +130,8 @@ function currentRoute() {
   const path = location.hash.slice(1) || '/home';
   // "/goal/g1" → base "/goal", rest ["g1"]
   const [, first, ...rest] = path.split('/');
-  const base = routes['/' + first] ? '/' + first : '/home';
+  // "#/" or "#" is home; an address that isn't a screen is "not found".
+  const base = !first ? '/home' : routes['/' + first] ? '/' + first : '/notfound';
   return { base, rest: rest.map(decodeURIComponent) };
 }
 
@@ -181,6 +184,10 @@ function render({ onlyIfChanged = false } = {}) {
     // The privacy page can be read before signing in.
     if (currentRoute().base === '/privacy') {
       show(renderPrivacy({ signedIn: false }));
+      return;
+    }
+    if (currentRoute().base === '/notfound') {
+      show(renderNotFound({ signedIn: false }));
       return;
     }
     app.innerHTML = renderSignIn();

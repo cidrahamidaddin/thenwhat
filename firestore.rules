@@ -39,7 +39,8 @@ service cloud.firestore {
 
     // The person's own settings document.
     function validProfile(data) {
-      return data.keys().hasOnly(['customCategories', 'theme', 'lang', 'timezone', 'letterSealedAt'])
+      return data.keys().hasOnly(['customCategories', 'theme', 'lang', 'timezone', 'letterSealedAt', 'googlePhoto'])
+        && (!('googlePhoto' in data) || data.googlePhoto is bool)
         && (!('customCategories' in data) || (data.customCategories is list && data.customCategories.size() <= 30))
         && (!('theme' in data) || data.theme in ['light', 'dark', 'auto'])
         && (!('lang' in data) || data.lang in ['en', 'ar'])

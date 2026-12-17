@@ -38,7 +38,7 @@
          Colors have fallbacks because tokens.css hasn't loaded yet. */
       html { background: #FAF6ED; }
       html[data-theme="dark"] { background: #161718; }
-      .loader { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; }
+      .loader { min-height: calc(100vh / var(--z, 1)); min-height: calc(100dvh / var(--z, 1)); display: grid; place-items: center; }
       .loader svg { width: 72px; height: auto; overflow: visible; }
       .loader .l-lid { fill: var(--lid, #F5A89A); transform-box: fill-box; transform-origin: 0% 100%;
         animation: l-lid 2.8s ease-in-out infinite; }

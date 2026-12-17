@@ -25,7 +25,7 @@ export function confirmDialog({ title, message, confirmLabel = t('ok'), cancelLa
     dialog.innerHTML = `
       <form method="dialog">
         <h2 id="modal-title">${escapeHtml(title)}</h2>
-        <p class="modal-message">${escapeHtml(message)}</p>
+        ${message ? `<p class="modal-message">${escapeHtml(message)}</p>` : ''}
         <div class="modal-actions ${cancelLabel === null ? 'one' : ''}">
           ${cancelLabel === null ? '' : `<button value="cancel" class="modal-btn" autofocus>${escapeHtml(cancelLabel)}</button>`}
           <button value="confirm" class="modal-btn ${danger ? 'is-danger' : 'is-primary'}">${escapeHtml(confirmLabel)}</button>

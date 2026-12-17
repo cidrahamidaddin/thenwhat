@@ -14,7 +14,7 @@
   You blocked them: a note and an Unblock button, no goals.
   They blocked you: "You can't see this account", no Follow button.
 */
-import { getUid, getStealCount, getRequests, isBlocked } from '../lib/store.js';
+import { getUid, getStealCount, getRequests, isBlocked, isStolenFromMe } from '../lib/store.js';
 import {
   getPerson, knownPerson, relationTo, follow, unfollow, getPageGoals, startSteal, accept, decline,
   block, unblock, report,
@@ -108,11 +108,13 @@ const stealIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14
 
 // Someone else's goals get a "Steal this goal" button. On your own page,
 // each goal says how many people stole it (only you see that).
-const goalsHtml = (goals, mine) => {
+const goalsHtml = (goals, mine, owner) => {
   if (!goals.length) return `<p class="meta person-empty">${t('noPublicGoals')}</p>`;
   // Unfinished goals first, like on your own home screen.
   const sorted = [...goals.filter((g) => !isComplete(g)), ...goals.filter(isComplete)];
   const extra = (g) => {
+    // A goal they stole from you: you can't steal it back.
+    if (!mine && isStolenFromMe(owner, g.id)) return `<p class="meta stolen-count stolen-from-you">${t('stolenFromYou')}</p>`;
     if (!mine) return `<button type="button" class="steal-btn" data-goal="${escapeHtml(g.id)}">${stealIcon}<span>${t('stealGoal')}</span></button>`;
     const n = getStealCount(g.id);
     return n ? `<p class="meta stolen-count">${t('stolenBy', n)}</p>` : '';
@@ -197,7 +199,7 @@ export function mountPerson(root) {
     try {
       const goals = await getPageGoals(uid);
       if (!screen.isConnected) return;
-      body.innerHTML = goalsHtml(goals, uid === me);
+      body.innerHTML = goalsHtml(goals, uid === me, uid);
       body.querySelectorAll('.steal-btn').forEach((btn) => btn.addEventListener('click', () => {
         startSteal({ owner: uid, ownerName: person.name, goalId: btn.dataset.goal, goal: goals.find((g) => g.id === btn.dataset.goal) });
         location.hash = '#/goal/steal';
@@ -223,24 +225,33 @@ export function mountPerson(root) {
       blocked ? { value: 'unblock', label: t('unblockUser', name) } : { value: 'block', label: t('blockUser', name), danger: true },
     ] });
     if (choice === 'report') {
-      if (await reportDialog(me, uid, person.name)) {
-        await confirmDialog({ title: t('reportTitle', person.name), message: t('reportSent'), cancelLabel: null });
-      }
-    } else if (choice === 'block') {
-      const ok = await confirmDialog({ title: t('blockTitle', person.name), message: t('blockText'), confirmLabel: t('block'), danger: true });
-      if (!ok) return;
-      try {
-        await block(me, uid);
-      } catch (err) {
-        console.error('Block failed:', err);
-        await confirmDialog({ title: t('blockTitle', person.name), message: t('followFailed'), cancelLabel: null });
+      if (!await reportDialog(me, uid, person.name)) return;
+      if (blocked) {
+        await confirmDialog({ title: t('reportSent'), message: '', cancelLabel: null });
         return;
       }
-      relation = 'none';
-      redraw();
+      // Thanks, and: block them too?
+      const also = await confirmDialog({ title: t('reportSent'), message: t('alsoBlock', person.name),
+        confirmLabel: t('block'), cancelLabel: t('notNow'), danger: true });
+      if (also) await doBlock();
+    } else if (choice === 'block') {
+      const ok = await confirmDialog({ title: t('blockTitle', person.name), message: t('blockText'), confirmLabel: t('block'), danger: true });
+      if (ok) await doBlock();
     } else if (choice === 'unblock') {
       onUnblock();
     }
+  }
+
+  async function doBlock() {
+    try {
+      await block(me, uid);
+    } catch (err) {
+      console.error('Block failed:', err);
+      await confirmDialog({ title: t('blockTitle', person.name), message: t('followFailed'), cancelLabel: null });
+      return;
+    }
+    relation = 'none';
+    redraw();
   }
 
   async function onUnblock() {

@@ -22,7 +22,8 @@ import {
   collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, arrayUnion, getDocsFromServer,
   query, orderBy, limit,
 } from 'firebase/firestore';
-import { db, usingEmulator } from './firebase.js';
+import { db, auth, usingEmulator } from './firebase.js';
+import { shrinkPhoto } from './people.js';
 import { letterDb } from './letterdb.js';
 import { SAMPLE_GOALS, CATEGORIES } from './goals.js';
 
@@ -40,6 +41,7 @@ let pageCopy = null;      // the goals on your public page, as the server has th
 let requests = [];        // people asking to follow you: [{ id, at }]
 let notifications = [];   // newest first: [{ id, type, from, at, read, goal? }]
 let stealCounts = new Map(); // your goal id → how many people stole it
+let stolenCopies = new Set(); // "<their uid>/<their goal id>" for goals stolen from you
 let following = [];       // ids of people you follow or asked to follow
 let blocked = new Set();  // ids of people you blocked
 let unsubscribers = [];
@@ -104,7 +106,12 @@ export function startSync(userId, changed) {
   // Who stole your goals (only you can read these): count them per goal.
   unsubscribers.push(onSnapshot(collection(db, 'people', uid, 'steals'), (snap) => {
     stealCounts = new Map();
-    snap.forEach((d) => { const g = d.data().goal; stealCounts.set(g, (stealCounts.get(g) || 0) + 1); });
+    stolenCopies = new Set();
+    snap.forEach((d) => {
+      const { goal, from, copy } = d.data();
+      stealCounts.set(goal, (stealCounts.get(goal) || 0) + 1);
+      stolenCopies.add(`${from}/${copy}`);
+    });
     onChange();
   }, report));
 
@@ -126,6 +133,7 @@ export function startSync(userId, changed) {
   unsubscribers.push(onSnapshot(userDoc(), (snap) => {
     profile = snap.data() || {};
     profileSeen = true;
+    tryGooglePhoto();
     onChange();
   }, (err) => {
     report(err);
@@ -140,6 +148,7 @@ export function startSync(userId, changed) {
     // "No profile" only counts once the server says so (an empty offline
     // copy on a new phone doesn't mean you have no username).
     if (me || !snap.metadata.fromCache) meKnown = true;
+    tryGooglePhoto();
     onChange();
   }, report));
 
@@ -164,8 +173,37 @@ export function stopSync() {
   requests = [];
   notifications = [];
   stealCounts = new Map();
+  stolenCopies = new Set();
+  photoTried = false;
   following = [];
   blocked = new Set();
+}
+
+// ---- Your Google photo ----------------------------------------------------------
+
+// Once per account: if you have a username but no page photo, use your
+// Google account's picture (shrunk like an uploaded one). profile.googlePhoto
+// remembers it was done, so removing the photo later sticks. If the picture
+// can't be fetched, it's tried again next time the app opens.
+let photoTried = false;
+function tryGooglePhoto() {
+  if (photoTried || !me || !profileSeen || me.photo || profile.googlePhoto) return;
+  photoTried = true;
+  const markDone = () => setDoc(userDoc(), { googlePhoto: true }, { merge: true }).catch(report);
+  const url = auth.currentUser?.photoURL;
+  if (!url) { markDone(); return; }
+  // Google's address ends in a size, like "=s96-c": ask for a bigger one.
+  fetch(url.replace(/=s\d+(-c)?$/, '=s256-c'))
+    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`))))
+    .then((blob) => shrinkPhoto(blob))
+    .then((photo) => {
+      if (me?.photo) return null; // they picked one meanwhile
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'people', uid), { photo }, { merge: true });
+      batch.set(userDoc(), { googlePhoto: true }, { merge: true });
+      return batch.commit();
+    })
+    .catch((err) => console.warn('Google photo not used:', err.message));
 }
 
 // ---- Your public page ---------------------------------------------------------
@@ -269,6 +307,8 @@ export const getNotifications = () => notifications.filter((n) => !blocked.has(n
 export const isBlocked = (id) => blocked.has(id);
 export const getBlockedIds = () => [...blocked];
 export const getStealCount = (goalId) => stealCounts.get(goalId) || 0;
+// Is this goal on their page a copy of one they stole from you?
+export const isStolenFromMe = (owner, goalId) => stolenCopies.has(`${owner}/${goalId}`);
 export const getFollowing = () => following;
 // The number on the bell: follow requests waiting, plus notifications not seen yet.
 export const unseenCount = () => getRequests().length + getNotifications().filter((n) => !n.read).length;

@@ -21,12 +21,14 @@ export function renderSignIn() {
       ? '<button type="button" class="lang-switch" data-lang="en" lang="en">English</button>'
       : '<button type="button" class="lang-switch" data-lang="ar" lang="ar">العربية</button>'}
     <div class="signin-jar">${jarSvg({ day: 120, checkedIn: new Set([0, 1, 2]), label: t('signInJar') })}</div>
-    <h1 class="signin-title">${t('appName')}</h1>
-    <p class="signin-tagline">${t('tagline')}</p>
-    <p class="signin-text">${t('signInText', num(YEAR))}</p>
-    <button class="btn-google" type="button">${googleLogo}<span>${t('continueGoogle')}</span></button>
-    <p class="error signin-error" role="alert" hidden></p>
-    ${credit()}
+    <div class="signin-body">
+      <h1 class="signin-title">${t('appName')}</h1>
+      <p class="signin-tagline">${t('tagline')}</p>
+      <p class="signin-text">${t('signInText', num(YEAR))}</p>
+      <button class="btn-google" type="button">${googleLogo}<span>${t('continueGoogle')}</span></button>
+      <p class="error signin-error" role="alert" hidden></p>
+      ${credit()}
+    </div>
   </div>`;
 }
 

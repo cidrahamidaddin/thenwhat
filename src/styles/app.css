@@ -276,14 +276,15 @@ svg { display: block; }
 @media (prefers-reduced-motion: reduce) { .modal[open] { animation: none; } }
 
 /* ---------- Loading ---------- */
-.loading { min-height: 100vh; }
+.loading { min-height: calc(100vh / var(--z, 1)); }
 
 /* ---------- Sign-in ---------- */
 .signin {
-  min-height: 100vh; min-height: 100dvh;
+  min-height: calc(100vh / var(--z, 1)); min-height: calc(100dvh / var(--z, 1));
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; gap: 8px;
 }
+.signin-body { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .signin-jar { width: 120px; margin-bottom: 16px; }
 .signin-jar .jar-svg { width: 100%; height: auto; }
 .signin-title { font-size: 34px; font-weight: 700; }
@@ -340,16 +341,11 @@ svg { display: block; }
   --paper-line: #E3D4B4;
   --font-letter: "Lora Variable", "Noto Naskh Arabic Variable", Georgia, serif;
 }
-/* The whole page behind the letter takes the warm color, not just the column. */
-body:has(.letter-screen) { background: var(--letter-surround); }
-/* The header bar takes the letter's colors: cream paper, red-brown title.
+/* The page keeps the app's background; the header's title and icons take
+   the letter's red-brown.
    (The bar sits outside .letter-screen, so we ask: is a letter on the page?) */
-body:has(.letter-screen) .topbar { background: #F6EEDC; border-color: #E3D4B4; }
-body:has(.letter-screen) .topbar .icon-btn { background: #FBF6EA; border-color: #E3D4B4; }
 body:has(.letter-screen) .topbar .icon-btn svg { stroke: #8E3B2F; }
 body:has(.letter-screen) .topbar-title, .letter-screen .page-heading { color: #8E3B2F; }
-[data-theme="dark"] body:has(.letter-screen) .topbar { background: #2B2624; border-color: #3A3330; }
-[data-theme="dark"] body:has(.letter-screen) .topbar .icon-btn { background: #2B2624; border-color: #3A3330; }
 [data-theme="dark"] body:has(.letter-screen) .topbar .icon-btn svg { stroke: #E9C9A8; }
 [data-theme="dark"] body:has(.letter-screen) .topbar-title,
 [data-theme="dark"] .letter-screen .page-heading { color: #E9C9A8; }
@@ -446,7 +442,7 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   /* The content is a block 1040px wide, centered in the space under the
      header, also vertically when it's shorter than the window. */
   .screen.home, .screen.jar-screen {
-    max-width: none; min-height: calc(100dvh - 69px); padding: 32px 40px 40px;
+    max-width: none; min-height: calc(calc(100dvh / var(--z, 1)) - 69px); padding: 32px 40px 40px;
     display: flex; flex-direction: column; justify-content: center;
   }
   .home-layout, .jar-layout, .jar-screen .page-heading { width: 100%; max-width: 1040px; margin-inline: auto; }
@@ -456,7 +452,7 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   .home-side { position: sticky; top: 100px; } /* just under the header */
   .home .top-card { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 28px 24px 24px; gap: 20px; }
   /* clamp(smallest, preferred, largest): the jar shrinks in short windows */
-  .home .jar-small { width: clamp(80px, calc((100dvh - 440px) * 0.7), 150px); }
+  .home .jar-small { width: clamp(80px, calc((calc(100dvh / var(--z, 1)) - 440px) * 0.7), 150px); }
   .home .top-info { align-items: center; width: 100%; }
   .home .checkin-box { width: 100%; }
   .home .section-head { margin-top: 0; }
@@ -465,7 +461,7 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
      the months, and the months and the other wall. */
   .jar-screen .jar-layout { max-width: none; display: flex; justify-content: space-evenly; align-items: center; gap: 40px; } /* 40px = the screen's own side padding */
   .jar-panel { flex: 0 1 480px; }
-  .jar-screen .jar-big { width: clamp(140px, calc((100dvh - 270px) * 0.7), 320px); }
+  .jar-screen .jar-big { width: clamp(140px, calc((calc(100dvh / var(--z, 1)) - 270px) * 0.7), 320px); }
   .jar-count { margin-bottom: 0; }
 }
 
@@ -476,7 +472,7 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
    inset-inline-end means "right" in English and "left" in Arabic. */
 .signin { position: relative; }
 .lang-switch {
-  position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 16px;
+  position: fixed; z-index: 1; /* the screen's corner, not the column's */ top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 16px;
   min-height: var(--tap); padding: 0 14px;
   border: 1px solid var(--border); border-radius: 999px; background: var(--card);
   font: 600 14px var(--font-body); color: var(--text); cursor: pointer;
@@ -1069,7 +1065,7 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .more-btn svg circle { fill: var(--text); stroke: none; }
 .menu-items { display: grid; gap: 10px; margin-top: 16px; }
 .menu-modal .modal-btn.is-danger { background: var(--card); border-color: var(--border); color: var(--danger); }
-.report-modal { width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.report-modal { width: min(400px, calc(100vw - 32px)); max-height: calc(calc(100dvh / var(--z, 1)) - 32px); }
 .report-reasons { border: 0; padding: 0; margin: 12px 0 0; display: grid; gap: 2px; }
 .report-reasons legend { font-weight: 600; font-size: 15px; margin-bottom: 6px; padding: 0; }
 .report-reasons label { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font-size: 15px; cursor: pointer; }
@@ -1087,3 +1083,76 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .blocked-help { margin: 0 0 12px; }
 .blocked-row .small-btn { flex: none; }
 .following-slot:empty { display: none; }
+
+/* Laptops and big screens: the sign-in screen side by side, a big jar on
+   one side and the words and button on the other. */
+@media (min-width: 900px) {
+  .screen.signin:not(.install-screen) {
+    max-width: none; flex-direction: row; gap: clamp(48px, 7vw, 120px);
+    text-align: start; padding: 40px;
+  }
+  .signin-jar { width: clamp(200px, 24vw, 340px); margin: 0; }
+  .signin-body { align-items: flex-start; width: auto; max-width: 440px; }
+  .signin-title { font-size: clamp(40px, 4.4vw, 64px); }
+  .signin-tagline { font-size: clamp(18px, 1.6vw, 24px); }
+  .signin-text { max-width: 400px; font-size: 17px; margin: 16px 0 28px; }
+  .signin .btn-google { width: 340px; }
+  .signin .credit { margin-top: 28px; }
+}
+
+/* Very large screens (big monitors): everything was laptop-sized and lost
+   in the middle. zoom makes the whole app bigger, as if the browser were
+   zoomed in, so it fills the screen like it does on a laptop.
+   Only the app and its pop-ups are zoomed: the tour's spotlight and the
+   search tip sit outside #app and are placed with the page's real
+   pixels (getBoundingClientRect), which zooming would throw off. */
+/* --z is the zoom: heights given as "the whole screen" (100dvh) are
+   divided by it, or the zoom would make them taller than the screen. */
+@media (min-width: 1800px) { :root { --z: 1.25; } #app, .modal { zoom: var(--z); } }
+@media (min-width: 2300px) { :root { --z: 1.75; } }
+@media (min-width: 3200px) { :root { --z: 2; } }
+
+/* ---------- Page not found (#/notfound, screens/notFound.js) ---------- */
+.not-found {
+  min-height: calc(calc(100dvh / var(--z, 1)) - 69px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 8px; padding-top: 0;
+}
+.nf-art { width: min(300px, 80vw); height: auto; overflow: visible; margin-bottom: 8px; }
+.nf-four { font: 700 96px var(--font-heading); fill: var(--text); }
+.nf-ring { fill: none; stroke: var(--glass-line); stroke-width: 3; stroke-dasharray: 6 7; opacity: 0;
+  animation: nf-fade 0.6s 5s ease-out forwards; }
+.nf-glass { fill: var(--glass); stroke: var(--glass-line); stroke-width: 2.4; stroke-linejoin: round; }
+.nf-lid { fill: var(--lid); transform-box: fill-box; transform-origin: 0% 100%;
+  animation: nf-lid 2.4s 3.2s ease-in-out both; }
+.nf-title { font-size: 28px; margin-top: 4px; }
+.nf-text { max-width: 340px; color: var(--text-soft); margin: 0 0 18px; }
+.nf-btn { width: min(100%, 300px); display: flex; align-items: center; justify-content: center; }
+
+/* 1. The juggling: the three marbles go around the 0's circle three times. */
+.nf-orbit { transform-box: view-box; transform-origin: 120px 62px;
+  animation: nf-spin 1.1s 0.3s linear 3; }
+@keyframes nf-spin { to { transform: rotate(360deg); } }
+
+/* 2. One after another, each marble goes to the jar's mouth, drops in and bounces. */
+.nf-marble { animation: nf-drop 0.8s calc(3.6s + var(--i) * 0.12s) both; }
+@keyframes nf-drop {
+  0% { transform: translate(0, 0); animation-timing-function: ease-out; }
+  45% { transform: translate(var(--mx), var(--my)); animation-timing-function: ease-in; }
+  82% { transform: translate(var(--dx), var(--dy)); animation-timing-function: ease-out; }
+  91% { transform: translate(var(--dx), calc(var(--dy) - 4px)); animation-timing-function: ease-in; }
+  100% { transform: translate(var(--dx), var(--dy)); }
+}
+
+/* 3. The lid tips open for the marbles, then closes. */
+@keyframes nf-lid {
+  0%, 100% { transform: none; }
+  20%, 75% { transform: translate(-10px, -4px) rotate(-42deg); }
+}
+@keyframes nf-fade { to { opacity: 1; } }
+
+/* Reduce Motion: a still "4 0 4" with the marbles making the 0. */
+@media (prefers-reduced-motion: reduce) {
+  .nf-orbit, .nf-marble, .nf-lid, .nf-ring { animation: none; }
+  .nf-ring { opacity: 0.5; }
+}

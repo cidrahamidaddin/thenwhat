@@ -13,6 +13,10 @@
      a new name and a saved file is never out of date.
 
   Your goals aren't handled here: Firestore keeps its own offline copy.
+
+  It also shows phone notifications ("push" below): the server
+  (functions/index.js) sends the words, this shows them, and tapping one
+  opens the right screen.
 */
 const CACHE = 'thenwhat-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/apple-touch-icon.png'];
@@ -74,5 +78,31 @@ self.addEventListener('fetch', (event) => {
     const fresh = await fetch(request);
     if (fresh.ok && url.pathname.startsWith('/assets/')) (await caches.open(CACHE)).put(request, fresh.clone());
     return fresh;
+  })());
+});
+
+// A notification from the server: { title, body, link, tag } in data.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data?.json()?.data || {}; } catch { /* not ours */ }
+  if (!data.body) return;
+  event.waitUntil(self.registration.showNotification(data.title || 'Then What?', {
+    body: data.body,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: data.tag,          // the same news again replaces, not stacks
+    data: { link: data.link || '/#/notifications' },
+  }));
+});
+
+// Tapped: go to the app if it's open (on the right screen), or open it.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.link || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const tab = tabs.find((c) => new URL(c.url).origin === self.location.origin);
+    if (tab) { await tab.focus(); return tab.navigate(url).catch(() => {}); }
+    return self.clients.openWindow(url);
   })());
 });

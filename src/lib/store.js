@@ -358,7 +358,7 @@ export function updateGoal(id, changes) {
 // Needs a connection: it reads the goal list from the server, so none are missed.
 export async function deleteAllData() {
   const fromServer = (...path) => getDocsFromServer(collection(db, ...path));
-  const [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap] = await Promise.all([
+  const [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap, pushSnap] = await Promise.all([
     getDocsFromServer(goalsCol()),
     fromServer('people', uid, 'goals'),
     fromServer('people', uid, 'followers'),
@@ -367,9 +367,10 @@ export async function deleteAllData() {
     fromServer('users', uid, 'following'),
     fromServer('people', uid, 'steals'),
     fromServer('people', uid, 'blocked'),
+    fromServer('users', uid, 'pushTokens'),
   ]);
   const batch = writeBatch(db);
-  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap]) {
+  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap, pushSnap]) {
     snap.forEach((d) => batch.delete(d.ref));
   }
   // Stop following everyone you follow, and take back your requests.

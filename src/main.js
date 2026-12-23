@@ -26,6 +26,7 @@ import { YEAR, getToday } from './lib/dates.js';
 import { getThemeChoice, setThemeChoice } from './lib/theme.js';
 import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
+import { refreshPush } from './lib/push.js';
 import {
   startSync, stopSync, getGoals, getShownGoals, needsUsername, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
 } from './lib/store.js';
@@ -331,6 +332,7 @@ onUser((user) => {
     sessionStorage.removeItem(GOODBYE);
     startSync(user.uid, dataChanged);
     if (sessionStorage.getItem(DELETE_AFTER_REAUTH)) finishDeletion();
+    else refreshPush(user.uid); // keep this device's notification address up to date
   } else {
     const wasSignedIn = authState === 'signedIn';
     authState = 'signedOut';

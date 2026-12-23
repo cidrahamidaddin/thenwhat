@@ -21,6 +21,8 @@ rules_version = '2';
 //   usernames/{key}             one per username: { uid } of its owner
 //   users/{uid}/following/{t}   who they follow or asked to follow
 //   users/{uid}/notifications   "X followed you", "X accepted your request"
+//   users/{uid}/pushTokens/{t}  devices with phone notifications on (the
+//                               server sends to these: functions/index.js)
 //
 // {uid} is the person's sign-in id. request.auth.uid is the id of whoever is
 // making the request. They must match, so you can only touch your own data.
@@ -251,6 +253,14 @@ service cloud.firestore {
       // "follow" only if they really follow you after this write, "accepted"
       // only if you really follow them, "stole" only if they really stole
       // that goal. One of each per person (and per goal), set by the id.
+      // Your devices' notification addresses. Only you; the server (which
+      // isn't bound by these rules) reads them to send.
+      match /pushTokens/{token} {
+        allow read, delete: if signedInAs(uid);
+        allow create, update: if signedInAs(uid) && token.size() <= 400
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is string;
+      }
+
       match /notifications/{nid} {
         allow read, delete: if signedInAs(uid);
         allow update: if signedInAs(uid)

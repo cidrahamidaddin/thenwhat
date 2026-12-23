@@ -7,6 +7,7 @@
    - pop-up: a small Google window. Used on this computer while developing,
      because redirect needs the app and sign-in on the same address.
 */
+import { disablePush } from './push.js';
 import {
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   onAuthStateChanged, signOut as fbSignOut, signInWithCredential,
@@ -44,7 +45,9 @@ export async function reauthenticate() {
 // Deleting your account, part 2: the sign-in itself.
 export const deleteSignedInUser = () => deleteUser(auth.currentUser);
 
-export function signOut() {
+export async function signOut() {
+  // This device stops getting your phone notifications.
+  if (auth.currentUser) await disablePush(auth.currentUser.uid).catch(() => {});
   return fbSignOut(auth);
 }
 

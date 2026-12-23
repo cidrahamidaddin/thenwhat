@@ -1270,3 +1270,8 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .wk-notes { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .wk-notes ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .wk-notes li p { overflow-wrap: anywhere; }
+
+/* Settings: phone notifications */
+.push-section .switch-row { margin-top: 8px; }
+.push-section input[role="switch"]:disabled { opacity: 0.45; cursor: not-allowed; }
+.push-why { margin-top: 6px; }

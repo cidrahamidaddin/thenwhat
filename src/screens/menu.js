@@ -8,6 +8,7 @@
 import { startTour } from '../components/tour.js';
 import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
+import { pushState, enablePush, disablePush } from '../lib/push.js';
 import { getThemeChoice, setThemeChoice } from '../lib/theme.js';
 import { saveLang, getMe, getBlockedIds } from '../lib/store.js';
 import { avatar } from '../components/avatar.js';
@@ -118,8 +119,29 @@ export function renderSettings() {
       <div class="segmented two" dir="ltr">${langButtons}</div>
     </fieldset>
 
+    ${pushSection()}
+
     <button type="button" class="text-btn delete-account">${t('deleteAccount')}</button>
   </div>`;
+}
+
+// Phone notifications: a switch, or why it can't be turned on here.
+function pushSection() {
+  const state = pushState(auth.currentUser.uid);
+  const why = { install: 'pushInstall', blocked: 'pushBlocked', unsupported: 'pushUnsupported' }[state];
+  return `
+    <section class="menu-section push-section">
+      <h2 class="label">${t('pushTitle')}</h2>
+      <label class="switch-row">
+        <span class="switch-text">
+          <span class="switch-title">${t('pushSwitch')}</span>
+          <span class="meta">${t('pushHelp')}</span>
+        </span>
+        <input type="checkbox" role="switch" class="push-switch" ${state === 'on' ? 'checked' : ''} ${why ? 'disabled' : ''}>
+      </label>
+      ${why ? `<p class="meta push-why">${t(why)}</p>` : ''}
+      <p class="meta setting-error" role="alert" hidden>${t('settingFailed')}</p>
+    </section>`;
 }
 
 // redraw() draws the screen again, used after the language changes.
@@ -130,6 +152,24 @@ export function mountSettings(root, redraw) {
       // follow its own dark mode while your laptop stays light.
       setThemeChoice(radio.value);
     });
+  });
+
+  const pushSwitch = root.querySelector('.push-switch');
+  pushSwitch?.addEventListener('change', async () => {
+    const uid = auth.currentUser.uid;
+    const error = root.querySelector('.push-section .setting-error');
+    error.hidden = true;
+    pushSwitch.disabled = true;
+    try {
+      if (pushSwitch.checked) await enablePush(uid);
+      else await disablePush(uid);
+      redraw(); // shows the switch as it really is now (or why it can't be on)
+    } catch (err) {
+      console.error('Phone notifications:', err);
+      pushSwitch.checked = pushState(uid) === 'on';
+      pushSwitch.disabled = false;
+      error.hidden = false;
+    }
   });
 
   root.querySelectorAll('input[name="lang"]').forEach((radio) => {

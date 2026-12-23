@@ -19,7 +19,7 @@
   away and sync to the server in the background (they also work offline).
 */
 import {
-  collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, arrayUnion, getDocsFromServer,
+  collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, writeBatch, arrayUnion, getDocsFromServer,
   query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, auth, usingEmulator } from './firebase.js';
@@ -345,8 +345,8 @@ export function addGoal(goal) {
 export function updateGoal(id, changes) {
   if (id === DEMO_GOAL_ID) return;
   const old = getGoal(id);
-  // The weekly answers aren't in the edit form, so keep them.
-  const saved = clean({ weeks: old?.weeks, ...changes, createdAt: old?.createdAt || new Date().toISOString() });
+  // The weekly answers and notes aren't in the edit form, so keep them.
+  const saved = clean({ weeks: old?.weeks, weekNotes: old?.weekNotes, ...changes, createdAt: old?.createdAt || new Date().toISOString() });
   goals = goals.map((g) => (g.id === id ? { id, ...saved } : g));
   setDoc(goalDoc(id), saved).catch(report);
   rememberCategory(changes.category);
@@ -405,6 +405,19 @@ export function setWeekAnswer(id, n, answer) {
   if (id === DEMO_GOAL_ID) return;
   goals = goals.map((g) => (g.id === id ? { ...g, weeks: { ...g.weeks, [n]: answer } } : g));
   updateDoc(goalDoc(id), { [`weeks.${n}`]: answer }).catch(report);
+  onChange();
+}
+
+// A progress note for week n (one line). An empty note removes it.
+export function setWeekNote(id, n, text) {
+  if (id === DEMO_GOAL_ID) return;
+  goals = goals.map((g) => {
+    if (g.id !== id) return g;
+    const weekNotes = { ...g.weekNotes };
+    if (text) weekNotes[n] = text; else delete weekNotes[n];
+    return { ...g, weekNotes };
+  });
+  updateDoc(goalDoc(id), { [`weekNotes.${n}`]: text || deleteField() }).catch(report);
   onChange();
 }
 

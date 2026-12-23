@@ -1248,3 +1248,25 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
   .tour-skip, .tour-next { font-size: calc(15px * var(--z)); min-height: calc(44px * var(--z)); padding-inline: calc(14px * var(--z)); border-radius: calc(12px * var(--z)); }
   .tour-next.btn-primary { min-height: calc(48px * var(--z)); padding-inline: calc(26px * var(--z)); }
 }
+
+/* Progress notes (weekly check) */
+.wk-note-area { grid-column: 1 / -1; margin-top: -8px; } /* close under its buttons */
+.wk-note-area:empty { display: none; }
+.wk-note-btn {
+  min-height: var(--tap); padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--accent); font: 600 13px var(--font-body);
+}
+.wk-note { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-soft); }
+.wk-note bdi { flex: 1; overflow-wrap: anywhere; font-style: italic; }
+.wk-note-form { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.wk-note-form input {
+  flex: 1; min-width: 0; min-height: var(--tap); padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font: 400 15px var(--font-body);
+}
+.wk-note-form input:focus { outline: none; border-color: var(--accent); }
+.wk-note-save, .wk-note-cancel { min-height: var(--tap); padding: 0 12px; border-radius: 12px; cursor: pointer; font: 600 14px var(--font-body); }
+.wk-note-save { border: 0; background: var(--accent); color: var(--on-accent); }
+.wk-note-cancel { border: 0; background: none; color: var(--text-soft); }
+.wk-notes { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.wk-notes ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.wk-notes li p { overflow-wrap: anywhere; }

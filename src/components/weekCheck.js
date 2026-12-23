@@ -8,9 +8,13 @@
 
   Every answer button carries its goal, week and answer in data- attributes,
   so one click listener on the card handles all of them.
+
+  Progress notes: once a week is answered, "+ Add a note" lets you write
+  one line about it ("ran 3 km, legs died"). Notes are private too, and
+  the goal's page lists them under the year grid.
 */
 import { WEEKS, ANSWERS, weekOf, weekRange, canAnswer, answerFor, existedIn } from '../lib/weeks.js';
-import { setWeekAnswer, DEMO_GOAL_ID } from '../lib/store.js';
+import { setWeekAnswer, setWeekNote, DEMO_GOAL_ID } from '../lib/store.js';
 import { isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { t, num, locale } from '../lib/i18n.js';
@@ -35,11 +39,30 @@ function answerButtons(goal, n, title) {
     </div>`;
 }
 
+export const NOTE_MAX = 100;
+const noteFor = (goal, n) => goal.weekNotes?.[String(n)];
+
+// Under the buttons: the week's note with "Edit", or "+ Add a note" once
+// the week is answered.
+function noteArea(goal, n) {
+  const note = noteFor(goal, n);
+  const data = `data-goal="${escapeHtml(goal.id)}" data-week="${n}"`;
+  let inner = '';
+  if (note) {
+    inner = `<p class="wk-note"><bdi dir="auto">${escapeHtml(note)}</bdi>
+      <button type="button" class="wk-note-btn" ${data}>${t('weekEditNote')}</button></p>`;
+  } else if (answerFor(goal, n)) {
+    inner = `<button type="button" class="wk-note-btn wk-add-note" ${data}>${t('weekAddNote')}</button>`;
+  }
+  return `<div class="wk-note-area">${inner}</div>`;
+}
+
 function goalRow(goal, n) {
   return `
     <div class="wk-row">
       <p class="wk-title"><bdi>${escapeHtml(goal.title)}</bdi></p>
       ${answerButtons(goal, n, goal.title)}
+      ${noteArea(goal, n)}
     </div>`;
 }
 
@@ -104,7 +127,8 @@ export function yearGrid(goal, today) {
     const a = answerFor(goal, n);
     if (a) counts[a]++;
     const state = a || (n > now ? 'future' : n === now ? 'now' : 'empty');
-    const name = `${rangeText(n)}: ${a ? t(LABEL[a]) : t('weekNoAnswer')}`;
+    const note = noteFor(goal, n);
+    const name = escapeHtml(`${rangeText(n)}: ${a ? t(LABEL[a]) : t('weekNoAnswer')}${note ? ` · ${note}` : ''}`);
     squares += `<span class="wk-sq wk-sq-${state}" title="${name}"></span>`;
   }
   const open = [now - 1, now].filter((n) => canAnswer(n, today) && !isComplete(goal) && existedIn(goal, n));
@@ -112,7 +136,18 @@ export function yearGrid(goal, today) {
     <div class="wk-row">
       <p class="wk-title">${n === now ? t('weekThis') : t('weekLast')} <span class="meta">${rangeText(n)}</span></p>
       ${answerButtons(goal, n, n === now ? t('weekThis') : t('weekLast'))}
+      ${noteArea(goal, n)}
     </div>`).join('');
+
+  // Every note so far, newest first.
+  const notes = Object.keys(goal.weekNotes || {}).map(Number).filter((n) => noteFor(goal, n)).sort((a, b) => b - a);
+  const noteList = notes.length ? `
+      <div class="wk-notes">
+        <p class="label">${t('weekNotesTitle')}</p>
+        <ul>${notes.map((n) => `
+          <li><span class="meta">${rangeText(n)}</span><p dir="auto">${escapeHtml(noteFor(goal, n))}</p></li>`).join('')}
+        </ul>
+      </div>` : '';
 
   return `
     <div class="wk-year">
@@ -124,6 +159,7 @@ export function yearGrid(goal, today) {
         <span><i class="wk-sq wk-sq-no"></i>${t('weekNo')} ${num(counts.no)}</span>
       </p>
       ${rows}
+      ${noteList}
     </div>`;
 }
 
@@ -133,8 +169,38 @@ export function mountWeekButtons(el, after = () => {}) {
   if (!el) return;
   el.addEventListener('click', (e) => {
     const btn = e.target.closest('.wk-btn');
-    if (!btn) return;
-    setWeekAnswer(btn.dataset.goal, Number(btn.dataset.week), btn.dataset.answer);
+    if (btn) {
+      // Keep the card open after the last answer, so "+ Add a note" can
+      // still be seen (otherwise it would fold away straight away).
+      doneOpen = true;
+      setWeekAnswer(btn.dataset.goal, Number(btn.dataset.week), btn.dataset.answer);
+      after();
+      return;
+    }
+    // "+ Add a note" or "Edit": a one-line box in its place.
+    const noteBtn = e.target.closest('.wk-note-btn');
+    if (noteBtn) {
+      const area = noteBtn.closest('.wk-note-area');
+      const { goal, week } = noteBtn.dataset;
+      const old = area.innerHTML;
+      const current = area.querySelector('.wk-note bdi')?.textContent || '';
+      area.innerHTML = `
+        <form class="wk-note-form" data-goal="${escapeHtml(goal)}" data-week="${week}">
+          <input type="text" name="note" maxlength="${NOTE_MAX}" dir="auto" autocomplete="off"
+            placeholder="${t('weekNotePlaceholder')}" aria-label="${t('weekNoteLabel')}" value="${escapeHtml(current)}">
+          <button type="submit" class="wk-note-save">${t('weekSave')}</button>
+          <button type="button" class="wk-note-cancel">${t('weekCancel')}</button>
+        </form>`;
+      area.querySelector('input').focus();
+      area.querySelector('.wk-note-cancel').addEventListener('click', () => { area.innerHTML = old; });
+      return;
+    }
+  });
+  el.addEventListener('submit', (e) => {
+    const form = e.target.closest('.wk-note-form');
+    if (!form) return;
+    e.preventDefault();
+    setWeekNote(form.dataset.goal, Number(form.dataset.week), form.note.value.trim().slice(0, NOTE_MAX));
     after();
   });
   el.addEventListener('toggle', () => { if (el.matches('details')) doneOpen = el.open; });

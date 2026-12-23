@@ -434,7 +434,6 @@ const STRINGS = {
     tourJarNow: (day) => (day < 1
       ? 'Here’s your jar today. It’s empty for now: the first marble drops in on January 1.'
       : `Here’s your jar today: ${day === 1 ? 'one marble' : `${day} marbles`}, one for every day of 2027 so far.`),
-    tourJarFull: 'Let’s jump ahead to August, to see it fill up: one marble for every day, and a new color for each month.',
     tourMonths: (m) => `At the end of each month you check in: how did it go? You can write a short note too. Here’s one from ${m}.`,
     tourLayer: (m) => `And ${m}’s marbles light up in the jar. Every month you check in becomes a layer of your jar.`,
     tourAdd: 'Now, your goals. Tap + to add one.',
@@ -852,7 +851,6 @@ const STRINGS = {
     tourJarNow: (day) => (day < 1
       ? 'هذه جرتك اليوم. فارغة الآن: أول كرة تسقط فيها يوم ١ يناير.'
       : `هذه جرتك اليوم، اليوم ${arNum(day)}: كرة لكل يوم مضى من ٢٠٢٧.`),
-    tourJarFull: 'لنقفز إلى أغسطس لنراها تمتلئ: كرة لكل يوم، ولون جديد لكل شهر.',
     tourMonths: (m) => `في نهاية كل شهر تتابع: كيف كان شهرك؟ ويمكنك كتابة ملاحظة قصيرة أيضًا. هذه ملاحظة من ${m}.`,
     tourLayer: (m) => `وتضيء كرات ${m} في الجرة. كل شهر تتابعه يصبح طبقة في جرتك.`,
     tourAdd: 'والآن أهدافك. اضغط على + لتضيف هدفًا.',

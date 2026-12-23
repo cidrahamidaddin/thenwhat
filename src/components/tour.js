@@ -5,8 +5,8 @@
   It walks through the real app, not pictures of it. After a welcome card,
   each step:
     1. goes to a screen (by changing the address, like a tap would)
-    2. zooms into one box on it: the page grows a little around that box
-       and everything else gets darker (the "spotlight")
+    2. frames one box on it: everything else gets darker (the "spotlight"),
+       and the frame glides from box to box
     3. types a short explanation, letter by letter (and sometimes types
        into the form too, like "Read 12 books")
     4. waits for you to press "Next" (no timer: reading against a clock
@@ -25,13 +25,14 @@
   text always describes what's on the screen.
 
   Nothing is saved: the goal it fills in is never added, the jar is first
-  shown as it is today, then as a pretend August (see setDemoDate), and the "Run a 10K" goal it opens
+  shown as it is today, then as a pretend August (see setDemoDate), and
+  the "Run a 10K" goal it opens
   is a pretend goal that only lives in memory (see setDemoGoal in
   store.js). "Skip" or Esc ends it.
 
-  How the zoom works: #app gets transform: scale(z) with its
-  transform-origin on the box's center. Scaling around a point keeps that
-  point still, so the box stays where it is and grows. The spotlight is an
+  (The page can also zoom in on a box, with transform: scale(z) around the
+  box's center, but MAX_ZOOM is 1: zooming in and out between steps looked
+  jumpy.) The spotlight is an
   empty box with a huge shadow around it (box-shadow: 0 0 0 200vmax): the
   shadow is the dark layer, and the box itself is the hole you see through.
 */
@@ -42,12 +43,14 @@ import { setDemoGoal, DEMO_GOAL_ID } from '../lib/store.js';
 import { celebrate } from './dialog.js';
 
 const SEEN = 'thenwhat.tourSeen';
-const MAX_ZOOM = 1.06;
+// The page used to zoom in a little on each box, but zooming in and out
+// between steps looked jumpy: 1 means no zoom, the frame just glides.
+const MAX_ZOOM = 1;
 const MARGIN = 10; // a box taller than the screen is cut off this far inside it
 const PAD = 8; // space between a box and its frame
 const EDGE = 4; // a frame never comes closer than this to the screen's edge
 const FADE = 260; // how long the card takes to fade in or out (see .tour-card)
-const ARRIVE = 1000; // how long a new screen shows before the zoom
+const ARRIVE = 1000; // how long a new screen shows before the frame comes
 const MOVE = 560; // how long the spotlight takes to move (see .tour-spot), plus a moment
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -114,6 +117,7 @@ function demoGoal() {
     go         a screen to open first (quietly, no arrow)
     before     something to do before the step starts
     when       skip the step if this returns false
+    pretend    switch to the pretend August first (behind the dark layer)
     press      a button to press first, before the explanation (e.g. a
                goal kind, so the text matches what's on the screen)
     spot       the box to zoom into (extra: a second box to include)
@@ -130,10 +134,9 @@ const STEPS = [
 
   // The jar as it really is today (empty before 2027)...
   { spot: '.jar-screen .jar-big', text: () => ['tourJarNow', dayOfYear(getToday())] },
-  // ...then on a pretend August 20, so it has marbles and notes.
-  { before: () => { setDemoDate(new Date(YEAR, 7, 20)); redraw(); },
-    spot: '.jar-screen .jar-big', text: 'tourJarFull' },
-  { press: () => `.chip[data-month="${month}"]`, spot: '.jar-screen .chips', extra: '.jar-screen .note-card',
+  // ...then a month's check-in. Months only have notes once they're over,
+  // so behind the dark layer it quietly becomes a pretend August 20.
+  { pretend: true, press: () => `.chip[data-month="${month}"]`, spot: '.jar-screen .chips', extra: '.jar-screen .note-card',
     text: () => ['tourMonths', monthName(month)] },
   { spot: '.jar-screen .jar-big', text: () => ['tourLayer', monthName(month)],
     // Back home with the back button, like a person would. (On laptops
@@ -299,7 +302,9 @@ export async function startTour() {
   }
 
   // Zoom into the box and move the spotlight onto it.
-  function focus(el, extra) {
+  // zoom: false keeps the page at its size (for buttons the tour taps:
+  // zooming in on them, then out again, made the page jump).
+  function focus(el, extra, zoom = true) {
     // Measure the page at its normal size: switch the zoom animation off
     // for a moment, so the page is really back to normal right now.
     app.style.transition = 'none';
@@ -312,7 +317,7 @@ export async function startTour() {
     const cy = r.top + r.height / 2;
     // Zoom less for wide boxes, so the box still fits on the screen.
     let z = Math.min(MAX_ZOOM, (innerWidth - 2 * MARGIN - 2 * PAD) / r.width);
-    if (z < 1 || reducedMotion() || inTopBar(el)) z = 1;
+    if (z < 1 || reducedMotion() || inTopBar(el) || !zoom) z = 1;
     // On big screens #app is zoomed with CSS zoom (--z, see app.css): the
     // measurements are in screen pixels, the origin is in #app's own.
     const zf = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1;
@@ -376,11 +381,10 @@ export async function startTour() {
       card.style.left = (roomRight >= roomLeft ? right + 32 : box.left - 32 - w) + 'px';
       top = Math.min(Math.max(12, box.top + box.height / 2 - card.offsetHeight / 2), innerHeight - card.offsetHeight - 12);
     } else {
-      // No room anywhere (a tall box on a small screen): card at the
-      // bottom, and the spotlight shows only the top part of the box.
+      // No room anywhere (a tall box on a short screen): the card sits at
+      // the bottom, over the end of the box. The frame keeps the whole box
+      // (cutting it short looked like part of the box was missing).
       top = innerHeight - cardH - 16;
-      const maxH = top - 20 - box.top;
-      if (maxH > 80 && box.height > maxH) spot.style.height = maxH + 'px';
     }
     card.style.top = top + 'px';
   }
@@ -424,7 +428,7 @@ export async function startTour() {
   // button, the arrow points at it, then a tap circle shows on it.
   async function pointAndTap(el, long) {
     await Promise.all([hideCard(), unzoom()]);
-    focus(el);
+    focus(el, null, false);
     await sleep(reducedMotion() ? 50 : MOVE);
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
@@ -493,6 +497,13 @@ export async function startTour() {
         arrived = true;
       }
       if (step.when && !step.when()) continue;
+      if (step.pretend) {
+        dimAll();
+        await sleep(reducedMotion() ? 0 : 300);
+        setDemoDate(new Date(YEAR, 7, 20));
+        redraw();
+        await sleep(200);
+      }
 
       if (step.finish) {
         // Finishing a goal: the real celebration, then a word about it.

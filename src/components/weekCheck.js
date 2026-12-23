@@ -1,7 +1,7 @@
 /*
   The weekly check on screen (the rules are in lib/weeks.js).
 
-    weekCard(goals, today)   the "How did this week go?" card on the home screen
+    weekCard(goals, today)   the "Did you work on your goals this week?" card on the home screen
     yearGrid(goal, today)    a goal's 53 weeks as squares, plus buttons for the
                              weeks that can still be answered (goal page)
     mountWeekButtons(el, after)  makes the Yes / A bit / No buttons inside el work

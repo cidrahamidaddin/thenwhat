@@ -160,6 +160,10 @@ svg { display: block; }
 .chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .note-card h3 { font-size: 16px; margin-bottom: 4px; }
+/* Room for a month's name and a two-line note from the start, so pressing
+   a month doesn't make the panel taller (on laptops it's centered next to
+   the jar, so a taller panel moved the month buttons up). */
+.note-card { min-height: 100px; }
 .note-text { font-size: 15px; }
 
 /* Test slider (only with ?test in the URL) */

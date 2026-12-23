@@ -38,7 +38,9 @@
 */
 import { t, num, getLang, monthName } from '../lib/i18n.js';
 import { opensOn } from '../screens/letter.js';
-import { YEAR, dayOfYear, getToday } from '../lib/dates.js';
+import { YEAR, DAYS_IN_YEAR, dayOfYear, getToday } from '../lib/dates.js';
+import { jarSvg } from './jar.js';
+import { sampleCheckedIn } from '../lib/sample.js';
 import { setDemoGoal, DEMO_GOAL_ID } from '../lib/store.js';
 import { celebrate } from './dialog.js';
 
@@ -75,10 +77,9 @@ function find(selectors) {
 const letterLink = ['.menu-row[href="#/letter"]', '.topbar a[href="#/letter"]'];
 const field = (name) => `.goal-form .field:has([name="${name}"])`;
 
-// The month whose check-in the jar part shows: a different one each time,
-// from the months of the pretend August that have a note (not April).
-let month = 2;
-const NOTE_MONTHS = [0, 1, 2, 4, 5, 6];
+// The month whose check-in the jar part shows (it has a note in the
+// pretend August's sample data).
+const month = 6; // July
 
 // Example text typed into the goal form, in the app's language.
 const EXAMPLE = {
@@ -480,7 +481,6 @@ export async function startTour() {
 
   const example = EXAMPLE[getLang()] || EXAMPLE.en;
   const total = STEPS.length;
-  month = NOTE_MONTHS[Math.floor(Math.random() * NOTE_MONTHS.length)];
   try {
     await goTo('#/home');
     await centerCard(t('tourWelcomeTitle'), t('tourWelcome'), t('tourStart'));
@@ -497,12 +497,21 @@ export async function startTour() {
         arrived = true;
       }
       if (step.when && !step.when()) continue;
+      // The pretend August: its months have notes. The jar itself keeps
+      // looking like today's until the month is pressed (see below), so it
+      // changes when you'd expect it to.
+      let pretendJar = null;
       if (step.pretend) {
-        dimAll();
-        await sleep(reducedMotion() ? 0 : 300);
         setDemoDate(new Date(YEAR, 7, 20));
-        redraw();
-        await sleep(200);
+        redraw(); // draws the screen straight away, so the swap below is never seen
+        const jarEl = document.querySelector('.jar-screen .jar-big');
+        const countEl = document.querySelector('.jar-screen .jar-count');
+        if (jarEl) {
+          pretendJar = { jarEl, countEl, svg: jarEl.innerHTML, count: countEl?.textContent };
+          const day = Math.min(dayOfYear(getToday()), DAYS_IN_YEAR);
+          jarEl.innerHTML = jarSvg({ day, checkedIn: sampleCheckedIn(getToday()) });
+          if (countEl) countEl.textContent = t('jarCount', num(day), num(DAYS_IN_YEAR));
+        }
       }
 
       if (step.finish) {
@@ -533,6 +542,10 @@ export async function startTour() {
             arrived = true;
           } else {
             button.click();
+            if (pretendJar) { // now the jar shows the pretend year, the month lit up
+              pretendJar.jarEl.innerHTML = pretendJar.svg;
+              if (pretendJar.countEl) pretendJar.countEl.textContent = pretendJar.count;
+            }
             await sleep(reducedMotion() ? 200 : 800); // a moment to see what changed
           }
         }

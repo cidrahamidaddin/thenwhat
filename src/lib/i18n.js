@@ -431,9 +431,12 @@ const STRINGS = {
     tourWelcome: 'Most New Year’s goals are forgotten by February. This app keeps yours with you all through 2027, for the other 364 days too. Here’s a quick tour of how it works.',
     tourHome: 'This is your home screen. It shows today’s date, how far into 2027 you are, and when your next check-in is.',
     tourJar: 'This jar is your year. Every day of 2027 drops one marble into it. Let’s open it.',
-    tourJarFull: 'Here’s how your jar could look by August: one marble for every day so far, and a new color for each month.',
-    tourMonths: 'At the end of each month you check in: how did it go? You can write a short note too. Here’s yours from March.',
-    tourLayer: 'And March’s marbles light up in the jar. Every month you check in becomes a layer of your jar.',
+    tourJarNow: (day) => (day < 1
+      ? 'Here’s your jar today. It’s empty for now: the first marble drops in on January 1.'
+      : `Here’s your jar today: ${day === 1 ? 'one marble' : `${day} marbles`}, one for every day of 2027 so far.`),
+    tourJarFull: 'Let’s jump ahead to August, to see it fill up: one marble for every day, and a new color for each month.',
+    tourMonths: (m) => `At the end of each month you check in: how did it go? You can write a short note too. Here’s one from ${m}.`,
+    tourLayer: (m) => `And ${m}’s marbles light up in the jar. Every month you check in becomes a layer of your jar.`,
     tourAdd: 'Now, your goals. Tap + to add one.',
     tourTitleField: 'First, write your goal. Short and clear works best.',
     tourKinds: 'Then choose how you’ll track it. There are three kinds: yes or no, a number, or steps.',
@@ -846,9 +849,12 @@ const STRINGS = {
     tourWelcome: 'معظم أهداف السنة الجديدة تُنسى قبل فبراير. هذا التطبيق يُبقي أهدافك معك طوال عام ٢٠٢٧، في باقي الأيام الـ٣٦٤ أيضًا. إليك جولة سريعة لترى كيف يعمل.',
     tourHome: 'هذه شاشتك الرئيسية. تعرض تاريخ اليوم، وأين وصلت من عام ٢٠٢٧، وموعد متابعتك القادمة.',
     tourJar: 'هذه الجرة هي سنتك. كل يوم من ٢٠٢٧ تسقط فيها كرة واحدة. لنفتحها.',
-    tourJarFull: 'هكذا قد تبدو جرتك في أغسطس: كرة لكل يوم مضى، ولون جديد لكل شهر.',
-    tourMonths: 'في نهاية كل شهر تتابع: كيف كان شهرك؟ ويمكنك كتابة ملاحظة قصيرة أيضًا. هذه ملاحظتك من مارس.',
-    tourLayer: 'وتضيء كرات مارس في الجرة. كل شهر تتابعه يصبح طبقة في جرتك.',
+    tourJarNow: (day) => (day < 1
+      ? 'هذه جرتك اليوم. فارغة الآن: أول كرة تسقط فيها يوم ١ يناير.'
+      : `هذه جرتك اليوم، اليوم ${arNum(day)}: كرة لكل يوم مضى من ٢٠٢٧.`),
+    tourJarFull: 'لنقفز إلى أغسطس لنراها تمتلئ: كرة لكل يوم، ولون جديد لكل شهر.',
+    tourMonths: (m) => `في نهاية كل شهر تتابع: كيف كان شهرك؟ ويمكنك كتابة ملاحظة قصيرة أيضًا. هذه ملاحظة من ${m}.`,
+    tourLayer: (m) => `وتضيء كرات ${m} في الجرة. كل شهر تتابعه يصبح طبقة في جرتك.`,
     tourAdd: 'والآن أهدافك. اضغط على + لتضيف هدفًا.',
     tourTitleField: 'أولًا، اكتب هدفك. الأقصر والأوضح أفضل.',
     tourKinds: 'ثم اختر كيف ستتابعه. هناك ثلاثة أنواع: نعم أو لا، أو رقم، أو خطوات.',

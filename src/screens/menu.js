@@ -60,7 +60,7 @@ export function renderMenu() {
     </nav>` : ''}
 
     <nav class="card menu-list" aria-label="${t('more')}">
-      <a class="menu-row phone-only" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
+      <a class="menu-row" href="#/letter"><span>${t('letterTitle')}</span>${chevron}</a>
       <a class="menu-row" href="#/share"><span>${t('shareGoals', num(YEAR))}</span>${chevron}</a>
       <a class="menu-row tour-replay" href="#/home"><span>${t('tourReplay')}</span>${chevron}</a>
       <a class="menu-row" href="#/settings"><span>${t('settings')}</span>${chevron}</a>

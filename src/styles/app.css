@@ -564,8 +564,6 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
   .topbar.wide-back .topbar-back { display: grid; margin-inline-end: 8px; }
   /* The profile button, highlighted while you're on the profile page. */
   .topbar-profile[aria-current="page"], .topbar-search[aria-current="page"], .topbar-bell[aria-current="page"] { background: var(--track); border-color: var(--accent); }
-  /* "Letter to future me" is in the header links, so the menu doesn't repeat it. */
-  .phone-only { display: none !important; }
 
   .topbar-nav { display: flex; gap: 4px; margin-inline-start: 28px; }
   .topbar-nav a {
@@ -779,7 +777,7 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .tour-spot {
   position: fixed; border-radius: 18px;
   box-shadow: 0 0 0 200vmax rgba(10, 20, 20, 0.62), 0 0 0 3px var(--accent) inset;
-  transition: left 0.45s, top 0.45s, width 0.45s, height 0.45s, border-radius 0.45s;
+  transition: left 0.45s, top 0.45s, width 0.45s, height 0.45s, border-radius 0.45s, box-shadow 0.3s, background 0.3s;
   transition-timing-function: cubic-bezier(0.3, 0.7, 0.3, 1);
   pointer-events: none;
 }
@@ -790,7 +788,6 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
   position: fixed; left: 50%; translate: -50% 0;
   width: min(380px, calc(100vw - 32px));
   padding: 18px 18px 14px; border-radius: 18px;
-  overflow: hidden; /* keeps the countdown bar inside the rounded corners */
   background: var(--card); color: var(--text);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
   opacity: 0; transition: opacity 0.26s; /* fades only: it never slides while you read */
@@ -808,7 +805,6 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 /* Skip always on the start side and Next on the end side, on every card,
    so a quick tap on Next never lands on Skip. */
 .tour-card.centered .tour-actions { justify-content: center; gap: 16px; margin-top: 14px; }
-.tour-card.centered.auto .tour-actions { justify-content: space-between; }
 .tour-count { font-size: 13px; color: var(--text-soft); }
 .tour-skip, .tour-next {
   min-height: var(--tap); min-width: var(--tap); padding: 0 10px;
@@ -818,10 +814,8 @@ body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 .tour-skip { color: var(--text-soft); }
 .tour-next { padding: 0 18px; color: var(--on-accent); background: var(--accent); }
 .tour-next.btn-primary { margin: 0; padding: 0 26px; min-height: 48px; }
-/* Counts down the time before the trailer goes on by itself. */
-.tour-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--border); }
-.tour-timer span { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
-[dir="rtl"] .tour-timer span { transform-origin: right; }
+/* Just arrived on a screen: no dark layer for a moment, so you see the page. */
+.tour-spot.clear, [data-theme="dark"] .tour-spot.clear { box-shadow: none; background: transparent; }
 .tour-arrow {
   position: fixed; z-index: 2; width: 40px; height: 56px; opacity: 0; /* above the card */
   fill: none; stroke: #F2D06B; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
@@ -1237,3 +1231,15 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 @media (min-width: 960px) { .topbar .topbar-bell, .topbar .topbar-profile { margin-inline-start: -4px; } }
 /* The bell's number, on the smaller circle's top corner (22 − 18·cos45° ≈ 9.3px in). */
 .topbar .badge { top: 9.3px; inset-inline-end: 9.3px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
+
+/* The tour's text card isn't inside #app, so the big-screen zoom doesn't
+   reach it: size it up by the same amount (--z) by hand. */
+@media (min-width: 1800px) {
+  .tour-card { width: min(calc(380px * var(--z)), calc(100vw - 32px)); padding: calc(18px * var(--z)) calc(18px * var(--z)) calc(14px * var(--z)); border-radius: calc(18px * var(--z)); }
+  .tour-card.centered { padding: calc(24px * var(--z)) calc(20px * var(--z)) calc(20px * var(--z)); }
+  .tour-text, .tour-card.centered .tour-text { font-size: calc(16px * var(--z)); }
+  .tour-heading { font-size: calc(22px * var(--z)); }
+  .tour-count { font-size: calc(13px * var(--z)); }
+  .tour-skip, .tour-next { font-size: calc(15px * var(--z)); min-height: calc(44px * var(--z)); padding-inline: calc(14px * var(--z)); border-radius: calc(12px * var(--z)); }
+  .tour-next.btn-primary { min-height: calc(48px * var(--z)); padding-inline: calc(26px * var(--z)); }
+}

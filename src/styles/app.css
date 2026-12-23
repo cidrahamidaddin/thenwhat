@@ -1156,3 +1156,81 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
   .nf-orbit, .nf-marble, .nf-lid, .nf-ring { animation: none; }
   .nf-ring { opacity: 0.5; }
 }
+
+/* ---------- Weekly check (src/components/weekCheck.js) ---------- */
+.week-card { margin: 12px 0 4px; }
+@media (min-width: 960px) { .home-main > .week-card:first-child { margin-top: 0; } }
+.week-card h3 { font-size: 17px; }
+.wk-part + .wk-part { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.wk-missed h3 { color: var(--cat-personal); }
+/* One line per goal: its name, then the three buttons. */
+.wk-row { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+.wk-title { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+@media (max-width: 359px) { .wk-row { grid-template-columns: 1fr; gap: 6px; } }
+.wk-title .meta { display: block; font-weight: 400; margin-top: 2px; }
+.wk-buttons { display: grid; grid-template-columns: repeat(3, minmax(58px, auto)); gap: 6px; }
+.wk-btn {
+  min-height: var(--tap); border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--track); color: var(--text);
+  font: 600 14px var(--font-body); padding: 0 12px; white-space: nowrap;
+}
+.wk-btn.wk-yes[aria-pressed="true"] { background: #6AB0AF; border-color: #6AB0AF; color: #10302F; }
+.wk-btn.wk-bit[aria-pressed="true"] { background: #F2D06B; border-color: #F2D06B; color: #3B300A; }
+.wk-btn.wk-no[aria-pressed="true"] { background: #F5A89A; border-color: #F5A89A; color: #43201A; }
+@media (hover: hover) { .wk-btn[aria-pressed="false"]:hover { background: var(--press); } }
+
+/* All answered: one thin line that opens to change an answer. */
+.week-done { padding: 0; }
+.week-done summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: var(--tap); padding: 0 16px; cursor: pointer; list-style: none;
+  font-weight: 600; font-size: 14px;
+}
+.week-done summary::-webkit-details-marker { display: none; }
+.week-done summary span:first-child::before { content: "✓"; color: var(--accent); margin-inline-end: 8px; }
+.wk-change { color: var(--accent); }
+.week-done[open] .wk-change { visibility: hidden; }
+.week-done .wk-part { padding: 0 16px 16px; }
+.week-done .wk-row:first-child { margin-top: 0; }
+
+/* The year grid on a goal's page: 53 weeks, 18 to a row. */
+.week-section { margin-top: 12px; }
+.wk-grid { display: grid; grid-template-columns: repeat(18, 1fr); gap: 4px; margin: 10px 0 8px; }
+.wk-sq { aspect-ratio: 1; border-radius: 3px; background: var(--track); }
+.wk-sq-yes { background: #6AB0AF; }
+.wk-sq-bit { background: #F2D06B; }
+.wk-sq-no { background: #F5A89A; }
+.wk-sq-now { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.wk-sq-future { background: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+.wk-legend { display: flex; flex-wrap: wrap; gap: 14px; }
+.wk-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.wk-legend .wk-sq { display: inline-block; width: 10px; height: 10px; }
+.week-section .wk-row { border-top: 1px solid var(--border); padding-top: 12px; }
+
+/* ---------- Smaller top-bar buttons (search, bell, account) ----------
+   The circle you see is 36px; the part you can tap stays 44px. */
+.topbar .topbar-search, .topbar .topbar-bell, .topbar .topbar-profile {
+  position: relative; isolation: isolate; background: transparent; border: 0;
+}
+.topbar .topbar-search::before, .topbar .topbar-bell::before, .topbar .topbar-profile::before {
+  content: ""; position: absolute; inset: 4px; z-index: -1; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--border);
+}
+.topbar .topbar-search svg, .topbar .topbar-bell svg, .topbar .topbar-profile > svg { width: 19px; height: 19px; }
+.topbar .topbar-search:active, .topbar .topbar-bell:active, .topbar .topbar-profile:active { background: transparent; }
+.topbar .topbar-search:active::before, .topbar .topbar-bell:active::before { background: var(--track); }
+@media (hover: hover) {
+  .topbar .topbar-search:hover, .topbar .topbar-bell:hover, .topbar .topbar-profile:hover { background: transparent; }
+  .topbar .topbar-search:hover::before, .topbar .topbar-bell:hover::before, .topbar .topbar-profile:hover::before { background: var(--track); }
+}
+.topbar .topbar-search[aria-current="page"], .topbar .topbar-bell[aria-current="page"], .topbar .topbar-profile[aria-current="page"] { background: transparent; }
+.topbar .topbar-search[aria-current="page"]::before, .topbar .topbar-bell[aria-current="page"]::before,
+.topbar .topbar-profile[aria-current="page"]::before { background: var(--track); border-color: var(--accent); }
+.topbar .topbar-profile:has(.avatar) { padding: 4px; overflow: visible; }
+.topbar .topbar-profile .avatar { width: 36px; height: 36px; font-size: 15px; border-radius: 50%; }
+.topbar .topbar-profile[aria-current="page"] .avatar { box-shadow: 0 0 0 2px var(--accent); }
+/* The circles are smaller, so less space between the buttons. */
+.topbar .topbar-bell, .topbar .topbar-profile { margin-inline-start: -8px; }
+@media (min-width: 960px) { .topbar .topbar-bell, .topbar .topbar-profile { margin-inline-start: -4px; } }
+/* The bell's number, on the smaller circle's top corner (22 − 18·cos45° ≈ 9.3px in). */
+.topbar .badge { top: 9.3px; inset-inline-end: 9.3px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }

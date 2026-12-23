@@ -19,7 +19,7 @@
   away and sync to the server in the background (they also work offline).
 */
 import {
-  collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, arrayUnion, getDocsFromServer,
+  collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, arrayUnion, getDocsFromServer,
   query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, auth, usingEmulator } from './firebase.js';
@@ -345,7 +345,8 @@ export function addGoal(goal) {
 export function updateGoal(id, changes) {
   if (id === DEMO_GOAL_ID) return;
   const old = getGoal(id);
-  const saved = clean({ ...changes, createdAt: old?.createdAt || new Date().toISOString() });
+  // The weekly answers aren't in the edit form, so keep them.
+  const saved = clean({ weeks: old?.weeks, ...changes, createdAt: old?.createdAt || new Date().toISOString() });
   goals = goals.map((g) => (g.id === id ? { id, ...saved } : g));
   setDoc(goalDoc(id), saved).catch(report);
   rememberCategory(changes.category);
@@ -395,6 +396,16 @@ export function setGoalHidden(id, hidden) {
   const { id: _, ...rest } = goal;
   if (hidden) rest.hidden = true; else delete rest.hidden;
   updateGoal(id, rest);
+}
+
+// The weekly check (see weeks.js): save one goal's answer for week n.
+// The answer is 'yes', 'bit' or 'no'. Only "weeks.<n>" changes on the
+// server; the rest of the goal stays as it is.
+export function setWeekAnswer(id, n, answer) {
+  if (id === DEMO_GOAL_ID) return;
+  goals = goals.map((g) => (g.id === id ? { ...g, weeks: { ...g.weeks, [n]: answer } } : g));
+  updateDoc(goalDoc(id), { [`weeks.${n}`]: answer }).catch(report);
+  onChange();
 }
 
 export function deleteGoal(id) {

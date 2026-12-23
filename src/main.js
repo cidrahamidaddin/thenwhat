@@ -32,10 +32,10 @@ import {
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
 import { sampleCheckedIn, sampleNotes } from './lib/sample.js';
-import { renderHome } from './screens/home.js';
+import { renderHome, mountHome } from './screens/home.js';
 import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
-import { renderGoalView } from './screens/goalView.js';
+import { renderGoalView, mountGoalView } from './screens/goalView.js';
 import { renderProfile, mountProfile } from './screens/profile.js';
 import { renderSearch, mountSearch } from './screens/search.js';
 import { renderPerson, mountPerson } from './screens/person.js';
@@ -87,7 +87,7 @@ const loadingScreen = () => `<div class="screen loading loader" aria-busy="true"
 
 // ---- Routes ------------------------------------------------------------------
 const routes = {
-  '/home': () => renderHome(context(today())),
+  '/home': () => ({ html: renderHome(context(today())), mount: mountHome }),
   '/jar': () => {
     const ctx = context(today());
     return {
@@ -101,7 +101,9 @@ const routes = {
   // "#/goal/new" adds a goal, "#/goal/<id>" shows one, "#/goal/<id>/edit" edits it
   '/goal': (rest) => {
     const id = rest[0] || 'new';
-    if (id !== 'new' && id !== 'steal' && rest[1] !== 'edit') return renderGoalView(id);
+    if (id !== 'new' && id !== 'steal' && rest[1] !== 'edit') {
+      return { html: renderGoalView(id, today()), mount: (root) => mountGoalView(root, today()) };
+    }
     return { html: renderEditor(id, today()), mount: (root) => mountEditor(root, { leaveTo }) };
   },
   '/menu': () => ({ html: renderMenu(), mount: mountMenu }),

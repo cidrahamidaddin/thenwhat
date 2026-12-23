@@ -1,6 +1,9 @@
 /*
-  Home screen: the top card (jar + date + next check-in) and the goal list.
-  renderHome() returns an HTML string; main.js puts it on the page.
+  Home screen: the top card (jar + date + next check-in), the weekly check
+  card (components/weekCheck.js) and the goal list.
+  renderHome() returns an HTML string; main.js puts it on the page, then
+  calls mountHome() to make the weekly check's buttons work.
+  ("Add from a list" lives on the new-goal screen.)
 */
 import {
   YEAR, DAYS_IN_YEAR, dayOfYear, daysBetween, nextCheckIn,
@@ -10,12 +13,11 @@ import { jarSvg } from '../components/jar.js';
 import { categoryColor, progress, isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
+import { weekCard, mountWeekButtons } from '../components/weekCheck.js';
 import { t, num, categoryLabel, dateFull } from '../lib/i18n.js';
 
 const icons = {
   plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
-  // a tray with an arrow going in: "add from a list"
-  import: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>`,
   chevron: `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
 };
 
@@ -107,10 +109,6 @@ function emptyGoals() {
   <a class="card empty" href="#/goal/new">
     <h3>${t('addFirstTitle')}</h3>
     <p class="meta">${t('addFirstText')}</p>
-  </a>
-  <a class="card empty empty-import" href="#/import">
-    <h3>${t('importTitle')}</h3>
-    <p class="meta">${t('importEmpty')}</p>
   </a>`;
 }
 
@@ -140,6 +138,7 @@ export function renderHome({ today, goals, checkedIn }) {
       </div>
 
       <div class="home-main">
+        ${weekCard(goals, today)}
         <div class="section-head">
           <h2>${t('yourGoals')}</h2>
           <a class="icon-btn" href="#/goal/new" aria-label="${t('addGoal')}" title="${t('addGoal')}">${icons.plus}</a>
@@ -148,11 +147,14 @@ export function renderHome({ today, goals, checkedIn }) {
         <div class="goal-list">
           ${goals.length ? active.map((g) => goalCard(g)).join('') : emptyGoals()}
         </div>
-        ${goals.length ? `<a class="import-link" href="#/import">${icons.import}<span>${t('importLink')}</span></a>` : ''}
         ${finished.length ? `
         <h2 class="done-heading">${t('completedHeading')}</h2>
         <div class="goal-list">${finished.map((g) => goalCard(g)).join('')}</div>` : ''}
       </div>
     </div>
   </div>`;
+}
+
+export function mountHome(root) {
+  mountWeekButtons(root.querySelector('.week-card'));
 }

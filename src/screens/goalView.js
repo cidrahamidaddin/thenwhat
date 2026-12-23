@@ -6,13 +6,17 @@
   here can be changed by accident. The Edit button (pencil) at the top
   opens the form ("#/goal/<id>/edit"), where the goal can be changed and
   its progress updated.
+
+  Underneath: the weekly check's year grid, with buttons for this week and
+  last week (components/weekCheck.js).
 */
-import { getGoal, getStealCount } from '../lib/store.js';
+import { getGoal, getStealCount, DEMO_GOAL_ID } from '../lib/store.js';
 import { categoryColor, isComplete } from '../lib/goals.js';
 import { goalDetail } from './home.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, categoryLabel, dateFull } from '../lib/i18n.js';
+import { yearGrid, mountWeekButtons } from '../components/weekCheck.js';
 
 const icons = {
   pencil: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>`,
@@ -52,7 +56,7 @@ function notFound() {
   </div>`;
 }
 
-export function renderGoalView(id) {
+export function renderGoalView(id, today) {
   const goal = getGoal(id);
   if (!goal) return notFound();
   const done = isComplete(goal);
@@ -81,6 +85,17 @@ export function renderGoalView(id) {
       </div>` : ''}
       ${dates.length ? `<p class="meta view-dates">${dates.join(' · ')}</p>` : ''}
     </section>
+    ${id === DEMO_GOAL_ID ? '' : `<section class="card week-section" data-goal="${escapeHtml(id)}" ${yearGrid(goal, today) ? '' : 'hidden'}>${yearGrid(goal, today)}</section>`}
     <p class="meta view-hint">${t('viewHint')}</p>
   </div>`;
+}
+
+// The answer buttons redraw the year grid in place (the rest of the page
+// stays as it is).
+export function mountGoalView(root, today) {
+  const section = root.querySelector('.week-section');
+  mountWeekButtons(section, () => {
+    const goal = getGoal(section.dataset.goal);
+    if (goal) section.innerHTML = yearGrid(goal, today);
+  });
 }

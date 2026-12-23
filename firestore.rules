@@ -59,8 +59,10 @@ service cloud.firestore {
     // A goal must look like what the app saves, with sensible sizes,
     // so nobody can stuff huge or strange data into the database.
     function validGoal(data) {
-      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt', 'hidden'])
+      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt', 'hidden', 'weeks'])
         && (!('hidden' in data) || data.hidden is bool)
+        // The weekly check: { "<week 1-53>": "yes" | "bit" | "no" }.
+        && (!('weeks' in data) || (data.weeks is map && data.weeks.size() <= 53))
         && data.title is string && data.title.size() > 0 && data.title.size() <= 80
         && data.kind in ['number', 'steps', 'yesno']
         && data.category is string && data.category.size() > 0 && data.category.size() <= 40

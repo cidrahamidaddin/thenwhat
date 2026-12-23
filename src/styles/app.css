@@ -1216,12 +1216,15 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
   content: ""; position: absolute; inset: 4px; z-index: -1; border-radius: 50%;
   background: var(--card); border: 1px solid var(--border);
 }
-.topbar .topbar-search svg, .topbar .topbar-bell svg, .topbar .topbar-profile > svg { width: 19px; height: 19px; }
+/* Search and bell: a filled circle like the account picture, so all three
+   look the same size (an outline alone looks smaller than a filled disc). */
+.topbar .topbar-search::before, .topbar .topbar-bell::before { background: var(--track); border-color: transparent; }
+.topbar .topbar-search svg, .topbar .topbar-bell svg, .topbar .topbar-profile > svg { width: 20px; height: 20px; }
 .topbar .topbar-search:active, .topbar .topbar-bell:active, .topbar .topbar-profile:active { background: transparent; }
-.topbar .topbar-search:active::before, .topbar .topbar-bell:active::before { background: var(--track); }
+.topbar .topbar-search:active::before, .topbar .topbar-bell:active::before { background: var(--border); }
 @media (hover: hover) {
   .topbar .topbar-search:hover, .topbar .topbar-bell:hover, .topbar .topbar-profile:hover { background: transparent; }
-  .topbar .topbar-search:hover::before, .topbar .topbar-bell:hover::before, .topbar .topbar-profile:hover::before { background: var(--track); }
+  .topbar .topbar-search:hover::before, .topbar .topbar-bell:hover::before, .topbar .topbar-profile:hover::before { background: var(--border); }
 }
 .topbar .topbar-search[aria-current="page"], .topbar .topbar-bell[aria-current="page"], .topbar .topbar-profile[aria-current="page"] { background: transparent; }
 .topbar .topbar-search[aria-current="page"]::before, .topbar .topbar-bell[aria-current="page"]::before,

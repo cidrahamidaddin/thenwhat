@@ -1,6 +1,7 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   },
   "hosting": {
     "site": "thenwhat",
@@ -64,23 +65,9 @@
     "firestore": {
       "port": 8080
     },
-    "functions": {
-      "port": 5001
-    },
     "ui": {
       "enabled": false
     },
     "singleProjectMode": true
-  },
-  "functions": [
-    {
-      "source": "functions",
-      "codebase": "default",
-      "ignore": [
-        "node_modules",
-        ".git",
-        "*.log"
-      ]
-    }
-  ]
+  }
 }

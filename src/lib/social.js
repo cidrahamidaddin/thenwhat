@@ -16,6 +16,7 @@
   from requests to followers, in one batch) or decline (deletes it).
   The security rules check every step (firestore.rules).
 */
+import { notifyServer } from './push.js';
 import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, setDoc,
 } from 'firebase/firestore';
@@ -96,6 +97,7 @@ export async function follow(me, target, isPrivate) {
   // unfollowing doesn't send another (the rules refuse it), so it's fine
   // if this fails.
   if (!isPrivate) notify(target, 'follow', me);
+  else notifyServer(target, 'request'); // a phone notification, if they have them on
   return isPrivate ? 'requested' : 'following';
 }
 
@@ -129,7 +131,7 @@ export async function decline(me, fid) {
 function notify(to, type, from, goal) {
   const id = goal ? `${type}_${goal}_${from}` : `${type}_${from}`;
   setDoc(doc(db, 'users', to, 'notifications', id), { type, from, at: now(), read: false, ...(goal ? { goal } : {}) })
-    .catch(() => { /* already told them before */ });
+    .then(() => notifyServer(to, type, goal), () => { /* already told them before */ });
 }
 
 // ---- Blocking and reporting ---------------------------------------------------

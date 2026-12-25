@@ -1,86 +1,158 @@
 /*
-  Phone notifications on this device ("push").
+  Phone notifications on this device ("web push").
 
   Turning them on (Settings):
-   1. the phone asks "Allow notifications?" (only after you press the switch)
-   2. Firebase Cloud Messaging gives this device a token: an address that
-      notifications can be sent to
-   3. the token is saved at users/{uid}/pushTokens/{token}
-  The server (functions/index.js) sends to every token saved there when
-  someone follows you, asks to follow you, or steals a goal; the service
-  worker (public/sw.js) shows it.
+   1. the phone asks "Allow notifications?" (only after you press a switch)
+   2. the browser gives a "subscription": an address at Google, Apple or
+      Mozilla that only our server can send to (VAPID_PUBLIC proves it's us)
+   3. it's saved at users/{uid}/pushSubs/{id}, with which kinds you want
+      (social: follows and requests; reminders) and your time zone
+  The server (worker/, on Cloudflare) sends to it; the service worker
+  (public/sw.js) shows the notification.
 
-  Turning them off, or signing out, deletes this device's token, so a
-  shared phone doesn't keep getting your notifications.
+  Instant ones: after the app saves a notification for someone, it asks
+  the server to send it (notifyServer below). The server checks the
+  notification is really in the database first.
+
+  Turning both off, or signing out, deletes this device's subscription,
+  so a shared phone doesn't keep getting your notifications.
 
   iPhone: Safari only allows notifications for apps added to the Home
   Screen (iOS 16.4 and newer).
 */
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
-import { app, db, usingEmulator } from './firebase.js';
+import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { auth, db, usingEmulator } from './firebase.js';
+import { VAPID_PUBLIC, PUSH_SERVER } from './pushConfig.js';
 
-const KEY = (uid) => `thenwhat.pushToken.${uid}`;
+const KEY = (uid) => `thenwhat.pushSub.${uid}`;
+const server = () => (usingEmulator ? 'http://127.0.0.1:8787' : PUSH_SERVER);
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-// 'on' | 'off' | 'blocked' (said no before) | 'install' (iPhone, not on the
-// Home Screen yet) | 'unsupported'
-export function pushState(uid) {
+// 'ready' | 'blocked' (said no before) | 'install' (iPhone, not on the Home
+// Screen yet) | 'unsupported' | 'soon' (the server isn't set up yet)
+export function pushState() {
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
     return isIos() && !installed() ? 'install' : 'unsupported';
   }
+  if (!usingEmulator && (!VAPID_PUBLIC || !PUSH_SERVER)) return 'soon';
   if (Notification.permission === 'denied') return 'blocked';
-  return localStorage.getItem(KEY(uid)) && Notification.permission === 'granted' ? 'on' : 'off';
+  return 'ready';
 }
 
-// Firebase's messaging code is only loaded when it's needed.
-async function messaging() {
-  const m = await import('firebase/messaging');
-  if (!(await m.isSupported())) throw new Error('unsupported');
-  return { m, messaging: m.getMessaging(app) };
+// Which kinds are on for this device: { social, reminders }
+export function pushChoices(uid) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY(uid)));
+    if (saved && Notification.permission === 'granted') return { social: !!saved.social, reminders: !!saved.reminders };
+  } catch { /* nothing saved */ }
+  return { social: false, reminders: false };
 }
 
-export async function enablePush(uid) {
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off';
-  let token;
+const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const toB64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function subscription() {
   if (usingEmulator) {
-    token = `test-${Math.random().toString(36).slice(2)}`; // no real phone in tests
-  } else {
-    const { m, messaging: msg } = await messaging();
-    const reg = await navigator.serviceWorker.ready; // our own service worker shows them
-    token = await m.getToken(msg, { serviceWorkerRegistration: reg });
+    // No real push service in tests: a pretend subscription (tests can
+    // give their own, to check what the server sends).
+    if (window.__testPushSub) return window.__testPushSub;
+    const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    return {
+      endpoint: `http://127.0.0.1:9911/push/${Math.random().toString(36).slice(2)}`,
+      p256dh: toB64u(await crypto.subtle.exportKey('raw', pair.publicKey)),
+      auth: toB64u(crypto.getRandomValues(new Uint8Array(16))),
+    };
   }
-  await setDoc(doc(db, 'users', uid, 'pushTokens', token), { at: new Date().toISOString() });
-  localStorage.setItem(KEY(uid), token);
-  return 'on';
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription())
+    || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(VAPID_PUBLIC) }));
+  const json = sub.toJSON();
+  return { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth };
+}
+
+// The document id: a short fingerprint of the address, so the same device
+// always lands on the same document.
+async function idFor(endpoint) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(hash)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// When the server sends reminders to this device: 8pm here, as a minute of
+// the day in UTC, plus 0-50 minutes (picked by the device's id) so not
+// everyone is sent to in the same run.
+function slotFor(id) {
+  const eight = new Date();
+  eight.setHours(20, 0, 0, 0);
+  const utc = eight.getUTCHours() * 60 + eight.getUTCMinutes();
+  const spread = (parseInt(id.slice(0, 4), 16) % 6) * 10;
+  return Math.floor(((utc + spread) % 1440) / 10) * 10;
+}
+
+async function save(uid, sub, choices) {
+  const id = await idFor(sub.endpoint);
+  await setDoc(doc(db, 'users', uid, 'pushSubs', id), {
+    endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth,
+    social: choices.social, reminders: choices.reminders,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Riyadh',
+    slot: slotFor(id),
+    at: new Date().toISOString(),
+  });
+  localStorage.setItem(KEY(uid), JSON.stringify({ id, ...choices }));
+}
+
+// Turn a kind on or off for this device. Returns the new choices.
+export async function setPush(uid, choices) {
+  if (!choices.social && !choices.reminders) {
+    await disablePush(uid);
+    return choices;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'blocked' : 'dismissed');
+  await save(uid, await subscription(), choices);
+  return choices;
 }
 
 export async function disablePush(uid) {
-  const token = localStorage.getItem(KEY(uid));
-  if (!token) return;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY(uid))); } catch { /* none */ }
   localStorage.removeItem(KEY(uid));
-  await deleteDoc(doc(db, 'users', uid, 'pushTokens', token)).catch(() => {});
-  if (!usingEmulator) {
-    try { const { m, messaging: msg } = await messaging(); await m.deleteToken(msg); } catch { /* already gone */ }
+  if (saved?.id) await deleteDoc(doc(db, 'users', uid, 'pushSubs', saved.id)).catch(() => {});
+  if (!usingEmulator && 'serviceWorker' in navigator) {
+    try { await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch { /* gone */ }
   }
 }
 
-// The token can change (the browser renews it now and then): on each open,
-// if notifications are on, make sure the current one is the one saved.
+// On each open: the browser can renew the address, and you may have moved
+// time zone. If notifications are on, save them again as they are now.
 export async function refreshPush(uid) {
-  if (usingEmulator || pushState(uid) !== 'on') return;
+  const choices = pushChoices(uid);
+  if (pushState() !== 'ready' || (!choices.social && !choices.reminders)) return;
   try {
-    const { m, messaging: msg } = await messaging();
-    const reg = await navigator.serviceWorker.ready;
-    const token = await m.getToken(msg, { serviceWorkerRegistration: reg });
-    const old = localStorage.getItem(KEY(uid));
-    if (token && token !== old) {
-      await setDoc(doc(db, 'users', uid, 'pushTokens', token), { at: new Date().toISOString() });
-      if (old) await deleteDoc(doc(db, 'users', uid, 'pushTokens', old)).catch(() => {});
-      localStorage.setItem(KEY(uid), token);
-    }
+    const saved = JSON.parse(localStorage.getItem(KEY(uid)));
+    const sub = await subscription();
+    const id = await idFor(sub.endpoint);
+    if (saved?.id && saved.id !== id) await deleteDoc(doc(db, 'users', uid, 'pushSubs', saved.id)).catch(() => {});
+    const current = await getDoc(doc(db, 'users', uid, 'pushSubs', id)).catch(() => null);
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!current?.exists() || current.get('tz') !== tz || current.get('slot') !== slotFor(id)) await save(uid, sub, choices);
   } catch (err) {
     console.warn('Checking notifications failed:', err);
   }
+}
+
+// Ask the server to send someone the notification we just saved for them.
+// If it fails, they still see it in the app.
+export async function notifyServer(to, type, goal) {
+  const url = server();
+  if (!url || !auth.currentUser) return;
+  try {
+    const token = await auth.currentUser.getIdToken();
+    await fetch(`${url}/notify`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, type, ...(goal ? { goal } : {}) }),
+      keepalive: true,
+    });
+  } catch { /* the bell still has it */ }
 }

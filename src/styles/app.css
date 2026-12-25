@@ -1273,5 +1273,6 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 
 /* Settings: phone notifications */
 .push-section .switch-row { margin-top: 8px; }
+.push-section .switch-row + .switch-row { margin-top: 14px; }
 .push-section input[role="switch"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .push-why { margin-top: 6px; }

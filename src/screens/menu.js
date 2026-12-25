@@ -8,7 +8,7 @@
 import { startTour } from '../components/tour.js';
 import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
-import { pushState, enablePush, disablePush } from '../lib/push.js';
+import { pushState, pushChoices, setPush } from '../lib/push.js';
 import { getThemeChoice, setThemeChoice } from '../lib/theme.js';
 import { saveLang, getMe, getBlockedIds } from '../lib/store.js';
 import { avatar } from '../components/avatar.js';
@@ -127,19 +127,23 @@ export function renderSettings() {
 
 // Phone notifications: a switch, or why it can't be turned on here.
 function pushSection() {
-  const state = pushState(auth.currentUser.uid);
-  const why = { install: 'pushInstall', blocked: 'pushBlocked', unsupported: 'pushUnsupported' }[state];
+  const state = pushState();
+  const on = pushChoices(auth.currentUser.uid);
+  const why = { install: 'pushInstall', blocked: 'pushBlocked', unsupported: 'pushUnsupported', soon: 'pushSoon' }[state];
+  const row = (kind, title, help) => `
+      <label class="switch-row">
+        <span class="switch-text">
+          <span class="switch-title">${t(title)}</span>
+          <span class="meta">${t(help)}</span>
+        </span>
+        <input type="checkbox" role="switch" class="push-switch" data-kind="${kind}" ${on[kind] && !why ? 'checked' : ''} ${why ? 'disabled' : ''}>
+      </label>`;
   return `
     <section class="menu-section push-section">
       <h2 class="label">${t('pushTitle')}</h2>
-      <label class="switch-row">
-        <span class="switch-text">
-          <span class="switch-title">${t('pushSwitch')}</span>
-          <span class="meta">${t('pushHelp')}</span>
-        </span>
-        <input type="checkbox" role="switch" class="push-switch" ${state === 'on' ? 'checked' : ''} ${why ? 'disabled' : ''}>
-      </label>
-      ${why ? `<p class="meta push-why">${t(why)}</p>` : ''}
+      ${row('social', 'pushSocial', 'pushSocialHelp')}
+      ${row('reminders', 'pushReminders', 'pushRemindersHelp')}
+      <p class="meta push-why">${why ? t(why) : t('pushDevice')}</p>
       <p class="meta setting-error" role="alert" hidden>${t('settingFailed')}</p>
     </section>`;
 }
@@ -154,23 +158,25 @@ export function mountSettings(root, redraw) {
     });
   });
 
-  const pushSwitch = root.querySelector('.push-switch');
-  pushSwitch?.addEventListener('change', async () => {
+  // Phone notifications: either switch asks for permission the first time.
+  root.querySelectorAll('.push-switch').forEach((sw) => sw.addEventListener('change', async () => {
     const uid = auth.currentUser.uid;
     const error = root.querySelector('.push-section .setting-error');
     error.hidden = true;
-    pushSwitch.disabled = true;
+    const switches = [...root.querySelectorAll('.push-switch')];
+    const choices = Object.fromEntries(switches.map((s) => [s.dataset.kind, s.checked]));
+    switches.forEach((s) => { s.disabled = true; });
     try {
-      if (pushSwitch.checked) await enablePush(uid);
-      else await disablePush(uid);
-      redraw(); // shows the switch as it really is now (or why it can't be on)
+      await setPush(uid, choices);
+      redraw(); // shows the switches as they really are now
     } catch (err) {
+      if (err.message === 'blocked' || err.message === 'dismissed') { redraw(); return; }
       console.error('Phone notifications:', err);
-      pushSwitch.checked = pushState(uid) === 'on';
-      pushSwitch.disabled = false;
+      const now = pushChoices(uid);
+      switches.forEach((s) => { s.checked = now[s.dataset.kind]; s.disabled = false; });
       error.hidden = false;
     }
-  });
+  }));
 
   root.querySelectorAll('input[name="lang"]').forEach((radio) => {
     radio.addEventListener('change', () => {

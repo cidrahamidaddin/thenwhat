@@ -21,8 +21,8 @@ rules_version = '2';
 //   usernames/{key}             one per username: { uid } of its owner
 //   users/{uid}/following/{t}   who they follow or asked to follow
 //   users/{uid}/notifications   "X followed you", "X accepted your request"
-//   users/{uid}/pushTokens/{t}  devices with phone notifications on (the
-//                               server sends to these: functions/index.js)
+//   users/{uid}/pushSubs/{id}   devices with phone notifications on (the
+//                               push server sends to these: worker/)
 //
 // {uid} is the person's sign-in id. request.auth.uid is the id of whoever is
 // making the request. They must match, so you can only touch your own data.
@@ -54,6 +54,21 @@ service cloud.firestore {
     // UTC, so we open it at the start of December 30 UTC: by then it is
     // already December 31 somewhere (New Zealand, Kiribati). The app itself
     // waits for December 31 on the person's own phone.
+    // A device for phone notifications (src/lib/push.js). The test address
+    // (127.0.0.1:9911) is only reachable on a developer's own computer.
+    function validPushSub(id, d) {
+      return id.size() == 32
+        && d.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'social', 'reminders', 'tz', 'slot', 'at'])
+        && d.endpoint is string && d.endpoint.size() <= 1000
+        && d.endpoint.matches('(https://|http://127[.]0[.]0[.]1:9911/).*')
+        && d.p256dh is string && d.p256dh.size() <= 200
+        && d.auth is string && d.auth.size() <= 50
+        && d.social is bool && d.reminders is bool
+        && d.tz is string && d.tz.size() <= 60
+        && d.slot is int && d.slot >= 0 && d.slot < 1440
+        && d.at is string && d.at.size() <= 40;
+    }
+
     function letterIsOpen() {
       return request.time >= timestamp.date(2027, 12, 30);
     }
@@ -253,12 +268,11 @@ service cloud.firestore {
       // "follow" only if they really follow you after this write, "accepted"
       // only if you really follow them, "stole" only if they really stole
       // that goal. One of each per person (and per goal), set by the id.
-      // Your devices' notification addresses. Only you; the server (which
-      // isn't bound by these rules) reads them to send.
-      match /pushTokens/{token} {
+      // Your devices' notification addresses. Only you; the push server
+      // (which isn't bound by these rules) reads them to send.
+      match /pushSubs/{id} {
         allow read, delete: if signedInAs(uid);
-        allow create, update: if signedInAs(uid) && token.size() <= 400
-          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is string;
+        allow create, update: if signedInAs(uid) && validPushSub(id, request.resource.data);
       }
 
       match /notifications/{nid} {

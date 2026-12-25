@@ -15,7 +15,7 @@
   Your goals aren't handled here: Firestore keeps its own offline copy.
 
   It also shows phone notifications ("push" below): the server
-  (functions/index.js) sends the words, this shows them, and tapping one
+  (worker/, on Cloudflare) sends the words, this shows them, and tapping one
   opens the right screen.
 */
 const CACHE = 'thenwhat-v1';
@@ -81,10 +81,10 @@ self.addEventListener('fetch', (event) => {
   })());
 });
 
-// A notification from the server: { title, body, link, tag } in data.
+// A notification from the push server (worker/): { title, body, link, tag }.
 self.addEventListener('push', (event) => {
   let data = {};
-  try { data = event.data?.json()?.data || {}; } catch { /* not ours */ }
+  try { const json = event.data?.json() || {}; data = json.data || json; } catch { /* not ours */ }
   if (!data.body) return;
   event.waitUntil(self.registration.showNotification(data.title || 'Then What?', {
     body: data.body,

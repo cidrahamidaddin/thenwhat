@@ -1,0 +1,13 @@
+{
+  "name": "thenwhat-push",
+  "private": true,
+  "description": "Then What?'s push server on Cloudflare Workers. See src/index.js.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

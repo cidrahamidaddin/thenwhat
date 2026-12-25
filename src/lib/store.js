@@ -367,7 +367,7 @@ export async function deleteAllData() {
     fromServer('users', uid, 'following'),
     fromServer('people', uid, 'steals'),
     fromServer('people', uid, 'blocked'),
-    fromServer('users', uid, 'pushTokens'),
+    fromServer('users', uid, 'pushSubs'),
   ]);
   const batch = writeBatch(db);
   for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap, pushSnap]) {

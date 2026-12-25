@@ -1,0 +1,13 @@
+# Cloudflare Workers settings for the push server (src/index.js).
+name = "thenwhat-push"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Reminders: every 10 minutes (times are UTC). Each run only reads the
+# devices whose 8pm it is; most runs find none.
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Secrets (set once with `npx wrangler secret put NAME`, never in this file):
+#   VAPID_PRIVATE_JWK  the key that signs our pushes (setup-vapid.mjs makes it)
+#   FIREBASE_SA        the Google service account key, to read the database

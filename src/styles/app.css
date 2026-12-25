@@ -1276,3 +1276,15 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .push-section .switch-row + .switch-row { margin-top: 14px; }
 .push-section input[role="switch"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .push-why { margin-top: 6px; }
+
+/* Notifications page: phone notifications on/off */
+.push-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 16px; }
+.push-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--track); }
+.push-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.push-card.is-on .push-icon { background: var(--accent); color: var(--on-accent); }
+.push-card > .meta { flex: 1; min-width: 0; line-height: 1.45; }
+.push-words { flex: 1; min-width: 180px; display: grid; gap: 2px; }
+.push-title { font-weight: 600; }
+.push-words .meta { line-height: 1.4; }
+.push-card .setting-error { flex-basis: 100%; margin: 0; }
+.install-after { margin-top: 12px; text-align: center; }

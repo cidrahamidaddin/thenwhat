@@ -36,9 +36,9 @@ const TEXT = {
     accepted: (n) => `${n} accepted your follow request.`,
     stole: (n, g) => (g ? `${n} stole your goal “${g}”.` : `${n} stole one of your goals.`),
     request: (n) => `${n} wants to follow you.`,
-    week: 'Did you work on your goals this week? Tap to answer.',
-    weekLast: 'Last week’s check closes tonight. Did you work on your goals?',
-    month: 'It’s check-in day. See how your goals are going.',
+    week: 'Did you work on your goals this week?',
+    weekLast: 'Last week’s check closes tonight.',
+    month: 'It’s check-in day. How are your goals going?',
   },
   ar: {
     app: 'وبعدين؟',
@@ -47,9 +47,9 @@ const TEXT = {
     accepted: (n) => `${n} قبل طلب متابعتك.`,
     stole: (n, g) => (g ? `${n} سرق هدفك «${g}».` : `${n} سرق أحد أهدافك.`),
     request: (n) => `${n} يريد متابعتك.`,
-    week: 'هل اشتغلت على أهدافك هذا الأسبوع؟ اضغط للإجابة.',
-    weekLast: 'سؤال الأسبوع الماضي يُقفل الليلة. هل اشتغلت على أهدافك؟',
-    month: 'اليوم يوم المتابعة. شوف وين وصلت أهدافك.',
+    week: 'هل اشتغلت على أهدافك هذا الأسبوع؟',
+    weekLast: 'سؤال الأسبوع الماضي يُقفل الليلة.',
+    month: 'اليوم يوم المتابعة. كيف أهدافك؟',
   },
 };
 const words = (user) => TEXT[user?.lang] || TEXT.en;
@@ -106,7 +106,9 @@ async function notify(env, from, { to, type, goal }) {
   } else {
     body = w[type](name);
   }
-  await sendAll(env, subs, { title: w.app, body, link, tag: `${type}_${from}` }, 'high');
+  // The message is the title: iPhone adds "from Then What?" under it by
+  // itself, so the app's name isn't repeated.
+  await sendAll(env, subs, { title: body, link, tag: `${type}_${from}` }, 'high');
   return 'sent';
 }
 
@@ -134,7 +136,7 @@ export async function runReminders(env, when) {
     const kind = reminderFor(goals, when, tz);
     if (!kind) return;
     const w = words(users.find((u) => u.path === `users/${uid}`));
-    await sendAll(env, list, { title: w.app, body: w[kind], link: '/#/home', tag: 'reminder' }, 'normal');
+    await sendAll(env, list, { title: w[kind], link: '/#/home', tag: 'reminder' }, 'normal');
     sent += list.length;
   }));
   return sent;

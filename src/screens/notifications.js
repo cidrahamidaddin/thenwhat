@@ -14,6 +14,31 @@ import { avatar } from '../components/avatar.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
 import { t, dateFull } from '../lib/i18n.js';
+import { pushState, pushChoices, setPush } from '../lib/push.js';
+
+const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
+const BELL_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>';
+
+// Phone notifications, at the top: one button turns on everything
+// (follows, requests and reminders) for this device. Settings has the two
+// separately.
+function pushCard() {
+  const state = pushState();
+  const on = pushChoices(getUid());
+  const anyOn = on.social || on.reminders;
+  const why = { install: 'pushInstall', blocked: 'pushBlocked', unsupported: 'pushUnsupported', soon: 'pushSoon' }[state];
+  if (why) return `<div class="card push-card is-off"><span class="push-icon">${BELL_OFF}</span><p class="meta">${t(why)}</p></div>`;
+  return `
+    <div class="card push-card ${anyOn ? 'is-on' : 'is-off'}">
+      <span class="push-icon">${anyOn ? BELL : BELL_OFF}</span>
+      <div class="push-words">
+        <p class="push-title">${t(anyOn ? 'pushOnTitle' : 'pushOffTitle')}</p>
+        <p class="meta">${t(anyOn ? 'pushOnText' : 'pushOffText')}</p>
+      </div>
+      <button type="button" class="small-btn push-toggle ${anyOn ? '' : 'is-primary'}" aria-pressed="${anyOn}">${t(anyOn ? 'pushTurnOff' : 'pushTurnOn')}</button>
+      <p class="meta setting-error" role="alert" hidden>${t('settingFailed')}</p>
+    </div>`;
+}
 
 const nameOf = (uid) => {
   const p = knownPerson(uid);
@@ -59,6 +84,7 @@ export function renderNotifications() {
   ${appHeader({ page: 'notifications', title: t('notifications'), back: '#/home' })}
   <div class="screen notes-screen">
     ${pageHeading(t('notifications'))}
+    ${pushCard()}
     ${requests.length ? `
       <h2 class="notes-heading">${t('followRequests')}</h2>
       <ul class="card note-list">${requests.map(requestRow).join('')}</ul>` : ''}
@@ -83,6 +109,21 @@ export function mountNotifications(root, redraw) {
       row.querySelectorAll('button').forEach((b) => { b.disabled = false; });
     }
   }));
+
+  root.querySelector('.push-toggle')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const on = btn.getAttribute('aria-pressed') !== 'true';
+    btn.disabled = true;
+    try {
+      await setPush(me, { social: on, reminders: on });
+      redraw();
+    } catch (err) {
+      if (err.message === 'blocked' || err.message === 'dismissed') { redraw(); return; }
+      console.error('Phone notifications:', err);
+      btn.disabled = false;
+      root.querySelector('.push-card .setting-error').hidden = false;
+    }
+  });
 
   // Seen. A moment later, so the "new" dots show first.
   const notes = getNotifications();

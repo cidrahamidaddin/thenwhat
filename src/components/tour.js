@@ -161,8 +161,12 @@ const STEPS = [
   { press: '.goal-form .steps-list .step-row:nth-child(3) .step-done', spot: '.goal-form .steps-list', text: 'tourTick' },
   { finish: true },
 
+  // Notifications: the bell, then turning phone notifications on
+  { go: '#/home', before: () => setDemoGoal(null), spot: '.topbar-bell', text: 'tourBell', tap: '.topbar-bell' },
+  { spot: '.notes-screen .push-card', text: 'tourPush' },
+
   // Account page, sharing, the letter
-  { go: '#/home', before: () => setDemoGoal(null), spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
+  { go: '#/home', spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
   { press: letterLink, spot: ['.letter-screen .paper', '.letter-screen .envelope'], text: 'tourLetter' },
   { when: () => find('.letter-screen .btn-seal'), spot: '.letter-screen .btn-seal', text: 'tourSeal' },
   { when: () => find('.letter-screen .envelope'), spot: '.letter-screen .envelope', text: 'tourSealed' },

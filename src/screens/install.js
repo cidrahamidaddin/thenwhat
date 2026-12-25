@@ -70,14 +70,17 @@ function steps() {
         <li>${t('installIos1', menuIcon, shareIcon)}</li>
         <li>${t('installIos2', plusIcon)}</li>
         <li>${t('installIos3')}</li>
+        <li>${t('installIos4')}</li>
       </ol>`;
   }
   // Android
   return installEvent
-    ? `<button type="button" class="btn-primary install-btn">${t('installButton')}</button>`
+    ? `<button type="button" class="btn-primary install-btn">${t('installButton')}</button>
+       <p class="meta install-after">${t('installAndroid3')}</p>`
     : `<ol class="install-steps">
         <li>${t('installAndroid1', dotsIcon)}</li>
         <li>${t('installAndroid2')}</li>
+        <li>${t('installAndroid3')}</li>
       </ol>`;
 }
 

@@ -81,13 +81,14 @@ self.addEventListener('fetch', (event) => {
   })());
 });
 
-// A notification from the push server (worker/): { title, body, link, tag }.
+// A notification from the push server (worker/): { title, link, tag }.
+// The message itself is the title (one line); body is optional.
 self.addEventListener('push', (event) => {
   let data = {};
   try { const json = event.data?.json() || {}; data = json.data || json; } catch { /* not ours */ }
-  if (!data.body) return;
-  event.waitUntil(self.registration.showNotification(data.title || 'Then What?', {
-    body: data.body,
+  if (!data.title && !data.body) return;
+  event.waitUntil(self.registration.showNotification(data.title || data.body, {
+    ...(data.title && data.body ? { body: data.body } : {}),
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     tag: data.tag,          // the same news again replaces, not stacks

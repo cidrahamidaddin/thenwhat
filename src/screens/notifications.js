@@ -15,6 +15,7 @@ import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
 import { t, dateFull } from '../lib/i18n.js';
 import { pushState, pushChoices, setPush } from '../lib/push.js';
+import { markCheerOpen } from '../components/cheerRain.js';
 
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 const BELL_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>';
@@ -72,7 +73,7 @@ function noteRow(n) {
   if (n.type === 'cheer') {
     const goal = getGoal(n.goal);
     text = goal ? t('cheeredYou', nameOf(n.from), `<bdi>${escapeHtml(goal.title)}</bdi>`) : t('cheeredYouGone', nameOf(n.from));
-    if (goal) href = `#/goal/${encodeURIComponent(n.goal)}`;
+    if (goal) href = `#/goal/${encodeURIComponent(n.goal)}" data-cheer="${escapeHtml(n.goal)}`;
   } else if (n.type === 'stole') {
     // Your goal's title comes from your own goals (it isn't in the note).
     const goal = getGoal(n.goal);
@@ -123,6 +124,9 @@ export function mountNotifications(root, redraw) {
       row.querySelectorAll('button').forEach((b) => { b.disabled = false; });
     }
   }));
+
+  // Opening a cheer rains claps on the goal page.
+  root.querySelectorAll('[data-cheer]').forEach((a) => a.addEventListener('click', () => markCheerOpen(a.dataset.cheer)));
 
   root.querySelector('.push-toggle')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;

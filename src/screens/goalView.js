@@ -10,7 +10,9 @@
   Underneath: the weekly check's year grid, with buttons for this week and
   last week (components/weekCheck.js).
 */
-import { getGoal, getStealCount, DEMO_GOAL_ID } from '../lib/store.js';
+import { cheersOn, knownPerson, loadPeople } from '../lib/social.js';
+import { rainClaps, takeCheerOpen, CLAP } from '../components/cheerRain.js';
+import { getGoal, getStealCount, getUid, DEMO_GOAL_ID } from '../lib/store.js';
 import { categoryColor, isComplete } from '../lib/goals.js';
 import { goalDetail } from './home.js';
 import { escapeHtml } from '../lib/html.js';
@@ -77,6 +79,7 @@ export function renderGoalView(id, today) {
       <p class="meta view-kind">${t(KIND_LABEL[goal.kind] || 'viewKindYesno')}${done ? ` · ${t('completed')}` : ''}</p>
       <div class="view-progress">${progressPart(goal)}</div>
       ${getStealCount(id) ? `<p class="meta stolen-count">${t('stolenBy', getStealCount(id))}</p>` : ''}
+      <p class="cheered-by" hidden></p>
       ${goal.why ? `
       <div class="view-why">
         <p class="label">${t('whyMatters')}</p>
@@ -94,8 +97,28 @@ export function renderGoalView(id, today) {
 // stays as it is).
 export function mountGoalView(root, today) {
   const section = root.querySelector('.week-section');
+  if (section) showCheers(root, section.dataset.goal);
   mountWeekButtons(section, () => {
     const goal = getGoal(section.dataset.goal);
     if (goal) section.innerHTML = yearGrid(goal, today);
   });
+}
+
+// "Cheered by Saleh and 2 others": the cheers for the latest week someone
+// cheered. Opening a cheer (bell or phone notification) also rains claps.
+async function showCheers(root, goalId) {
+  const opened = takeCheerOpen(goalId);
+  if (opened) rainClaps();
+  let cheers = [];
+  try { cheers = await cheersOn(getUid(), goalId); } catch { return; }
+  if (!cheers.length) return;
+  const latest = Math.max(...cheers.map((c) => c.n));
+  const from = cheers.filter((c) => c.n === latest).map((c) => c.from);
+  await loadPeople(from);
+  const names = from.map((u) => knownPerson(u)).filter(Boolean).map((p) => `<bdi>${escapeHtml(p.name)}</bdi>`);
+  const el = root.querySelector('.cheered-by');
+  if (!names.length || !el?.isConnected) return;
+  el.innerHTML = `${CLAP}<span>${t('cheeredBy', names[0], names[1], names.length - 1)}</span>`;
+  el.hidden = false;
+  if (opened) el.classList.add('is-new');
 }

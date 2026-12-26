@@ -137,6 +137,12 @@ export async function cheer(me, owner, goalId, n) {
 }
 export const uncheer = (me, owner, goalId, n) => deleteDoc(cheerDoc(owner, goalId, n, me));
 
+// The cheers on one of your goals: [{ from, n }]
+export async function cheersOn(owner, goalId) {
+  const snap = await getDocs(collection(db, 'people', owner, 'goals', goalId, 'cheers'));
+  return snap.docs.map((d) => d.data());
+}
+
 // Friends' latest weeks: for each person you follow, the goals on their
 // page worked on this week or last week, with the cheers on them.
 // Returns [{ person, goal, week, cheers, cheered }], newest week first.

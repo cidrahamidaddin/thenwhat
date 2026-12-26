@@ -102,7 +102,9 @@ async function notify(env, from, { to, type, goal }) {
   let link = `/#/u/${encodeURIComponent(from)}`;
   if (type === 'stole' || type === 'cheer') {
     body = w[type](name, stolen?.title);
-    if (stolen) link = `/#/goal/${encodeURIComponent(goal)}`;
+    if (stolen) link = type === 'cheer'
+      ? `/?cheer=${encodeURIComponent(goal)}#/goal/${encodeURIComponent(goal)}` // the goal page rains claps
+      : `/#/goal/${encodeURIComponent(goal)}`;
   } else if (type === 'request') {
     body = w.request(name);
     link = '/#/notifications'; // where Accept and Decline are

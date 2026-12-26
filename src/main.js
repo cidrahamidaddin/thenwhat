@@ -27,6 +27,7 @@ import { getThemeChoice, setThemeChoice } from './lib/theme.js';
 import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
 import { refreshPush } from './lib/push.js';
+import { markCheerOpen } from './components/cheerRain.js';
 import {
   startSync, stopSync, getGoals, getShownGoals, needsUsername, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
 } from './lib/store.js';
@@ -63,6 +64,13 @@ const app = document.getElementById('app');
 //  ?emulator         use the local Firebase emulators (this computer only)
 //  ?emulator&sample  ...and give a new test account the sample goals
 const params = new URLSearchParams(location.search);
+// Tapping a cheer's phone notification opens /?cheer=<goal>#/goal/<goal>:
+// note it for the goal page (clapping rain), then tidy the address.
+if (params.has('cheer')) {
+  markCheerOpen(params.get('cheer'));
+  params.delete('cheer');
+  history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+}
 const testMode = params.has('test');
 let testDate = null; // set by the slider
 

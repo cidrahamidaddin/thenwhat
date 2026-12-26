@@ -69,6 +69,27 @@ service cloud.firestore {
         && d.at is string && d.at.size() <= 40;
     }
 
+    // A notification from request.auth.uid to uid, saying something that
+    // is really so: "follow" only if they really follow you after this
+    // write, "accepted" only if you really follow them, "stole" only if
+    // they really stole that goal. One of each per person (and goal),
+    // set by the id.
+    function trueNote(uid, nid, d) {
+      return d.keys().hasOnly(['type', 'from', 'at', 'read', 'goal', 'sentAt'])
+        && d.from == request.auth.uid
+        && d.read == false
+        && d.at is string
+        && (!('sentAt' in d) || d.sentAt == request.time)
+        && !blocks(uid, request.auth.uid)
+        && ((d.type == 'follow' && nid == 'follow_' + request.auth.uid
+              && existsAfter(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)))
+            || (d.type == 'accepted' && nid == 'accepted_' + request.auth.uid
+              && existsAfter(/databases/$(database)/documents/people/$(request.auth.uid)/followers/$(uid)))
+            || (d.type == 'stole' && d.goal is string
+              && nid == 'stole_' + d.goal + '_' + request.auth.uid
+              && existsAfter(/databases/$(database)/documents/people/$(uid)/steals/$(d.goal + '_' + request.auth.uid))));
+    }
+
     function letterIsOpen() {
       return request.time >= timestamp.date(2027, 12, 30);
     }
@@ -264,10 +285,8 @@ service cloud.firestore {
         allow create, update: if signedInAs(uid) && request.resource.data.keys().hasOnly(['at']);
       }
 
-      // Notifications to you. Someone else writes them, but only true ones:
-      // "follow" only if they really follow you after this write, "accepted"
-      // only if you really follow them, "stole" only if they really stole
-      // that goal. One of each per person (and per goal), set by the id.
+      // Notifications to you. Someone else writes them, but only true ones
+      // (trueNote above).
       // Your devices' notification addresses. Only you; the push server
       // (which isn't bound by these rules) reads them to send.
       match /pushSubs/{id} {
@@ -282,19 +301,14 @@ service cloud.firestore {
         // When you accept a request, you note "X started following you" for
         // yourself, but only if X really follows you now.
         allow create: if signedInAs(uid) && ownFollowNote(uid, nid);
-        allow create: if request.auth != null
-          && request.resource.data.keys().hasOnly(['type', 'from', 'at', 'read', 'goal'])
-          && request.resource.data.from == request.auth.uid
-          && request.resource.data.read == false
-          && request.resource.data.at is string
-          && !blocks(uid, request.auth.uid)
-          && ((request.resource.data.type == 'follow' && nid == 'follow_' + request.auth.uid
-                && existsAfter(/databases/$(database)/documents/people/$(uid)/followers/$(request.auth.uid)))
-              || (request.resource.data.type == 'accepted' && nid == 'accepted_' + request.auth.uid
-                && existsAfter(/databases/$(database)/documents/people/$(request.auth.uid)/followers/$(uid)))
-              || (request.resource.data.type == 'stole' && request.resource.data.goal is string
-                && nid == 'stole_' + request.resource.data.goal + '_' + request.auth.uid
-                && existsAfter(/databases/$(database)/documents/people/$(uid)/steals/$(request.resource.data.goal + '_' + request.auth.uid))));
+        // Someone else telling you something true. The same news from the
+        // same person can come again, but at most once a day (sentAt is
+        // the server's clock), so following and unfollowing can't flood
+        // your phone.
+        allow create: if request.auth != null && request.auth.uid != uid && trueNote(uid, nid, request.resource.data);
+        allow update: if request.auth != null && request.auth.uid != uid && trueNote(uid, nid, request.resource.data)
+          && resource.data.from == request.auth.uid
+          && (!('sentAt' in resource.data) || resource.data.sentAt < request.time - duration.value(1, 'd'));
       }
 
       // The sealed letter:

@@ -18,7 +18,7 @@
 */
 import { notifyServer } from './push.js';
 import {
-  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, setDoc,
+  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, setDoc, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { keyOf } from './username.js';
@@ -93,9 +93,8 @@ export async function follow(me, target, isPrivate) {
   batch.set(isPrivate ? requestDoc(target, me) : followerDoc(target, me), isPrivate ? { at: now() } : { since: now() });
   batch.set(followingDoc(me, target), { at: now() });
   await batch.commit();
-  // Tell them. One "followed you" per person: following again after
-  // unfollowing doesn't send another (the rules refuse it), so it's fine
-  // if this fails.
+  // Tell them. Following again after unfollowing tells them again, but
+  // at most once a day (the rules refuse more), so it's fine if this fails.
   if (!isPrivate) notify(target, 'follow', me);
   else notifyServer(target, 'request'); // a phone notification, if they have them on
   return isPrivate ? 'requested' : 'following';
@@ -130,8 +129,10 @@ export async function decline(me, fid) {
 
 function notify(to, type, from, goal) {
   const id = goal ? `${type}_${goal}_${from}` : `${type}_${from}`;
-  setDoc(doc(db, 'users', to, 'notifications', id), { type, from, at: now(), read: false, ...(goal ? { goal } : {}) })
-    .then(() => notifyServer(to, type, goal), () => { /* already told them before */ });
+  // sentAt is the server's clock: the rules let the same news come again
+  // once a day at most.
+  setDoc(doc(db, 'users', to, 'notifications', id), { type, from, at: now(), read: false, sentAt: serverTimestamp(), ...(goal ? { goal } : {}) })
+    .then(() => notifyServer(to, type, goal), () => { /* told them already today */ });
 }
 
 // ---- Blocking and reporting ---------------------------------------------------

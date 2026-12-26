@@ -1259,11 +1259,11 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .wk-note { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-soft); }
 .wk-note bdi { flex: 1; overflow-wrap: anywhere; font-style: italic; }
 .wk-note-form { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
-.wk-note-form input {
+.wk-note-form input[type="text"] {
   flex: 1; min-width: 0; min-height: var(--tap); padding: 0 12px;
   border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font: 400 15px var(--font-body);
 }
-.wk-note-form input:focus { outline: none; border-color: var(--accent); }
+.wk-note-form input[type="text"]:focus { outline: none; border-color: var(--accent); }
 .wk-note-save, .wk-note-cancel { min-height: var(--tap); padding: 0 12px; border-radius: 12px; cursor: pointer; font: 600 14px var(--font-body); }
 .wk-note-save { border: 0; background: var(--accent); color: var(--on-accent); }
 .wk-note-cancel { border: 0; background: none; color: var(--text-soft); }
@@ -1312,7 +1312,11 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .cheer-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .friends-more { min-height: var(--tap); margin-top: 4px; }
 .wk-note-form { flex-wrap: wrap; }
-.wk-note-share { flex-basis: 100%; display: flex; align-items: center; gap: 8px; min-height: var(--tap); font-size: 14px; color: var(--text-soft); cursor: pointer; }
-.wk-note-share input { width: 20px; height: 20px; accent-color: var(--accent); }
+.wk-note-share { flex-basis: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 10px; align-self: flex-start; min-height: var(--tap); font-size: 14px; color: var(--text-soft); cursor: pointer; }
+.wk-note-share input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .wk-note-shared { margin: -6px 0 4px; font-size: 13px; }
 @media (max-width: 359px) { .friend-row { grid-template-columns: auto 1fr; } .cheer-btn { grid-column: 2; justify-self: start; } }
+
+/* A menu row that's a button (Install on this computer) */
+button.menu-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+button.menu-row[hidden] { display: none; }

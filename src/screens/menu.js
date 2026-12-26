@@ -6,6 +6,7 @@
   Delete account at the bottom, away from everyday buttons.
 */
 import { startTour } from '../components/tour.js';
+import { desktopInstall, promptInstall } from './install.js';
 import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
 import { pushState, pushChoices, setPush } from '../lib/push.js';
@@ -65,6 +66,7 @@ export function renderMenu() {
       <a class="menu-row" href="#/share"><span>${t('shareGoals', num(YEAR))}</span>${chevron}</a>
       <a class="menu-row tour-replay" href="#/home"><span>${t('tourReplay')}</span>${chevron}</a>
       <a class="menu-row" href="#/settings"><span>${t('settings')}</span>${chevron}</a>
+      <button type="button" class="menu-row install-row" ${desktopInstall() ? '' : 'hidden'}><span>${t('installComputer')}</span>${chevron}</button>
     </nav>
 
     <button type="button" class="text-btn sign-out">${t('signOut')}</button>
@@ -73,6 +75,15 @@ export function renderMenu() {
 }
 
 export function mountMenu(root) {
+  // Install on this computer: shown when this browser can do it.
+  const installRow = root.querySelector('.install-row');
+  const update = () => { if (installRow.isConnected) installRow.hidden = !desktopInstall(); };
+  window.addEventListener('installchange', update);
+  installRow.addEventListener('click', async () => {
+    if (desktopInstall() === 'prompt') await promptInstall();
+    else await confirmDialog({ title: t('installComputer'), message: t('installSafariMac'), cancelLabel: null });
+  });
+
   // Play the "How it works" trailer again.
   root.querySelector('.tour-replay').addEventListener('click', (e) => {
     e.preventDefault();

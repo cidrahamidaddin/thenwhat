@@ -30,12 +30,35 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 let installEvent = null;
 let installed = false;
 let redraw = () => {};
+// "installchange" tells the account page to show or hide its
+// "Install on this computer" row.
+const changed = () => window.dispatchEvent(new Event('installchange'));
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault(); // don't show Chrome's own banner; our button opens it
   installEvent = e;
   redraw();
+  changed();
 });
-window.addEventListener('appinstalled', () => { installed = true; installEvent = null; redraw(); });
+window.addEventListener('appinstalled', () => { installed = true; installEvent = null; redraw(); changed(); });
+
+// Computers: Chrome and Edge offer the same install box as Android
+// ('prompt'); Safari 17+ on a Mac can "Add to Dock" from its File menu
+// ('safari'); Firefox can't install sites (null). Nothing once installed.
+const isMacSafari = /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|OPR/.test(ua)
+  && navigator.maxTouchPoints < 2 && Number((ua.match(/Version\/(\d+)/) || [])[1]) >= 17;
+export function desktopInstall() {
+  if (isIOS || isAndroid || standalone() || installed) return null;
+  if (installEvent) return 'prompt';
+  return isMacSafari ? 'safari' : null;
+}
+export async function promptInstall() {
+  const e = installEvent;
+  if (!e) return;
+  e.prompt();
+  await e.userChoice;
+  installEvent = null;
+  changed();
+}
 
 // Tests use the emulator; they see this screen only with ?install.
 const testing = usingEmulator && !new URLSearchParams(location.search).has('install');

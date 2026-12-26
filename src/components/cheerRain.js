@@ -31,13 +31,16 @@ export function rainClaps(count = 26) {
   for (let i = 0; i < count; i++) {
     const drop = document.createElement('span');
     drop.className = 'clap-drop';
-    drop.innerHTML = CLAP;
+    // Three layers: the drop drifts down, its inner box sways side to
+    // side, and the hands themselves clap (squeeze and spring back).
+    drop.innerHTML = `<span class="clap-sway"><span class="clap-hands">${CLAP}</span></span>`;
     const size = 22 + Math.random() * 18;
     drop.style.cssText = `left:${Math.random() * 100}%; width:${size}px; height:${size}px; color:${COLORS[i % 3]};`
-      + `--delay:${(Math.random() * 0.9).toFixed(2)}s; --d:${(1.4 + Math.random() * 0.9).toFixed(2)}s;`
-      + `--dx:${Math.round(Math.random() * 80 - 40)}px; --r:${Math.round(Math.random() * 120 - 60)}deg;`;
+      + `--delay:${(Math.random() * 1.6).toFixed(2)}s; --d:${(4 + Math.random() * 1.5).toFixed(2)}s;`
+      + `--sway:${(1.6 + Math.random()).toFixed(2)}s; --dx:${Math.round(14 + Math.random() * 18)}px;`
+      + `--clap:${(0.42 + Math.random() * 0.16).toFixed(2)}s; --r:${Math.round(Math.random() * 30 - 15)}deg;`;
     box.appendChild(drop);
   }
   document.body.appendChild(box);
-  setTimeout(() => box.remove(), 3600);
+  setTimeout(() => box.remove(), 7500);
 }

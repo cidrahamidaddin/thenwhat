@@ -1330,12 +1330,21 @@ button.menu-row[hidden] { display: none; }
 
 /* Clapping rain */
 .clap-rain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1000; }
-.clap-drop { position: absolute; top: -48px; opacity: 0; animation: clap-fall var(--d) ease-in var(--delay) forwards; }
+.clap-drop { position: absolute; top: -56px; opacity: 0; animation: clap-fall var(--d) linear var(--delay) forwards; }
+.clap-sway, .clap-hands { display: block; width: 100%; height: 100%; }
+.clap-sway { animation: clap-sway var(--sway) ease-in-out var(--delay) infinite alternate; }
+.clap-hands { transform: rotate(var(--r)); animation: clap-clap var(--clap) ease-in-out var(--delay) infinite; }
 .clap-drop svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes clap-fall {
-  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
-  10% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--dx), 110vh) rotate(var(--r)); }
+  0% { opacity: 0; transform: translateY(0); }
+  8% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(105vh); }
+}
+@keyframes clap-sway { from { transform: translateX(calc(var(--dx) * -1)); } to { transform: translateX(var(--dx)); } }
+@keyframes clap-clap {
+  0%, 100% { transform: rotate(var(--r)) scale(1); }
+  45% { transform: rotate(calc(var(--r) - 8deg)) scale(0.82, 0.92); }
+  60% { transform: rotate(calc(var(--r) + 4deg)) scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) { .clap-rain { display: none; } .cheered-by.is-new { animation: none; } }

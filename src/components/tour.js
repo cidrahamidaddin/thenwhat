@@ -163,7 +163,8 @@ const STEPS = [
 
   // Notifications: the bell, then turning phone notifications on
   { go: '#/home', before: () => setDemoGoal(null), spot: '.topbar-bell', text: 'tourBell', tap: '.topbar-bell' },
-  { spot: '.notes-screen .push-card', text: 'tourPush' },
+  { spot: '.notes-screen .push-card, .notes-screen .push-line',
+    text: () => [document.querySelector('.notes-screen .push-line') ? 'tourPushOn' : 'tourPush'] },
 
   // Account page, sharing, the letter
   { go: '#/home', spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },

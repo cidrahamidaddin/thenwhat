@@ -28,6 +28,16 @@ function pushCard() {
   const anyOn = on.social || on.reminders;
   const why = { install: 'pushInstall', blocked: 'pushBlocked', unsupported: 'pushUnsupported', soon: 'pushSoon' }[state];
   if (why) return `<div class="card push-card is-off"><span class="push-icon">${BELL_OFF}</span><p class="meta">${t(why)}</p></div>`;
+  // On: just a quiet line, so it doesn't get in the way.
+  if (anyOn) {
+    return `
+    <div class="push-line">
+      <span class="push-line-icon">${BELL}</span>
+      <span class="meta">${t('pushOnTitle')}</span>
+      <button type="button" class="text-btn push-toggle" aria-pressed="true">${t('pushTurnOff')}</button>
+      <p class="meta setting-error" role="alert" hidden>${t('settingFailed')}</p>
+    </div>`;
+  }
   return `
     <div class="card push-card ${anyOn ? 'is-on' : 'is-off'}">
       <span class="push-icon">${anyOn ? BELL : BELL_OFF}</span>
@@ -121,7 +131,7 @@ export function mountNotifications(root, redraw) {
       if (err.message === 'blocked' || err.message === 'dismissed') { redraw(); return; }
       console.error('Phone notifications:', err);
       btn.disabled = false;
-      root.querySelector('.push-card .setting-error').hidden = false;
+      root.querySelector('.push-card .setting-error, .push-line .setting-error').hidden = false;
     }
   });
 

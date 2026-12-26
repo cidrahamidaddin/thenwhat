@@ -1288,3 +1288,9 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .push-words .meta { line-height: 1.4; }
 .push-card .setting-error { flex-basis: 100%; margin: 0; }
 .install-after { margin-top: 12px; text-align: center; }
+
+/* Notifications on: one small line instead of the card */
+.push-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
+.push-line-icon svg { width: 16px; height: 16px; display: block; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.push-line .text-btn { min-height: var(--tap); padding: 0 4px; font-size: 14px; }
+.push-line .setting-error { flex-basis: 100%; margin: 0; }

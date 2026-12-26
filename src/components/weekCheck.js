@@ -14,7 +14,7 @@
   the goal's page lists them under the year grid.
 */
 import { WEEKS, ANSWERS, weekOf, weekRange, canAnswer, answerFor, existedIn } from '../lib/weeks.js';
-import { setWeekAnswer, setWeekNote, DEMO_GOAL_ID } from '../lib/store.js';
+import { setWeekAnswer, setWeekNote, getGoal, DEMO_GOAL_ID } from '../lib/store.js';
 import { isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { t, num, locale } from '../lib/i18n.js';
@@ -49,8 +49,10 @@ function noteArea(goal, n) {
   const data = `data-goal="${escapeHtml(goal.id)}" data-week="${n}"`;
   let inner = '';
   if (note) {
+    const shared = goal.weekNoteShare?.[String(n)];
     inner = `<p class="wk-note"><bdi dir="auto">${escapeHtml(note)}</bdi>
-      <button type="button" class="wk-note-btn" ${data}>${t('weekEditNote')}</button></p>`;
+      <button type="button" class="wk-note-btn" ${data}>${t('weekEditNote')}</button></p>
+      ${shared ? `<p class="meta wk-note-shared">${t('noteShared')}</p>` : ''}`;
   } else if (answerFor(goal, n)) {
     inner = `<button type="button" class="wk-note-btn wk-add-note" ${data}>${t('weekAddNote')}</button>`;
   }
@@ -190,6 +192,7 @@ export function mountWeekButtons(el, after = () => {}) {
             placeholder="${t('weekNotePlaceholder')}" aria-label="${t('weekNoteLabel')}" value="${escapeHtml(current)}">
           <button type="submit" class="wk-note-save">${t('weekSave')}</button>
           <button type="button" class="wk-note-cancel">${t('weekCancel')}</button>
+          <label class="wk-note-share"><input type="checkbox" name="share" ${getGoal(goal)?.weekNoteShare?.[week] ? 'checked' : ''}> ${t('noteShare')}</label>
         </form>`;
       area.querySelector('input').focus();
       area.querySelector('.wk-note-cancel').addEventListener('click', () => { area.innerHTML = old; });
@@ -200,7 +203,7 @@ export function mountWeekButtons(el, after = () => {}) {
     const form = e.target.closest('.wk-note-form');
     if (!form) return;
     e.preventDefault();
-    setWeekNote(form.dataset.goal, Number(form.dataset.week), form.note.value.trim().slice(0, NOTE_MAX));
+    setWeekNote(form.dataset.goal, Number(form.dataset.week), form.note.value.trim().slice(0, NOTE_MAX), form.share.checked);
     after();
   });
   el.addEventListener('toggle', () => { if (el.matches('details')) doneOpen = el.open; });

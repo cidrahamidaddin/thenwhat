@@ -88,7 +88,7 @@ const loadingScreen = () => `<div class="screen loading loader" aria-busy="true"
 
 // ---- Routes ------------------------------------------------------------------
 const routes = {
-  '/home': () => ({ html: renderHome(context(today())), mount: mountHome }),
+  '/home': () => ({ html: renderHome(context(today())), mount: (root) => mountHome(root, today()) }),
   '/jar': () => {
     const ctx = context(today());
     return {

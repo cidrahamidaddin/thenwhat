@@ -1294,3 +1294,25 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
 .push-line-icon svg { width: 16px; height: 16px; display: block; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .push-line .text-btn { min-height: var(--tap); padding: 0 4px; font-size: 14px; }
 .push-line .setting-error { flex-basis: 100%; margin: 0; }
+
+/* Friends this week (home) */
+.friends-week { margin: 12px 0 4px; padding: 14px 16px; }
+.friend-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.friend-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 6px 0; }
+.friend-row + .friend-row { border-top: 1px solid var(--border); padding-top: 10px; }
+.friend-words { display: grid; gap: 2px; min-width: 0; }
+.friend-text { color: var(--text); line-height: 1.35; overflow-wrap: anywhere; }
+.friend-text bdi { font-weight: 600; }
+.friend-words .meta { display: flex; align-items: center; gap: 6px; }
+.friend-note { font-style: italic; color: var(--text-soft); font-size: 14px; overflow-wrap: anywhere; }
+.wk-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.wk-dot-yes { background: var(--accent); }
+.wk-dot-bit { background: #F2D06B; }
+.cheer-btn { display: inline-flex; align-items: center; gap: 6px; }
+.cheer-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.friends-more { min-height: var(--tap); margin-top: 4px; }
+.wk-note-form { flex-wrap: wrap; }
+.wk-note-share { flex-basis: 100%; display: flex; align-items: center; gap: 8px; min-height: var(--tap); font-size: 14px; color: var(--text-soft); cursor: pointer; }
+.wk-note-share input { width: 20px; height: 20px; accent-color: var(--accent); }
+.wk-note-shared { margin: -6px 0 4px; font-size: 13px; }
+@media (max-width: 359px) { .friend-row { grid-template-columns: auto 1fr; } .cheer-btn { grid-column: 2; justify-self: start; } }

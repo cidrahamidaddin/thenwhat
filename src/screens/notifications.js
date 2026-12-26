@@ -69,7 +69,11 @@ function requestRow({ id }) {
 function noteRow(n) {
   let text;
   let href = `#/u/${encodeURIComponent(n.from)}`;
-  if (n.type === 'stole') {
+  if (n.type === 'cheer') {
+    const goal = getGoal(n.goal);
+    text = goal ? t('cheeredYou', nameOf(n.from), `<bdi>${escapeHtml(goal.title)}</bdi>`) : t('cheeredYouGone', nameOf(n.from));
+    if (goal) href = `#/goal/${encodeURIComponent(n.goal)}`;
+  } else if (n.type === 'stole') {
     // Your goal's title comes from your own goals (it isn't in the note).
     const goal = getGoal(n.goal);
     text = goal ? t('stoleGoal', nameOf(n.from), `<bdi>${escapeHtml(goal.title)}</bdi>`) : t('stoleGoalGone', nameOf(n.from));

@@ -36,6 +36,7 @@ const TEXT = {
     accepted: (n) => `${n} accepted your follow request.`,
     stole: (n, g) => (g ? `${n} stole your goal “${g}”.` : `${n} stole one of your goals.`),
     request: (n) => `${n} wants to follow you.`,
+    cheer: (n, g) => (g ? `${n} cheered you on “${g}”.` : `${n} cheered you on one of your goals.`),
     week: 'Did you work on your goals this week?',
     weekLast: 'Last week’s check closes tonight.',
     month: 'It’s check-in day. How are your goals going?',
@@ -47,6 +48,7 @@ const TEXT = {
     accepted: (n) => `${n} قبل طلب متابعتك.`,
     stole: (n, g) => (g ? `${n} سرق هدفك «${g}».` : `${n} سرق أحد أهدافك.`),
     request: (n) => `${n} يريد متابعتك.`,
+    cheer: (n, g) => (g ? `${n} شجّعك على «${g}».` : `${n} شجّعك على أحد أهدافك.`),
     week: 'هل اشتغلت على أهدافك هذا الأسبوع؟',
     weekLast: 'سؤال الأسبوع الماضي يُقفل الليلة.',
     month: 'اليوم يوم المتابعة. كيف أهدافك؟',
@@ -82,6 +84,7 @@ async function notify(env, from, { to, type, goal }) {
   if (type === 'request') path = `people/${to}/requests/${from}`;
   else if (type === 'follow' || type === 'accepted') path = `users/${to}/notifications/${type}_${from}`;
   else if (type === 'stole' && goal) path = `users/${to}/notifications/stole_${goal}_${from}`;
+  else if (type === 'cheer' && goal) path = `users/${to}/notifications/cheer_${goal}_${from}`;
   else return 'bad';
   const [item, blocked] = await Promise.all([getDoc(env, path), getDoc(env, `people/${to}/blocked/${from}`)]);
   if (!item || item.pushed || blocked) return 'skip';
@@ -91,14 +94,14 @@ async function notify(env, from, { to, type, goal }) {
   // Mark it sent first, so calling again doesn't send it again.
   if (!(await setFlag(env, path, 'pushed')) || !subs.length) return 'skip';
 
-  const [user, sender, stolen] = await getDocs(env, [`users/${to}`, `people/${from}`, ...(type === 'stole' ? [`users/${to}/goals/${goal}`] : [])])
+  const [user, sender, stolen] = await getDocs(env, [`users/${to}`, `people/${from}`, ...(type === 'stole' || type === 'cheer' ? [`users/${to}/goals/${goal}`] : [])])
     .then((docs) => [docs.find((d) => d.path === `users/${to}`), docs.find((d) => d.path === `people/${from}`), docs.find((d) => d.path === `users/${to}/goals/${goal}`)]);
   const w = words(user);
   const name = sender?.name || w.someone;
   let body;
   let link = `/#/u/${encodeURIComponent(from)}`;
-  if (type === 'stole') {
-    body = w.stole(name, stolen?.title);
+  if (type === 'stole' || type === 'cheer') {
+    body = w[type](name, stolen?.title);
     if (stolen) link = `/#/goal/${encodeURIComponent(goal)}`;
   } else if (type === 'request') {
     body = w.request(name);

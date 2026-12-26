@@ -10,7 +10,7 @@ import { auth } from '../lib/firebase.js';
 import { signOut } from '../lib/auth.js';
 import { pushState, pushChoices, setPush } from '../lib/push.js';
 import { getThemeChoice, setThemeChoice } from '../lib/theme.js';
-import { saveLang, getMe, getBlockedIds } from '../lib/store.js';
+import { saveLang, getMe, getBlockedIds, sharesWeeks, setShareWeeks } from '../lib/store.js';
 import { avatar } from '../components/avatar.js';
 import { t, num, getLang, setLang } from '../lib/i18n.js';
 import { YEAR } from '../lib/dates.js';
@@ -121,6 +121,17 @@ export function renderSettings() {
 
     ${pushSection()}
 
+    <section class="menu-section push-section">
+      <h2 class="label">${t('sharingTitle')}</h2>
+      <label class="switch-row">
+        <span class="switch-text">
+          <span class="switch-title">${t('shareWeeksTitle')}</span>
+          <span class="meta">${t('shareWeeksHelp')}</span>
+        </span>
+        <input type="checkbox" role="switch" class="share-weeks-switch" ${sharesWeeks() ? 'checked' : ''}>
+      </label>
+    </section>
+
     <button type="button" class="text-btn delete-account">${t('deleteAccount')}</button>
   </div>`;
 }
@@ -157,6 +168,8 @@ export function mountSettings(root, redraw) {
       setThemeChoice(radio.value);
     });
   });
+
+  root.querySelector('.share-weeks-switch').addEventListener('change', (e) => setShareWeeks(e.target.checked));
 
   // Phone notifications: either switch asks for permission the first time.
   root.querySelectorAll('.push-switch').forEach((sw) => sw.addEventListener('change', async () => {

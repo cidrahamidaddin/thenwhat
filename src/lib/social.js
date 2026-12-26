@@ -18,7 +18,7 @@
 */
 import { notifyServer } from './push.js';
 import {
-  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, setDoc, serverTimestamp,
+  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, setDoc, deleteDoc, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { keyOf } from './username.js';
@@ -127,11 +127,41 @@ export async function decline(me, fid) {
   await batch.commit();
 }
 
-function notify(to, type, from, goal) {
+// ---- Cheers ("worked on it") ------------------------------------------------
+// A friend's goal, for the week they worked on it. Cheering notifies them
+// (once a day at most per goal, by the rules).
+const cheerDoc = (owner, goalId, n, from) => doc(db, 'people', owner, 'goals', goalId, 'cheers', `${n}_${from}`);
+export async function cheer(me, owner, goalId, n) {
+  await setDoc(cheerDoc(owner, goalId, n, me), { from: me, n, at: now() });
+  notify(owner, 'cheer', me, goalId, n);
+}
+export const uncheer = (me, owner, goalId, n) => deleteDoc(cheerDoc(owner, goalId, n, me));
+
+// Friends' latest weeks: for each person you follow, the goals on their
+// page worked on this week or last week, with the cheers on them.
+// Returns [{ person, goal, week, cheers, cheered }], newest week first.
+export async function friendsWeeks(me, followingIds, weeks) {
+  const lists = await Promise.all(followingIds.slice(0, 40).map(async (pid) => {
+    try {
+      const snap = await getDocs(collection(db, 'people', pid, 'goals'));
+      const recent = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((g) => g.week && weeks.includes(g.week.n));
+      return Promise.all(recent.map(async (g) => {
+        const cs = await getDocs(query(collection(db, 'people', pid, 'goals', g.id, 'cheers'), where('n', '==', g.week.n))).catch(() => null);
+        const from = cs ? cs.docs.map((d) => d.data().from) : [];
+        return { person: pid, goal: g, week: g.week, cheers: from.length, cheered: from.includes(me) };
+      }));
+    } catch {
+      return []; // a private account that hasn't accepted you (yet)
+    }
+  }));
+  return lists.flat().sort((a, b) => b.week.n - a.week.n);
+}
+
+function notify(to, type, from, goal, week) {
   const id = goal ? `${type}_${goal}_${from}` : `${type}_${from}`;
   // sentAt is the server's clock: the rules let the same news come again
   // once a day at most.
-  setDoc(doc(db, 'users', to, 'notifications', id), { type, from, at: now(), read: false, sentAt: serverTimestamp(), ...(goal ? { goal } : {}) })
+  setDoc(doc(db, 'users', to, 'notifications', id), { type, from, at: now(), read: false, sentAt: serverTimestamp(), ...(goal ? { goal } : {}), ...(week ? { week } : {}) })
     .then(() => notifyServer(to, type, goal), () => { /* told them already today */ });
 }
 

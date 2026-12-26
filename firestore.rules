@@ -41,7 +41,8 @@ service cloud.firestore {
 
     // The person's own settings document.
     function validProfile(data) {
-      return data.keys().hasOnly(['customCategories', 'theme', 'lang', 'timezone', 'letterSealedAt', 'googlePhoto'])
+      return data.keys().hasOnly(['customCategories', 'theme', 'lang', 'timezone', 'letterSealedAt', 'googlePhoto', 'shareWeeks'])
+        && (!('shareWeeks' in data) || data.shareWeeks is bool)
         && (!('googlePhoto' in data) || data.googlePhoto is bool)
         && (!('customCategories' in data) || (data.customCategories is list && data.customCategories.size() <= 30))
         && (!('theme' in data) || data.theme in ['light', 'dark', 'auto'])
@@ -72,10 +73,11 @@ service cloud.firestore {
     // A notification from request.auth.uid to uid, saying something that
     // is really so: "follow" only if they really follow you after this
     // write, "accepted" only if you really follow them, "stole" only if
-    // they really stole that goal. One of each per person (and goal),
+    // they really stole that goal, "cheer" only if they really cheered
+    // that goal's week. One of each per person (and goal),
     // set by the id.
     function trueNote(uid, nid, d) {
-      return d.keys().hasOnly(['type', 'from', 'at', 'read', 'goal', 'sentAt'])
+      return d.keys().hasOnly(['type', 'from', 'at', 'read', 'goal', 'sentAt', 'week'])
         && d.from == request.auth.uid
         && d.read == false
         && d.at is string
@@ -87,7 +89,10 @@ service cloud.firestore {
               && existsAfter(/databases/$(database)/documents/people/$(request.auth.uid)/followers/$(uid)))
             || (d.type == 'stole' && d.goal is string
               && nid == 'stole_' + d.goal + '_' + request.auth.uid
-              && existsAfter(/databases/$(database)/documents/people/$(uid)/steals/$(d.goal + '_' + request.auth.uid))));
+              && existsAfter(/databases/$(database)/documents/people/$(uid)/steals/$(d.goal + '_' + request.auth.uid)))
+            || (d.type == 'cheer' && d.goal is string && d.week is int
+              && nid == 'cheer_' + d.goal + '_' + request.auth.uid
+              && existsAfter(/databases/$(database)/documents/people/$(uid)/goals/$(d.goal)/cheers/$(string(d.week) + '_' + request.auth.uid))));
     }
 
     function letterIsOpen() {
@@ -97,12 +102,13 @@ service cloud.firestore {
     // A goal must look like what the app saves, with sensible sizes,
     // so nobody can stuff huge or strange data into the database.
     function validGoal(data) {
-      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt', 'hidden', 'weeks', 'weekNotes'])
+      return data.keys().hasOnly(['title', 'kind', 'category', 'why', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt', 'hidden', 'weeks', 'weekNotes', 'weekNoteShare'])
         && (!('hidden' in data) || data.hidden is bool)
         // The weekly check: { "<week 1-53>": "yes" | "bit" | "no" }.
         && (!('weeks' in data) || (data.weeks is map && data.weeks.size() <= 53))
         // Progress notes: { "<week>": "one line" } (the app keeps each to 100 characters).
         && (!('weekNotes' in data) || (data.weekNotes is map && data.weekNotes.size() <= 53))
+        && (!('weekNoteShare' in data) || (data.weekNoteShare is map && data.weekNoteShare.size() <= 53))
         && data.title is string && data.title.size() > 0 && data.title.size() <= 80
         && data.kind in ['number', 'steps', 'yesno']
         && data.category is string && data.category.size() > 0 && data.category.size() <= 40
@@ -149,6 +155,21 @@ service cloud.firestore {
         allow read: if canSee(uid);
         allow create, update: if signedInAs(uid) && validPublicGoal(request.resource.data);
         allow delete: if signedInAs(uid);
+
+        // Cheers: { from, n, at }, id "<week>_<who>". Anyone who can see
+        // the page can cheer someone else's goal once for the week it was
+        // worked on; take it back (delete) by them, or by the owner.
+        match /cheers/{cid} {
+          allow read: if canSee(uid);
+          allow create: if canSee(uid) && request.auth.uid != uid
+            && request.resource.data.keys().hasOnly(['from', 'n', 'at'])
+            && request.resource.data.from == request.auth.uid
+            && request.resource.data.at is string && request.resource.data.at.size() <= 40
+            && request.resource.data.n is int
+            && cid == string(request.resource.data.n) + '_' + request.auth.uid
+            && get(/databases/$(database)/documents/people/$(uid)/goals/$(goalId)).data.week.n == request.resource.data.n;
+          allow delete: if request.auth != null && (request.auth.uid == uid || resource.data.from == request.auth.uid);
+        }
       }
 
       // Followers. You can follow a public account yourself. For a private
@@ -244,7 +265,11 @@ service cloud.firestore {
     }
 
     function validPublicGoal(data) {
-      return data.keys().hasOnly(['title', 'kind', 'category', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt'])
+      return data.keys().hasOnly(['title', 'kind', 'category', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt', 'week'])
+        // "Worked on it": the latest week answered Yes or A bit (never No)
+        && (!('week' in data) || (data.week is map && data.week.keys().hasOnly(['n', 'a', 'note'])
+            && data.week.n is int && data.week.n >= 1 && data.week.n <= 53 && data.week.a in ['yes', 'bit']
+            && (!('note' in data.week) || (data.week.note is string && data.week.note.size() <= 100))))
         && data.title is string && data.title.size() > 0 && data.title.size() <= 80
         && data.kind in ['number', 'steps', 'yesno']
         && data.category is string && data.category.size() <= 40;

@@ -14,6 +14,7 @@ import { categoryColor, progress, isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { weekCard, mountWeekButtons } from '../components/weekCheck.js';
+import { friendsSection, mountFriends } from '../components/friendsWeek.js';
 import { t, num, categoryLabel, dateFull } from '../lib/i18n.js';
 
 const icons = {
@@ -139,6 +140,7 @@ export function renderHome({ today, goals, checkedIn }) {
 
       <div class="home-main">
         ${weekCard(goals, today)}
+        ${friendsSection(today)}
         <div class="section-head">
           <h2>${t('yourGoals')}</h2>
           <a class="icon-btn" href="#/goal/new" aria-label="${t('addGoal')}" title="${t('addGoal')}">${icons.plus}</a>
@@ -155,6 +157,7 @@ export function renderHome({ today, goals, checkedIn }) {
   </div>`;
 }
 
-export function mountHome(root) {
+export function mountHome(root, today) {
   mountWeekButtons(root.querySelector('.week-card'));
+  mountFriends(root, today);
 }

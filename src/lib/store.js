@@ -19,7 +19,7 @@
   away and sync to the server in the background (they also work offline).
 */
 import {
-  collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, writeBatch, arrayUnion, getDocsFromServer,
+  collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, writeBatch, arrayUnion, getDocs, getDocsFromServer,
   query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, auth, usingEmulator } from './firebase.js';
@@ -134,6 +134,7 @@ export function startSync(userId, changed) {
     profile = snap.data() || {};
     profileSeen = true;
     tryGooglePhoto();
+    syncPage(); // sharing the weekly check may have changed on another device
     onChange();
   }, (err) => {
     report(err);
@@ -212,7 +213,26 @@ function tryGooglePhoto() {
 // the fields the security rules allow there.
 const PAGE_FIELDS = ['title', 'kind', 'category', 'target', 'current', 'unit', 'steps', 'achieved', 'createdAt', 'completedAt'];
 function pageVersion(goal) {
-  return clean(Object.fromEntries(PAGE_FIELDS.map((k) => [k, goal[k]])));
+  return clean({ ...Object.fromEntries(PAGE_FIELDS.map((k) => [k, goal[k]])), week: sharedWeek(goal) });
+}
+
+// "Worked on it": the latest week answered Yes or A bit, for followers to
+// see (and cheer). Never No. The week's note only if you ticked "Show to
+// followers". Nothing at all if you turned sharing off in Settings.
+//   week: { n: 3, a: 'yes', note: 'ran 3 km' }
+function sharedWeek(goal) {
+  if (profile.shareWeeks === false) return undefined;
+  const worked = Object.entries(goal.weeks || {}).filter(([, a]) => a === 'yes' || a === 'bit').map(([n, a]) => [Number(n), a]);
+  if (!worked.length) return undefined;
+  const [n, a] = worked.sort((x, y) => y[0] - x[0])[0];
+  const note = goal.weekNoteShare?.[n] ? goal.weekNotes?.[n] : undefined;
+  return clean({ n, a, note });
+}
+export const sharesWeeks = () => profile.shareWeeks !== false;
+export function setShareWeeks(on) {
+  profile = { ...profile, shareWeeks: on };
+  setDoc(userDoc(), { shareWeeks: on }, { merge: true }).catch(report);
+  syncPage();
 }
 
 // The same data always gives the same text (keys sorted), so we can tell
@@ -243,8 +263,17 @@ function syncPage() {
     if (!want.has(id)) {
       pageCopy.delete(id);
       deleteDoc(doc(db, 'people', uid, 'goals', id)).catch(report);
+      deleteCheers(id);
     }
   }
+}
+
+// Cheers on a goal that's no longer on your page.
+function deleteCheers(goalId) {
+  const owner = uid;
+  getDocs(collection(db, 'people', owner, 'goals', goalId, 'cheers'))
+    .then((snap) => snap.forEach((d) => deleteDoc(d.ref).catch(() => {})))
+    .catch(() => {});
 }
 
 // A brand-new account: bring over goals made on this device before sign-in
@@ -346,7 +375,7 @@ export function updateGoal(id, changes) {
   if (id === DEMO_GOAL_ID) return;
   const old = getGoal(id);
   // The weekly answers and notes aren't in the edit form, so keep them.
-  const saved = clean({ weeks: old?.weeks, weekNotes: old?.weekNotes, ...changes, createdAt: old?.createdAt || new Date().toISOString() });
+  const saved = clean({ weeks: old?.weeks, weekNotes: old?.weekNotes, weekNoteShare: old?.weekNoteShare, ...changes, createdAt: old?.createdAt || new Date().toISOString() });
   goals = goals.map((g) => (g.id === id ? { id, ...saved } : g));
   setDoc(goalDoc(id), saved).catch(report);
   rememberCategory(changes.category);
@@ -369,8 +398,10 @@ export async function deleteAllData() {
     fromServer('people', uid, 'blocked'),
     fromServer('users', uid, 'pushSubs'),
   ]);
+  // The cheers on the goals on your page.
+  const cheerSnaps = await Promise.all(pageSnap.docs.map((d) => fromServer('people', uid, 'goals', d.id, 'cheers')));
   const batch = writeBatch(db);
-  for (const snap of [goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap, pushSnap]) {
+  for (const snap of [...cheerSnaps, goalsSnap, pageSnap, followersSnap, requestsSnap, notesSnap, followingSnap, stealsSnap, blockedSnap, pushSnap]) {
     snap.forEach((d) => batch.delete(d.ref));
   }
   // Stop following everyone you follow, and take back your requests.
@@ -410,15 +441,22 @@ export function setWeekAnswer(id, n, answer) {
 }
 
 // A progress note for week n (one line). An empty note removes it.
-export function setWeekNote(id, n, text) {
+// share: show it to followers with "worked on it".
+export function setWeekNote(id, n, text, share = false) {
   if (id === DEMO_GOAL_ID) return;
+  const shown = !!(text && share);
   goals = goals.map((g) => {
     if (g.id !== id) return g;
     const weekNotes = { ...g.weekNotes };
+    const weekNoteShare = { ...g.weekNoteShare };
     if (text) weekNotes[n] = text; else delete weekNotes[n];
-    return { ...g, weekNotes };
+    if (shown) weekNoteShare[n] = true; else delete weekNoteShare[n];
+    return { ...g, weekNotes, weekNoteShare };
   });
-  updateDoc(goalDoc(id), { [`weekNotes.${n}`]: text || deleteField() }).catch(report);
+  updateDoc(goalDoc(id), {
+    [`weekNotes.${n}`]: text || deleteField(),
+    [`weekNoteShare.${n}`]: shown || deleteField(),
+  }).catch(report);
   onChange();
 }
 

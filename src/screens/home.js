@@ -47,13 +47,15 @@ function topCard(today, checkedIn) {
       : `<span>${t('nextCheckIn')}</span><strong><span class="nowrap">${formatMonthDay(next)} ·</span> <span class="nowrap">${when}</span></strong>`;
   }
 
+  // Before 2027 the home screen shows the countdown hourglass (not in the tour).
+  const hourglass = today.getFullYear() < YEAR && !document.documentElement.classList.contains('touring');
   return `
   <section class="card top-card">
-    <a class="jar-link" href="#/jar" aria-label="${t('openJarLabel', num(Math.min(day, DAYS_IN_YEAR)), num(DAYS_IN_YEAR))}">
-      ${today.getFullYear() < YEAR && !document.documentElement.classList.contains('touring') // not in the tour
+    <a class="jar-link" href="#/jar" aria-label="${hourglass ? t('jarStartsLabel') : t('openJarLabel', num(Math.min(day, DAYS_IN_YEAR)), num(DAYS_IN_YEAR))}">
+      ${hourglass
         ? `<div class="jar-small" data-sand="${t('sandLabel')}">${sandJarSvg({ now: getNow(), label: t('sandLabel') })}</div>`
         : `<div class="jar-small">${jarSvg({ day, checkedIn })}</div>`}
-      <span class="open-jar">${t('openJar')} ${icons.chevron}</span>
+      <span class="open-jar ${hourglass ? 'jar-starts' : ''}">${hourglass ? `<span>${t('jarStarts')}${icons.chevron}</span>` : `${t('openJar')} ${icons.chevron}`}</span>
     </a>
     <div class="top-info">
       ${main}

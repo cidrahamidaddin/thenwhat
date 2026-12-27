@@ -84,6 +84,8 @@ svg { display: block; }
 .marble-unchecked { fill: var(--marble-unchecked); }
 .open-jar { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--text-soft); padding: 4px 0; }
 .open-jar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.open-jar.jar-starts { display: block; text-align: center; line-height: 1.35; }
+.open-jar.jar-starts svg { display: inline; vertical-align: -2px; margin-inline-start: 2px; }
 
 .top-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .day { font-size: 23px; font-weight: 700; line-height: 1.15; }

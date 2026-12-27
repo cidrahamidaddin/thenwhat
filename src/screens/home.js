@@ -7,9 +7,9 @@
 */
 import {
   YEAR, DAYS_IN_YEAR, dayOfYear, daysBetween, nextCheckIn,
-  countdownText, formatLong, formatMonthDay,
+  countdownText, formatLong, formatMonthDay, getNow,
 } from '../lib/dates.js';
-import { jarSvg } from '../components/jar.js';
+import { jarSvg, sandJarSvg } from '../components/jar.js';
 import { categoryColor, progress, isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
@@ -50,7 +50,9 @@ function topCard(today, checkedIn) {
   return `
   <section class="card top-card">
     <a class="jar-link" href="#/jar" aria-label="${t('openJarLabel', num(Math.min(day, DAYS_IN_YEAR)), num(DAYS_IN_YEAR))}">
-      <div class="jar-small">${jarSvg({ day, checkedIn })}</div>
+      ${today.getFullYear() < YEAR
+        ? `<div class="jar-small" data-sand="${t('sandLabel')}">${sandJarSvg({ now: getNow(), label: t('sandLabel') })}</div>`
+        : `<div class="jar-small">${jarSvg({ day, checkedIn })}</div>`}
       <span class="open-jar">${t('openJar')} ${icons.chevron}</span>
     </a>
     <div class="top-info">

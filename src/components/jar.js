@@ -180,3 +180,56 @@ export function jarSvg({ day, checkedIn, label = 'Jar of marbles' }) {
   <g class="jar-ridges">${ridges}</g>
 </svg>`;
 }
+
+// ---- Before 2027: the jar as an hourglass ------------------------------------
+//
+// From the launch (Dec 26, 2026) to midnight on Jan 1, the jar is full of
+// sand that drains out of a hole in the bottom, a little every minute. At
+// midnight it's empty, ready for the year's first marble.
+export const SAND_START = new Date(YEAR - 1, 11, 26);
+export const SAND_END = new Date(YEAR, 0, 1);
+
+// How full the sand is now: 1 at the start, 0 at midnight on Jan 1.
+export function sandLeft(now) {
+  const f = (SAND_END - now) / (SAND_END - SAND_START);
+  return Math.min(Math.max(f, 0), 1);
+}
+
+// Speckles in the sand, at fixed spots (so they don't jump as it drains).
+const SPECKS = (() => {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return Array.from({ length: 90 }, () => [8 + rnd() * 84, FILL_TOP + 2 + rnd() * (BOTTOM - FILL_TOP - 2), rnd() < 0.5 ? 1 : 2]);
+})();
+
+let clipN = 0;
+export function sandJarSvg({ now, label = 'Jar of sand' }) {
+  const f = sandLeft(now);
+  const id = `sand-${++clipN}`;
+  const top = FILL_TOP + 2;
+  // The sand's surface, with a dip in the middle over the hole, like the top
+  // of an hourglass. The dip gets deeper as the sand runs low.
+  const level = BOTTOM - f * (BOTTOM - top);
+  const dip = Math.min(9, (BOTTOM - level) * 0.6);
+  const sand = f > 0
+    ? `<path class="sand" d="M0,${level.toFixed(2)} C26,${level.toFixed(2)} 40,${(level + dip).toFixed(2)} 50,${(level + dip).toFixed(2)} C60,${(level + dip).toFixed(2)} 74,${level.toFixed(2)} 100,${level.toFixed(2)} L100,140 L0,140 Z"/>`
+    : '';
+  const specks = f > 0 ? SPECKS.filter(([, y]) => y > level + 1.2).map(([x, y, k]) => `<circle class="speck speck-${k}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0.55"/>`).join('') : '';
+  // Grains falling out of the bottom while there's sand left.
+  const grains = f > 0 ? [0, 1, 2, 3, 4].map((i) => `<circle class="grain" cx="50" cy="137.5" r="0.75" style="animation-delay:${(i * 0.24).toFixed(2)}s"/>`).join('') : '';
+
+  let ridges = '';
+  for (let y = 6.5; y < 16; y += 2.6) ridges += `<line x1="20" y1="${y.toFixed(1)}" x2="80" y2="${y.toFixed(1)}"/>`;
+
+  return `
+<svg viewBox="0 0 100 152" role="img" aria-label="${label}" class="jar-svg sand-svg" data-left="${f.toFixed(4)}">
+  <defs><clipPath id="${id}"><path d="${OUTLINE} Z"/></clipPath></defs>
+  <path class="jar-glass" d="${OUTLINE} Z"/>
+  <g clip-path="url(#${id})">${sand}${specks}</g>
+  <g class="grains">${grains}</g>
+  <path class="jar-outline" d="${OUTLINE}"/>
+  <path class="jar-shine" d="M13,56 Q11.5,88 13,116"/>
+  <rect class="jar-lid" x="20" y="3" width="60" height="15" rx="3"/>
+  <g class="jar-ridges">${ridges}</g>
+</svg>`;
+}

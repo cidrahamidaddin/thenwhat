@@ -51,6 +51,19 @@ export const formatLong = dateLong;          // Monday, March 15, 2027
 export const formatMonthDay = dateMonthDay;  // March 31
 
 // While testing, add ?date=2027-03-15 to the URL to pretend it's that day.
+// Now, with the time of day (for the countdown sand). With ?date, that
+// day at ?time=HH:MM (12:00 if not given).
+export function getNow() {
+  const params = new URLSearchParams(location.search);
+  const day = params.get('date');
+  if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
+    const [y, m, d] = day.split('-').map(Number);
+    const [hh, mm] = (params.get('time') || '12:00').split(':').map(Number);
+    return new Date(y, m - 1, d, hh || 0, mm || 0);
+  }
+  return new Date();
+}
+
 export function getToday() {
   const param = new URLSearchParams(location.search).get('date');
   if (param && /^\d{4}-\d{2}-\d{2}$/.test(param)) {

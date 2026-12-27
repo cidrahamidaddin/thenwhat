@@ -76,6 +76,14 @@ function arDays(n) {
   return forms[arRules.select(n)];
 }
 
+function arHours(n) {
+  const forms = {
+    zero: `${arNum(n)} ساعة`, one: 'ساعة واحدة', two: 'ساعتين',
+    few: `${arNum(n)} ساعات`, many: `${arNum(n)} ساعة`, other: `${arNum(n)} ساعة`,
+  };
+  return forms[arRules.select(n)];
+}
+
 function arGoals(n) {
   const forms = {
     zero: `${arNum(n)} هدف`, one: 'هدفًا واحدًا', two: 'هدفين',
@@ -186,6 +194,10 @@ const STRINGS = {
     yourJar: 'Your jar',
     jarLabel: (n, total) => `Jar with ${n} of ${total} marbles`,
     jarCount: (n, total) => `${n} of ${total} marbles`,
+    sandLabel: 'A jar of sand running out until 2027 starts',
+    sandCount: (d, h, year) => `${d ? `${d} ${d === 1 ? 'day' : 'days'}, ` : ''}${h} ${h === 1 ? 'hour' : 'hours'} until ${year}`,
+    newYearText: 'Day 1. Your jar starts now.',
+    tapToContinue: 'Tap to continue',
     months: 'Months',
     jarHint: 'Choose a month to see its layer and read its note.',
     noNote: 'No note this month.',
@@ -651,6 +663,10 @@ const STRINGS = {
     yourJar: 'جرّتك',
     jarLabel: (n, total) => `جرّة فيها ${n} من ${total} كرة`,
     jarCount: (n, total) => `${n} من ${total} كرة`,
+    sandLabel: 'جرّة رمل تنفد حتى يبدأ ٢٠٢٧',
+    sandCount: (d, h, year) => `باقي ${d ? `${arDays(d)} و` : ''}${arHours(h)} على ${year}`,
+    newYearText: 'اليوم الأول. جرّتك تبدأ الآن.',
+    tapToContinue: 'اضغط للمتابعة',
     months: 'الأشهر',
     jarHint: 'اختر شهرًا لترى طبقته وتقرأ ملاحظته.',
     noNote: 'لا توجد ملاحظة لهذا الشهر.',

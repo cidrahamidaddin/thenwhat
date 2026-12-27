@@ -22,7 +22,9 @@ import '@fontsource-variable/noto-naskh-arabic';
 import './styles/tokens.css';
 import './styles/app.css';
 
-import { YEAR, getToday } from './lib/dates.js';
+import { YEAR, getToday, getNow } from './lib/dates.js';
+import { startSandClock, newYearDue, celebrate } from './components/newYear.js';
+import { usingEmulator } from './lib/firebase.js';
 import { getThemeChoice, setThemeChoice } from './lib/theme.js';
 import { t, getLang, setLang } from './lib/i18n.js';
 import { onUser, redirectError } from './lib/auth.js';
@@ -57,6 +59,13 @@ import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js'
 import { shouldShowInstall, renderInstall, mountInstall } from './screens/install.js';
 
 const app = document.getElementById('app');
+
+// The countdown sand drains live; at midnight on Jan 1 the year starts:
+// the moment plays and the screen becomes Day 1. (In emulator tests only
+// with ?newyear, which also shows it straight away.)
+const showNewYear = () => { if (!usingEmulator || new URLSearchParams(location.search).has('newyear')) celebrate(); };
+startSandClock(getNow, () => { render(); showNewYear(); });
+if (newYearDue(getNow()) || (usingEmulator && new URLSearchParams(location.search).has('newyear'))) setTimeout(showNewYear, 600);
 
 // The Letter link turns red while pressed (app.css). Keep it red until the
 // letter page has been drawn, or it flashes back to grey in between.

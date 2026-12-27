@@ -8,9 +8,10 @@
 */
 import {
   YEAR, DAYS_IN_YEAR, dayOfYear, lastDayOfMonth,
-  countdownText, formatMonthDay,
+  countdownText, formatMonthDay, getNow,
 } from '../lib/dates.js';
-import { jarSvg, MONTH_COLORS } from '../components/jar.js';
+import { jarSvg, sandJarSvg, MONTH_COLORS } from '../components/jar.js';
+import { sandText } from '../components/newYear.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, monthName, monthShort } from '../lib/i18n.js';
@@ -80,8 +81,11 @@ export function renderJar({ today, checkedIn, notes, testMode }) {
 
     <div class="jar-layout">
       <div class="jar-side">
+        ${today.getFullYear() < YEAR ? `
+        <div class="jar-big" data-sand="${t('sandLabel')}">${sandJarSvg({ now: getNow(), label: t('sandLabel') })}</div>
+        <p class="jar-count" data-sand-text>${sandText(getNow())}</p>` : `
         <div class="jar-big">${jarSvg({ day, checkedIn, label: t('jarLabel', num(day), num(DAYS_IN_YEAR)) })}</div>
-        <p class="jar-count">${t('jarCount', num(day), num(DAYS_IN_YEAR))}</p>
+        <p class="jar-count">${t('jarCount', num(day), num(DAYS_IN_YEAR))}</p>`}
       </div>
 
       <div class="jar-panel">
@@ -116,6 +120,7 @@ export function mountJar(root, ctx, { ctxForDay, onTestDay }) {
       const n = Number(range.value);
       const c = ctxForDay(n);
       root.querySelector('#test-day').textContent = n;
+      jar.removeAttribute('data-sand');
       jar.innerHTML = jarSvg({ day: n, checkedIn: c.checkedIn });
       root.querySelector('.jar-count').textContent = t('jarCount', num(n), num(DAYS_IN_YEAR));
     });

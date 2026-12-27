@@ -2,14 +2,13 @@
   The weekly check: once a week, for each goal, "Did you work on it?"
   Yes / A bit / No.
 
-  Weeks run Sunday to Saturday. Jan 1 and 2 (a Friday and Saturday) are
-  too short to be a week, so they join the first full one: week 1 is
-  Friday Jan 1 to Saturday Jan 9, 2027. Week 52, the last, is Sunday
-  Dec 26 to Friday Dec 31. So 2027 has 52 weeks.
+  Weeks are counted from January 1: week 1 is Jan 1-7, week 2 Jan 8-14,
+  and so on (2027 starts on a Friday, so they run Friday to Thursday).
+  Week 52, the last, is Dec 24-31: it takes the year's leftover day.
 
-  A week is asked about at its end: it opens on its Saturday (Dec 31 for
-  the last one) and can be answered until the next Friday. Then the next
-  Saturday's week takes its place. Only one week is open at a time.
+  A week is asked about at its end: it opens on its last day and can be
+  answered until the day before the next week ends. Then that week takes
+  its place. Only one week is open at a time.
 
   Answers are saved on the goal itself, as a map from week number to answer:
     weeks: { "1": "yes", "2": "bit", "4": "no" }
@@ -24,33 +23,35 @@ import { YEAR, daysBetween } from './dates.js';
 export const WEEKS = 52;
 export const ANSWERS = ['yes', 'bit', 'no'];
 
-// The first full week's Sunday: Jan 3, 2027.
-const FIRST_SUNDAY = new Date(YEAR, 0, 3);
+const JAN1 = new Date(YEAR, 0, 1);
 
-// Which week a date is in: 1..52 during 2027 (Jan 1 and 2 are in week 1).
+// Which week a date is in: 1..52 during 2027 (Dec 31 is in week 52).
 // Below 1 before 2027, above 52 after it.
 export function weekOf(date) {
-  const n = Math.floor(daysBetween(FIRST_SUNDAY, date) / 7) + 1;
-  return n === 0 && date.getFullYear() === YEAR ? 1 : n;
+  const n = Math.floor(daysBetween(JAN1, date) / 7) + 1;
+  return n === WEEKS + 1 && date.getFullYear() === YEAR ? WEEKS : n;
 }
 
-// First and last day of a week, kept inside 2027.
+// First and last day of a week (week 52 ends on Dec 31).
 export function weekRange(n) {
-  const start = new Date(YEAR, 0, 3 + (n - 1) * 7 - (n === 1 ? 2 : 0));
-  const end = new Date(YEAR, 0, 3 + (n - 1) * 7 + 6);
-  const jan1 = new Date(YEAR, 0, 1);
-  const dec31 = new Date(YEAR, 11, 31);
-  return { start: start < jan1 ? jan1 : start, end: end > dec31 ? dec31 : end };
+  const start = new Date(YEAR, 0, 1 + (n - 1) * 7);
+  const end = n === WEEKS ? new Date(YEAR, 11, 31) : new Date(YEAR, 0, 1 + (n - 1) * 7 + 6);
+  return { start, end };
 }
 
-// The week that can be answered today (0: none). On a Saturday (or Dec 31)
-// it's the week ending today; Sunday to Friday it's the week that ended
-// last Saturday.
+// The last day week n can be answered: the day before the next week ends.
+export function lastAnswerDay(n) {
+  if (n < WEEKS) { const d = new Date(weekRange(n + 1).end); d.setDate(d.getDate() - 1); return d; }
+  return new Date(YEAR, 11, 31 + 6); // the last week: a week after Dec 31
+}
+
+// The week that can be answered today (0: none): the week ending today,
+// or else the one that ended before it.
 export function openWeek(today) {
   const w = weekOf(today);
   if (w >= 1 && w <= WEEKS && daysBetween(weekRange(w).end, today) >= 0) return w;
   const last = w - 1;
-  return last >= 1 && last <= WEEKS ? last : 0;
+  return last >= 1 && last <= WEEKS && daysBetween(today, lastAnswerDay(last)) >= 0 ? last : 0;
 }
 
 // Is this the week that ends today? ("this week" rather than "last week")

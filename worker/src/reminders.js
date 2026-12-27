@@ -6,8 +6,6 @@
 const YEAR = 2027;
 const DEMO_GOAL_ID = 'tour-demo';
 const DAY = 86_400_000;
-const FIRST_SUNDAY = Date.UTC(YEAR, 0, 3); // Sunday of the first full week (Jan 1-2 join week 1)
-
 // The date (as a UTC midnight number) and weekday where the person is.
 function localDate(when, tz) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
@@ -16,8 +14,11 @@ function localDate(when, tz) {
   return { day: Date.UTC(+p.year, +p.month - 1, +p.day), year: +p.year, month: +p.month - 1, date: +p.day, weekday: p.weekday };
 }
 
-const weekOf = (day) => Math.max(Math.floor((day - FIRST_SUNDAY) / DAY / 7) + 1, day >= Date.UTC(YEAR, 0, 1) ? 1 : 0);
-const weekEnd = (n) => Math.min(FIRST_SUNDAY + ((n - 1) * 7 + 6) * DAY, Date.UTC(YEAR, 11, 31));
+const JAN1 = Date.UTC(YEAR, 0, 1);
+const WEEKS = 52;
+// Weeks from Jan 1: Jan 1-7, Jan 8-14, ...; week 52 is Dec 24-31.
+const weekOf = (day) => Math.min(Math.floor((day - JAN1) / DAY / 7) + 1, WEEKS);
+const weekEnd = (n) => (n === WEEKS ? Date.UTC(YEAR, 11, 31) : JAN1 + ((n - 1) * 7 + 6) * DAY);
 
 function progress(g) {
   if (g.kind === 'number') return g.target > 0 ? Math.min(g.current / g.target, 1) : 0;
@@ -40,11 +41,10 @@ export function reminderFor(allGoals, when, tz) {
   if (!goals.length) return null;
   const lastOfMonth = new Date(Date.UTC(today.year, today.month + 1, 0)).getUTCDate() === today.date;
   if (lastOfMonth) return 'month';
-  // Weeks run Sunday to Saturday and are answered from their Saturday
-  // until the next Friday: Saturday asks about the week, and Friday is the
-  // last chance for the one that ended last Saturday.
+  // A week is answered from its last day until the day before the next
+  // week ends: remind on its last day, and on that last chance.
   const n = weekOf(today.day);
-  if (today.weekday === 'Sat' && n >= 1 && today.day >= weekEnd(n)) return missing(goals, n, tz) ? 'week' : null;
-  if (today.weekday === 'Fri' && n > 1) return missing(goals, n - 1, tz) ? 'weekLast' : null;
+  if (today.day === weekEnd(n)) return missing(goals, n, tz) ? 'week' : null;
+  if (n > 1 && today.day === weekEnd(n) - DAY) return missing(goals, n - 1, tz) ? 'weekLast' : null;
   return null;
 }

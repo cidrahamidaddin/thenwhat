@@ -281,10 +281,10 @@ function syncPage() {
   }
 }
 
-// Before launch: no week can be answered until Saturday Jan 9, 2027, so
+// Before launch: no week can be answered until Thursday Jan 7, 2027, so
 // weekly answers, notes and cheers saved before then were tests. Clear
 // them (once per visit). Not in emulator tests, which pretend the date.
-const FIRST_ANSWER_DAY = new Date(2027, 0, 9);
+const FIRST_ANSWER_DAY = new Date(2027, 0, 7);
 let testWeeksCleared = false;
 function clearTestWeeks() {
   if (testWeeksCleared || usingEmulator || new Date() >= FIRST_ANSWER_DAY) return;

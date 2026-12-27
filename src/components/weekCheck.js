@@ -13,7 +13,7 @@
   one line about it ("ran 3 km, legs died"). Notes are private too, and
   the goal's page lists them under the year grid.
 */
-import { WEEKS, ANSWERS, weekRange, openWeek, endsToday, answerFor, existedIn } from '../lib/weeks.js';
+import { WEEKS, ANSWERS, weekRange, openWeek, endsToday, lastAnswerDay, answerFor, existedIn } from '../lib/weeks.js';
 import { setWeekAnswer, setWeekNote, getGoal, DEMO_GOAL_ID } from '../lib/store.js';
 import { isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
@@ -38,6 +38,9 @@ function answerButtons(goal, n, title) {
           aria-pressed="${chosen === a}">${t(LABEL[a])}</button>`).join('')}
     </div>`;
 }
+
+// "Thursday" (in the current language)
+const dayName = (d) => new Intl.DateTimeFormat(locale(), { weekday: 'long' }).format(d);
 
 export const NOTE_MAX = 100;
 const noteFor = (goal, n) => goal.weekNotes?.[String(n)];
@@ -78,7 +81,7 @@ let doneOpen = false;
 
 export function weekCard(goals, today) {
   const n = openWeek(today);
-  if (n < 1) return ''; // from the first Saturday of 2027
+  if (n < 1) return ''; // from the end of the first week (Jan 7, 2027)
 
   const asked = askable(goals, n);
   if (!asked.length) return '';
@@ -87,18 +90,18 @@ export function weekCard(goals, today) {
     // All done: just a thin line, which opens to change an answer.
     return `
       <details class="card week-card week-done" ${doneOpen ? 'open' : ''}>
-        <summary><span>${t('weekDoneNext')}</span><span class="wk-change">${t('weekChange')}</span></summary>
+        <summary><span>${n < WEEKS ? t('weekDoneNext', dayName(weekRange(n + 1).end)) : t('weekDone')}</span><span class="wk-change">${t('weekChange')}</span></summary>
         <div class="wk-part">${rows}</div>
       </details>`;
   }
   doneOpen = false;
-  // Saturday: "this week". Sunday to Friday: "last week", open until Friday.
+  // On the week's last day: "this week". After it: "last week", until its last answer day.
   const fresh = endsToday(n, today);
   return `
     <section class="card week-card">
       <div class="wk-part ${fresh ? '' : 'wk-missed'}">
         <h3>${t(fresh ? 'weekTitle' : 'weekTitleLast')}</h3>
-        <p class="meta">${rangeText(n)}${fresh ? '' : ` · ${t('weekUntilFriday')}`}</p>
+        <p class="meta">${rangeText(n)}${fresh ? '' : ` · ${t('weekUntil', dayName(lastAnswerDay(n)))}`}</p>
         ${rows}
       </div>
     </section>`;

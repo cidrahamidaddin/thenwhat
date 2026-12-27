@@ -1,10 +1,10 @@
 /*
   Sign-in screen: shown to anyone who isn't signed in.
 */
-import { jarSvg, sandJarSvg, SAND_END } from '../components/jar.js';
+import { jarSvg } from '../components/jar.js';
 import { signIn } from '../lib/auth.js';
 import { t, num, getLang, setLang } from '../lib/i18n.js';
-import { YEAR, getNow } from '../lib/dates.js';
+import { YEAR } from '../lib/dates.js';
 import { credit } from '../components/credit.js';
 import { usingEmulator } from '../lib/firebase.js';
 
@@ -30,9 +30,7 @@ export function renderSignIn() {
     ${getLang() === 'ar'
       ? '<button type="button" class="lang-switch" data-lang="en" lang="en">English</button>'
       : '<button type="button" class="lang-switch" data-lang="ar" lang="ar">العربية</button>'}
-    ${getNow() < SAND_END
-      ? `<div class="signin-jar" data-sand="${t('sandLabel')}">${sandJarSvg({ now: getNow(), label: t('sandLabel') })}</div>`
-      : `<div class="signin-jar">${jarSvg({ day: 120, checkedIn: new Set([0, 1, 2]), label: t('signInJar') })}</div>`}
+    <div class="signin-jar">${jarSvg({ day: 120, checkedIn: new Set([0, 1, 2]), label: t('signInJar') })}</div>
     <div class="signin-body">
       <h1 class="signin-title">${intro ? '' : t('appName')}</h1>
       <p class="signin-tagline">${t('tagline')}</p>

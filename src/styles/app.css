@@ -1379,12 +1379,18 @@ button.menu-row[hidden] { display: none; }
 [data-theme="dark"] .sand { fill: #E0B23E; }
 [data-theme="dark"] .speck-1 { fill: #C9A03A; }
 [data-theme="dark"] .speck-2 { fill: #F2D06B; }
-.grain { fill: #E0B23E; opacity: 0; animation: grain-fall 1.2s linear infinite; }
+.sand-stream { stroke: #F2D06B; stroke-width: 0.9; }
+[data-theme="dark"] .sand-stream { stroke: #E0B23E; }
+.grain { fill: #E0B23E; opacity: 0; animation: grain-fall 1s linear infinite; }
 @keyframes grain-fall {
   0% { transform: translateY(0); opacity: 0; }
-  15% { opacity: 1; }
-  100% { transform: translateY(13px); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(var(--fall, 20px)); opacity: 0; }
 }
+/* At midnight the hourglass turns over before it becomes the jar. */
+.newyear-jar.flip { animation: hourglass-flip .8s cubic-bezier(.5, 0, .3, 1) forwards; }
+@keyframes hourglass-flip { from { transform: rotate(0); } to { transform: rotate(180deg); } }
 .sand-text { margin-top: 4px; }
 
 /* The midnight moment (newYear.js) */
@@ -1397,13 +1403,9 @@ button.menu-row[hidden] { display: none; }
 .newyear-card { text-align: center; padding: 24px; }
 .newyear-jar { width: 150px; margin: 0 auto 12px; }
 .newyear-jar .jar-svg { width: 100%; height: auto; }
-.newyear-jar.shake { animation: jar-shake .7s ease-in-out; }
-@keyframes jar-shake {
-  0%, 100% { transform: rotate(0); }
-  20% { transform: rotate(-6deg); } 40% { transform: rotate(5deg); }
-  60% { transform: rotate(-3deg); } 80% { transform: rotate(2deg); }
-}
-.newyear-jar.drop circle { animation: marble-drop .7s cubic-bezier(.3, 1.4, .5, 1); }
+.newyear-jar.drop { animation: jar-in .35s ease-out; }
+.newyear-jar.drop circle { animation: marble-drop .7s .25s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes jar-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes marble-drop { from { transform: translateY(-110px); } to { transform: none; } }
 .newyear-year, .newyear-text, .newyear-tap { opacity: 0; transform: translateY(10px); transition: opacity .45s, transform .45s; }
 .newyear.words .newyear-year, .newyear.words .newyear-text, .newyear.words .newyear-tap { opacity: 1; transform: none; }

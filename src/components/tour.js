@@ -213,6 +213,11 @@ export async function startTour() {
   // The zoom makes the page a little wider than the screen. Don't let it
   // scroll sideways (in Arabic it otherwise slides the whole page over).
   document.documentElement.classList.add('touring');
+  // The tour shows the normal jar, not the countdown hourglass (home.js).
+  document.querySelectorAll('.jar-small[data-sand]').forEach((el) => {
+    el.removeAttribute('data-sand');
+    el.innerHTML = jarSvg({ day: 0, checkedIn: new Set() });
+  });
 
   const $ = (sel) => layer.querySelector(sel);
   const spot = $('.tour-spot');

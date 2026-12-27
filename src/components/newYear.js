@@ -7,8 +7,8 @@
     When midnight on Jan 1 passes while the app is open, calls onNewYear().
 
   celebrate()
-    The midnight moment: the last grains run out, the jar shakes, and a
-    marble drops in: "2027 · Day 1". Shown once (when it happens live, or
+    The midnight moment: the last grains run through, the hourglass turns
+    over and becomes the jar, and a marble drops in: "2027 · Day 1". Shown once (when it happens live, or
     the first time the app is opened in the first week of January).
 */
 import { YEAR } from '../lib/dates.js';
@@ -69,11 +69,12 @@ export function celebrate() {
   requestAnimationFrame(() => el.classList.add('in'));
   if (calm) el.classList.add('words');
   else {
-    // The last of the sand runs out, the jar shakes, and Day 1's marble drops in.
+    // The last of the sand runs through, the hourglass turns over, and it
+    // becomes the jar, with Day 1's marble dropping in.
     for (let i = 1; i <= 16; i++) at(150 + i * 55, () => { jar.innerHTML = sandJarSvg({ now: at_(0.14 * (1 - i / 16)) }); });
-    at(1150, () => jar.classList.add('shake'));
-    at(1850, () => { jar.classList.remove('shake'); jar.innerHTML = jarSvg({ day: 1, checkedIn: new Set() }); jar.classList.add('drop'); });
-    at(2500, () => el.classList.add('words'));
+    at(1150, () => jar.classList.add('flip'));
+    at(1950, () => { jar.classList.remove('flip'); jar.innerHTML = jarSvg({ day: 1, checkedIn: new Set() }); jar.classList.add('drop'); });
+    at(2700, () => el.classList.add('words'));
   }
   const close = () => {
     timers.forEach(clearTimeout);

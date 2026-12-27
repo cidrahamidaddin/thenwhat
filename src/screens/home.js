@@ -50,7 +50,7 @@ function topCard(today, checkedIn) {
   return `
   <section class="card top-card">
     <a class="jar-link" href="#/jar" aria-label="${t('openJarLabel', num(Math.min(day, DAYS_IN_YEAR)), num(DAYS_IN_YEAR))}">
-      ${today.getFullYear() < YEAR
+      ${today.getFullYear() < YEAR && !document.documentElement.classList.contains('touring') // not in the tour
         ? `<div class="jar-small" data-sand="${t('sandLabel')}">${sandJarSvg({ now: getNow(), label: t('sandLabel') })}</div>`
         : `<div class="jar-small">${jarSvg({ day, checkedIn })}</div>`}
       <span class="open-jar">${t('openJar')} ${icons.chevron}</span>

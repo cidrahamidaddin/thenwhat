@@ -181,55 +181,75 @@ export function jarSvg({ day, checkedIn, label = 'Jar of marbles' }) {
 </svg>`;
 }
 
-// ---- Before 2027: the jar as an hourglass ------------------------------------
+// ---- Before 2027: an hourglass -------------------------------------------------
 //
-// From the launch (Dec 26, 2026) to midnight on Jan 1, the jar is full of
-// sand that drains out of a hole in the bottom, a little every minute. At
-// midnight it's empty, ready for the year's first marble.
+// From the launch (Dec 26, 2026) to midnight on Jan 1, the jar is an
+// hourglass in the same style (same glass, the lid's colour on both ends).
+// Sand runs from the top bulb into the bottom one, a little every minute.
+// At midnight the top is empty; it flips and becomes your (empty) jar.
 export const SAND_START = new Date(YEAR - 1, 11, 26);
 export const SAND_END = new Date(YEAR, 0, 1);
 
-// How full the sand is now: 1 at the start, 0 at midnight on Jan 1.
+// How much sand is still in the top: 1 at the start, 0 at midnight on Jan 1.
 export function sandLeft(now) {
   const f = (SAND_END - now) / (SAND_END - SAND_START);
   return Math.min(Math.max(f, 0), 1);
 }
 
-// Speckles in the sand, at fixed spots (so they don't jump as it drains).
+// The glass: two bulbs meeting at a narrow neck at y = 76.
+const NECK = 76, GLASS_TOP = 15, GLASS_BOTTOM = 137;
+const HOURGLASS = `M21,${GLASS_TOP} C21,50 45,64 47,${NECK} C45,88 21,102 21,${GLASS_BOTTOM} L79,${GLASS_BOTTOM} C79,102 55,88 53,${NECK} C55,64 79,50 79,${GLASS_TOP} Z`;
+
+// Speckles in the sand, at fixed spots (so they don't jump as it runs).
 const SPECKS = (() => {
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  return Array.from({ length: 90 }, () => [8 + rnd() * 84, FILL_TOP + 2 + rnd() * (BOTTOM - FILL_TOP - 2), rnd() < 0.5 ? 1 : 2]);
+  return Array.from({ length: 110 }, () => [22 + rnd() * 56, GLASS_TOP + rnd() * (GLASS_BOTTOM - GLASS_TOP), rnd() < 0.5 ? 1 : 2]);
 })();
 
 let clipN = 0;
-export function sandJarSvg({ now, label = 'Jar of sand' }) {
+export function sandJarSvg({ now, label = 'Hourglass' }) {
   const f = sandLeft(now);
   const id = `sand-${++clipN}`;
-  const top = FILL_TOP + 2;
-  // The sand's surface, with a dip in the middle over the hole, like the top
-  // of an hourglass. The dip gets deeper as the sand runs low.
-  const level = BOTTOM - f * (BOTTOM - top);
-  const dip = Math.min(9, (BOTTOM - level) * 0.6);
-  const sand = f > 0
-    ? `<path class="sand" d="M0,${level.toFixed(2)} C26,${level.toFixed(2)} 40,${(level + dip).toFixed(2)} 50,${(level + dip).toFixed(2)} C60,${(level + dip).toFixed(2)} 74,${level.toFixed(2)} 100,${level.toFixed(2)} L100,140 L0,140 Z"/>`
-    : '';
-  const specks = f > 0 ? SPECKS.filter(([, y]) => y > level + 1.2).map(([x, y, k]) => `<circle class="speck speck-${k}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0.55"/>`).join('') : '';
-  // Grains falling out of the bottom while there's sand left.
-  const grains = f > 0 ? [0, 1, 2, 3, 4].map((i) => `<circle class="grain" cx="50" cy="137.5" r="0.75" style="animation-delay:${(i * 0.24).toFixed(2)}s"/>`).join('') : '';
+  const n2 = (v) => v.toFixed(2);
 
+  // Top bulb: the surface goes down from y 30 to the neck, with a little
+  // dip in the middle where the sand runs out.
+  const top = 30 + (1 - f) * (NECK - 30);
+  const dip = Math.min(5, (NECK - top) * 0.35);
+  const topSand = f > 0
+    ? `<path class="sand" d="M0,${n2(top)} C30,${n2(top)} 42,${n2(top + dip)} 50,${n2(top + dip)} C58,${n2(top + dip)} 70,${n2(top)} 100,${n2(top)} L100,${NECK + 1} L0,${NECK + 1} Z"/>`
+    : '';
+  // Bottom bulb: a pile that grows from the floor, highest in the middle.
+  const h = (1 - f) * 52;
+  const edge = GLASS_BOTTOM - h * 0.55, peak = GLASS_BOTTOM - h;
+  const pile = h > 0.3
+    ? `<path class="sand" d="M0,${n2(edge)} C28,${n2(edge)} 40,${n2(peak)} 50,${n2(peak)} C60,${n2(peak)} 72,${n2(edge)} 100,${n2(edge)} L100,140 L0,140 Z"/>`
+    : '';
+  const inTop = ([, y]) => y > top + dip + 1 && y < NECK - 2;
+  const inPile = ([x, y]) => y > edge + 1.5 + (h * 0.45) * (1 - Math.min(1, Math.abs(x - 50) / 28));
+  const specks = SPECKS.filter((p) => (f > 0 && inTop(p)) || (h > 0.3 && inPile(p)))
+    .map(([x, y, k]) => `<circle class="speck speck-${k}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0.55"/>`).join('');
+  // The thin stream through the neck, with grains falling down it.
+  const fall = peak - NECK - 1;
+  const stream = f > 0 && f < 1 ? `
+    <line class="sand-stream" x1="50" y1="${NECK}" x2="50" y2="${n2(peak)}"/>
+    <g class="grains" style="--fall:${n2(fall)}px">${[0, 1, 2, 3].map((i) => `<circle class="grain" cx="50" cy="${NECK + 1}" r="0.7" style="animation-delay:${(i * 0.25).toFixed(2)}s"/>`).join('')}</g>` : '';
+
+  // The two ends, like the jar's lid.
   let ridges = '';
-  for (let y = 6.5; y < 16; y += 2.6) ridges += `<line x1="20" y1="${y.toFixed(1)}" x2="80" y2="${y.toFixed(1)}"/>`;
+  for (const y0 of [4, GLASS_BOTTOM]) for (let y = y0 + 2.5; y < y0 + 11; y += 2.8) ridges += `<line x1="16" y1="${y.toFixed(1)}" x2="84" y2="${y.toFixed(1)}"/>`;
 
   return `
 <svg viewBox="0 0 100 152" role="img" aria-label="${label}" class="jar-svg sand-svg" data-left="${f.toFixed(4)}">
-  <defs><clipPath id="${id}"><path d="${OUTLINE} Z"/></clipPath></defs>
-  <path class="jar-glass" d="${OUTLINE} Z"/>
-  <g clip-path="url(#${id})">${sand}${specks}</g>
-  <g class="grains">${grains}</g>
-  <path class="jar-outline" d="${OUTLINE}"/>
-  <path class="jar-shine" d="M13,56 Q11.5,88 13,116"/>
-  <rect class="jar-lid" x="20" y="3" width="60" height="15" rx="3"/>
+  <defs><clipPath id="${id}"><path d="${HOURGLASS}"/></clipPath></defs>
+  <path class="jar-glass" d="${HOURGLASS}"/>
+  <g clip-path="url(#${id})">${topSand}${pile}${specks}${stream}</g>
+  <path class="jar-outline" d="${HOURGLASS}"/>
+  <path class="jar-shine" d="M27,24 Q28,44 38,58"/>
+  <path class="jar-shine" d="M27,128 Q28,110 37,96"/>
+  <rect class="jar-lid" x="12" y="4" width="76" height="11" rx="3"/>
+  <rect class="jar-lid" x="12" y="${GLASS_BOTTOM}" width="76" height="11" rx="3"/>
   <g class="jar-ridges">${ridges}</g>
 </svg>`;
 }

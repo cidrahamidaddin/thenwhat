@@ -1348,3 +1348,28 @@ button.menu-row[hidden] { display: none; }
   60% { transform: rotate(calc(var(--r) + 4deg)) scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) { .clap-rain { display: none; } .cheered-by.is-new { animation: none; } }
+
+/* ---------- Sign-in opening animation (signin.js playIntro) ---------- */
+.signin.intro .lang-switch, .signin.intro .signin-jar, .signin.intro .signin-tagline,
+.signin.intro .signin-text, .signin.intro .btn-google, .signin.intro .credit {
+  opacity: 0; transform: translateY(14px); pointer-events: none;
+  transition: opacity .45s ease, transform .5s cubic-bezier(.2, .8, .2, 1.1);
+}
+.signin.intro .signin-jar { transform: translateY(-22px) scale(.96); }
+.signin.intro .in { opacity: 1; transform: none; pointer-events: auto; }
+.signin.intro-skip * { transition: none !important; }
+.signin-jar circle { transition: opacity .18s; }
+.ty { position: relative; display: inline-block; white-space: nowrap; }
+.ty-ghost { visibility: hidden; }
+.ty-text { position: absolute; inset-inline-start: 0; top: 0; }
+.ty-text::after { content: ''; display: inline-block; width: .07em; height: .95em; margin-inline-start: .06em; vertical-align: -.12em;
+  background: var(--accent); border-radius: 2px; animation: ty-blink .8s steps(1) infinite; }
+.typed .ty-text::after { display: none; }
+.ty-dots { position: absolute; inset-inline-end: calc(100% + .06em); bottom: .2em; display: flex; gap: .07em; transition: opacity .35s; }
+.ty-dots i { width: .15em; height: .15em; border-radius: 50%; background: currentColor; visibility: hidden; }
+.ty-dots i.on { visibility: visible; }
+.typed .ty-dots { opacity: 0; }
+.ty-cap { display: inline-block; animation: ty-pop .38s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes ty-blink { 50% { opacity: 0; } }
+@keyframes ty-pop { from { transform: scale(.4); opacity: .3; } to { transform: none; opacity: 1; } }
+[dir="rtl"] .ty-dots { inset-inline-end: auto; right: auto; left: calc(100% + .06em); }

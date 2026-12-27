@@ -82,6 +82,7 @@ export function startSync(userId, changed) {
       if (goals.length === 0) brandNew = !firstTimeSetup();
     }
     loadError = null;
+    if (!snap.metadata.fromCache) clearTestWeeks();
     syncPage();
     onChange();
   }, (err) => {
@@ -187,16 +188,28 @@ export function stopSync() {
 // remembers it was done, so removing the photo later sticks. If the picture
 // can't be fetched, it's tried again next time the app opens.
 let photoTried = false;
+
+// Your Google picture, shrunk like an uploaded one (a promise). Also used
+// by the username step, to show it straight away.
+export function googlePhoto() {
+  const url = auth.currentUser?.photoURL;
+  if (!url) return Promise.reject(new Error('no Google photo'));
+  // Google's address ends in a size, like "=s96-c": ask for a bigger one.
+  return fetch(url.replace(/=s\d+(-c)?$/, '=s256-c'))
+    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`))))
+    .then((blob) => shrinkPhoto(blob));
+}
+
+// The username step already offered the Google picture: don't add it
+// again later (so removing it there sticks).
+export const googlePhotoOffered = () => setDoc(userDoc(), { googlePhoto: true }, { merge: true }).catch(report);
+
 function tryGooglePhoto() {
   if (photoTried || !me || !profileSeen || me.photo || profile.googlePhoto) return;
   photoTried = true;
   const markDone = () => setDoc(userDoc(), { googlePhoto: true }, { merge: true }).catch(report);
-  const url = auth.currentUser?.photoURL;
-  if (!url) { markDone(); return; }
-  // Google's address ends in a size, like "=s96-c": ask for a bigger one.
-  fetch(url.replace(/=s\d+(-c)?$/, '=s256-c'))
-    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`))))
-    .then((blob) => shrinkPhoto(blob))
+  if (!auth.currentUser?.photoURL) { markDone(); return; }
+  googlePhoto()
     .then((photo) => {
       if (me?.photo) return null; // they picked one meanwhile
       const batch = writeBatch(db);
@@ -266,6 +279,25 @@ function syncPage() {
       deleteCheers(id);
     }
   }
+}
+
+// Before launch: no week can be answered until Saturday Jan 9, 2027, so
+// weekly answers, notes and cheers saved before then were tests. Clear
+// them (once per visit). Not in emulator tests, which pretend the date.
+const FIRST_ANSWER_DAY = new Date(2027, 0, 9);
+let testWeeksCleared = false;
+function clearTestWeeks() {
+  if (testWeeksCleared || usingEmulator || new Date() >= FIRST_ANSWER_DAY) return;
+  testWeeksCleared = true;
+  const has = (m) => m && Object.keys(m).length > 0;
+  goals = goals.map((g) => {
+    if (g.id === DEMO_GOAL_ID) return g;
+    deleteCheers(g.id);
+    if (!has(g.weeks) && !has(g.weekNotes) && !has(g.weekNoteShare)) return g;
+    updateDoc(goalDoc(g.id), { weeks: deleteField(), weekNotes: deleteField(), weekNoteShare: deleteField() }).catch(report);
+    const { weeks, weekNotes, weekNoteShare, ...rest } = g;
+    return rest;
+  });
 }
 
 // Cheers on a goal that's no longer on your page.

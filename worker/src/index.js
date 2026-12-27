@@ -12,8 +12,8 @@
 
   2. Every 10 minutes (the cron in wrangler.toml): reminders, at about
      8pm in each person's own time zone:
-       - Sundays of 2027: the weekly check, if a goal isn't answered yet
-         (and "last week's closes tonight" if last week's isn't either)
+       - Saturdays of 2027: the weekly check (Sun–Sat), if a goal isn't answered yet;
+         Fridays: "last week's closes tonight", if that week isn't answered
        - the last day of each month: check-in day
      Each device saves `slot`: the minute of the day, in UTC, when it's
      8pm there (plus 0-50 minutes, so not everyone is sent to at once).

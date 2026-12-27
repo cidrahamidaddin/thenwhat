@@ -94,7 +94,7 @@ export function mountSignIn(root, redraw) {
 }
 
 /*
-  The opening: "…then what?" types itself, the t pops up as a capital T,
+  The opening: "…Then what?" types itself,
   the three dots fade, the jar drops in and fills with marbles, and the
   rest of the page rises in. About 3 seconds; a tap or key skips it.
 
@@ -109,8 +109,7 @@ function playIntro(root) {
   const screen = root.querySelector('.signin');
   const h1 = screen.querySelector('.signin-title');
   const name = t('appName');
-  const latin = getLang() !== 'ar';
-  const typed = latin ? name[0].toLowerCase() + name.slice(1) : name;
+  const typed = name;
   h1.setAttribute('aria-label', name);
   h1.innerHTML = `<span class="ty" aria-hidden="true"><span class="ty-dots"><i></i><i></i><i></i></span>`
     + `<span class="ty-ghost">${name}</span><span class="ty-text"></span></span>`;
@@ -127,7 +126,6 @@ function playIntro(root) {
   dots.forEach((d) => { at(step, () => d.classList.add('on')); step += 90; });
   for (let i = 1; i <= typed.length; i++) { at(step, () => { text.textContent = typed.slice(0, i); }); step += 75; }
   step += 300;
-  if (latin && typed !== name) at(step, () => { text.innerHTML = `<span class="ty-cap">${name[0]}</span>${name.slice(1)}`; });
   at(step + 250, () => { h1.classList.add('typed'); });          // cursor goes, dots fade
   at(step + 300, () => parts[1]?.classList.add('in'));           // the jar
   marbles.forEach((m, i) => at(step + 450 + i * (650 / marbles.length), () => { m.style.opacity = ''; }));

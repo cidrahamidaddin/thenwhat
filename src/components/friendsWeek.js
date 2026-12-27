@@ -13,7 +13,7 @@
 */
 import { getUid, getFollowing } from '../lib/store.js';
 import { friendsWeeks, knownPerson, loadPeople, cheer, uncheer } from '../lib/social.js';
-import { weekOf } from '../lib/weeks.js';
+import { weekOf, openWeek } from '../lib/weeks.js';
 import { avatar } from './avatar.js';
 import { escapeHtml } from '../lib/html.js';
 import { t, num } from '../lib/i18n.js';
@@ -24,14 +24,14 @@ const CLAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 11.5 6 9
 let cache = null;   // { key, at, rows }
 let showAll = false;
 
-const keyFor = (today) => `${getUid()}|${getFollowing().join(',')}|${weekOf(today)}`;
+const keyFor = (today) => `${getUid()}|${getFollowing().join(',')}|${openWeek(today)}`;
 
 function row(r, now) {
   const p = knownPerson(r.person);
   const name = p ? `<bdi>${escapeHtml(p.name)}</bdi>` : '…';
   const title = `<bdi>${escapeHtml(r.goal.title)}</bdi>`;
   const href = `#/u/${encodeURIComponent(r.person)}`;
-  const when = t(r.week.n === now ? 'friendThisWeek' : 'friendLastWeek');
+  const when = t(r.week.n === now ? 'friendThisWeek' : r.week.n === now - 1 ? 'friendLastWeek' : 'friend2Weeks');
   return `
     <li class="friend-row">
       <a class="friend-face" href="${href}" tabindex="-1" aria-hidden="true">${avatar(p, 'small')}</a>
@@ -92,10 +92,10 @@ export function mountFriends(root, today) {
 
   const key = keyFor(today);
   if (cache?.key === key && Date.now() - cache.at < 60_000) return;
-  const now = weekOf(today);
+  const now = weekOf(today), open = openWeek(today);
   const following = getFollowing();
   if (!following.length) { cache = { key, at: Date.now(), rows: [] }; draw(); return; }
-  friendsWeeks(getUid(), following, [now, now - 1]).then(async (rows) => {
+  friendsWeeks(getUid(), following, [open, open - 1].filter((n) => n >= 1)).then(async (rows) => {
     await loadPeople(rows.map((r) => r.person));
     cache = { key, at: Date.now(), rows };
     if (el.isConnected) draw();

@@ -17,7 +17,7 @@
   on your Google account, tidied to fit the rules. You can change it.
 */
 import { auth } from '../lib/firebase.js';
-import { getUid, getMe, getGoals, setGoalHidden } from '../lib/store.js';
+import { getUid, getMe, getGoals, setGoalHidden, googlePhoto, googlePhotoOffered } from '../lib/store.js';
 import { savePerson, isTaken, shrinkPhoto, setPrivate } from '../lib/people.js';
 import { problemWith, tidy, keyOf, MIN, MAX } from '../lib/username.js';
 import { avatar } from '../components/avatar.js';
@@ -115,6 +115,7 @@ export function mountProfile(root, { leaveTo }) {
   const saveBtn = form.querySelector('.btn-primary');
   const me = getMe();
   let photo = me?.photo || null;
+  const setup = !!root.querySelector('.is-setup');
 
   // The preview follows what's typed (the first letter) and the photo.
   const showPreview = () => {
@@ -133,7 +134,7 @@ export function mountProfile(root, { leaveTo }) {
     if (!menu.hidden) menu.querySelector('button').focus();
   });
   menu.querySelector('.photo-change').addEventListener('click', () => { closeMenu(); fileInput.click(); });
-  menu.querySelector('.photo-remove').addEventListener('click', () => { closeMenu(); photo = null; showPreview(); editBtn.focus(); });
+  menu.querySelector('.photo-remove').addEventListener('click', () => { closeMenu(); photo = null; photoPicked = true; showPreview(); editBtn.focus(); });
   // A tap anywhere else, or Esc, closes the menu.
   root.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.photo-menu, .photo-edit')) closeMenu(); });
   menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); editBtn.focus(); } });
@@ -162,6 +163,12 @@ export function mountProfile(root, { leaveTo }) {
       } catch { if (n === asked) say(''); } // offline: Save will say so
     }, 450);
   }
+  // Signing up: start with your Google picture, if you have one.
+  let photoPicked = false;
+  if (setup && !photo) {
+    googlePhoto().then((p) => { if (!photoPicked && !photo) { photo = p; showPreview(); } })
+      .catch((err) => console.warn('Google photo not used:', err.message));
+  }
   input.addEventListener('input', () => { check(); showPreview(); });
   if (input.value && keyOf(input.value) !== me?.nameKey) { check(); showPreview(); } // the suggested name
 
@@ -169,6 +176,7 @@ export function mountProfile(root, { leaveTo }) {
     const file = e.target.files[0];
     e.target.value = ''; // so picking the same photo again still works
     if (!file) return;
+    photoPicked = true;
     photoError.hidden = true;
     try {
       photo = await shrinkPhoto(file);
@@ -203,6 +211,7 @@ export function mountProfile(root, { leaveTo }) {
     saveBtn.disabled = true;
     try {
       await savePerson(getUid(), getMe(), { name: input.value, photo });
+      if (setup) googlePhotoOffered();
       leaveTo('#/menu');
     } catch (err) {
       say(err.code === 'taken' ? 'nameTaken' : 'profileSaveFailed', 'bad');

@@ -58,6 +58,22 @@ import { shouldShowInstall, renderInstall, mountInstall } from './screens/instal
 
 const app = document.getElementById('app');
 
+// The Letter link turns red while pressed (app.css). Keep it red until the
+// letter page has been drawn, or it flashes back to grey in between.
+document.addEventListener('pointerdown', (e) => {
+  const a = e.target.closest('.topbar-nav a[href="#/letter"]');
+  if (!a) return;
+  a.classList.add('pressing');
+  const off = () => a.classList.remove('pressing');
+  a.addEventListener('pointerleave', off, { once: true });
+  a.addEventListener('pointercancel', off, { once: true });
+});
+// The letter's fonts, fetched ahead of time so the letter page doesn't
+// swap fonts the first time it opens.
+(window.requestIdleCallback || setTimeout)(() => {
+  for (const f of ['16px "Lora Variable"', 'italic 16px "Lora Variable"']) document.fonts?.load(f).catch(() => {});
+});
+
 // ---- Testing helpers (from the URL) ----------------------------------------
 //  ?date=2027-03-15  pretend it's that day
 //  ?test             show the jar view's day slider

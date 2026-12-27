@@ -652,7 +652,7 @@ textarea.paper-lines::placeholder { color: #A89880; font-style: italic; }
 
 /* On the letter, its link in the bar is reddish brown instead of teal. */
 body:has(.letter-screen) .topbar-nav a[aria-current="page"] { background: var(--letter-button); color: #FBF3E4; }
-.topbar-nav a[href="#/letter"]:active { background: var(--letter-button); color: #FBF3E4; }
+.topbar-nav a[href="#/letter"]:active, .topbar-nav a.pressing { background: var(--letter-button); color: #FBF3E4; }
 body:has(.letter-screen) :focus-visible { outline-color: var(--letter-button); }
 
 /* Confetti (confetti() in dialog.js) */
@@ -1369,7 +1369,5 @@ button.menu-row[hidden] { display: none; }
 .ty-dots i { width: .15em; height: .15em; border-radius: 50%; background: currentColor; visibility: hidden; }
 .ty-dots i.on { visibility: visible; }
 .typed .ty-dots { opacity: 0; }
-.ty-cap { display: inline-block; animation: ty-pop .38s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes ty-blink { 50% { opacity: 0; } }
-@keyframes ty-pop { from { transform: scale(.4); opacity: .3; } to { transform: none; opacity: 1; } }
 [dir="rtl"] .ty-dots { inset-inline-end: auto; right: auto; left: calc(100% + .06em); }

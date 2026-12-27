@@ -6,7 +6,7 @@
 const YEAR = 2027;
 const DEMO_GOAL_ID = 'tour-demo';
 const DAY = 86_400_000;
-const FIRST_MONDAY = Date.UTC(YEAR - 1, 11, 28); // Monday of week 1
+const FIRST_SUNDAY = Date.UTC(YEAR, 0, 3); // Sunday of the first full week (Jan 1-2 join week 1)
 
 // The date (as a UTC midnight number) and weekday where the person is.
 function localDate(when, tz) {
@@ -16,8 +16,8 @@ function localDate(when, tz) {
   return { day: Date.UTC(+p.year, +p.month - 1, +p.day), year: +p.year, month: +p.month - 1, date: +p.day, weekday: p.weekday };
 }
 
-const weekOf = (day) => Math.floor((day - FIRST_MONDAY) / DAY / 7) + 1;
-const weekEnd = (n) => Math.min(FIRST_MONDAY + ((n - 1) * 7 + 6) * DAY, Date.UTC(YEAR, 11, 31));
+const weekOf = (day) => Math.max(Math.floor((day - FIRST_SUNDAY) / DAY / 7) + 1, day >= Date.UTC(YEAR, 0, 1) ? 1 : 0);
+const weekEnd = (n) => Math.min(FIRST_SUNDAY + ((n - 1) * 7 + 6) * DAY, Date.UTC(YEAR, 11, 31));
 
 function progress(g) {
   if (g.kind === 'number') return g.target > 0 ? Math.min(g.current / g.target, 1) : 0;
@@ -40,8 +40,11 @@ export function reminderFor(allGoals, when, tz) {
   if (!goals.length) return null;
   const lastOfMonth = new Date(Date.UTC(today.year, today.month + 1, 0)).getUTCDate() === today.date;
   if (lastOfMonth) return 'month';
-  if (today.weekday !== 'Sun') return null;
+  // Weeks run Sunday to Saturday and are answered from their Saturday
+  // until the next Friday: Saturday asks about the week, and Friday is the
+  // last chance for the one that ended last Saturday.
   const n = weekOf(today.day);
-  if (n > 1 && missing(goals, n - 1, tz)) return 'weekLast';
-  return missing(goals, n, tz) ? 'week' : null;
+  if (today.weekday === 'Sat' && n >= 1 && today.day >= weekEnd(n)) return missing(goals, n, tz) ? 'week' : null;
+  if (today.weekday === 'Fri' && n > 1) return missing(goals, n - 1, tz) ? 'weekLast' : null;
+  return null;
 }

@@ -11,6 +11,7 @@
   last week (components/weekCheck.js).
 */
 import { cheersOn, knownPerson, loadPeople } from '../lib/social.js';
+import { openWeek } from '../lib/weeks.js';
 import { rainClaps, takeCheerOpen, CLAP } from '../components/cheerRain.js';
 import { getGoal, getStealCount, getUid, DEMO_GOAL_ID } from '../lib/store.js';
 import { categoryColor, isComplete } from '../lib/goals.js';
@@ -97,7 +98,7 @@ export function renderGoalView(id, today) {
 // stays as it is).
 export function mountGoalView(root, today) {
   const section = root.querySelector('.week-section');
-  if (section) showCheers(root, section.dataset.goal);
+  if (section) showCheers(root, section.dataset.goal, today);
   mountWeekButtons(section, () => {
     const goal = getGoal(section.dataset.goal);
     if (goal) section.innerHTML = yearGrid(goal, today);
@@ -106,14 +107,17 @@ export function mountGoalView(root, today) {
 
 // "Cheered by Saleh and 2 others": the cheers for the latest week someone
 // cheered. Opening a cheer (bell or phone notification) also rains claps.
-async function showCheers(root, goalId) {
+async function showCheers(root, goalId, today) {
   const opened = takeCheerOpen(goalId);
   if (opened) rainClaps();
   let cheers = [];
   try { cheers = await cheersOn(getUid(), goalId); } catch { return; }
   if (!cheers.length) return;
-  const latest = Math.max(...cheers.map((c) => c.n));
-  const from = cheers.filter((c) => c.n === latest).map((c) => c.from);
+  // Only this week's cheers (the week that can be answered now): it starts
+  // empty again each week.
+  const week = openWeek(today);
+  const from = cheers.filter((c) => c.n === week).map((c) => c.from);
+  if (!from.length) return;
   await loadPeople(from);
   const names = from.map((u) => knownPerson(u)).filter(Boolean).map((p) => `<bdi>${escapeHtml(p.name)}</bdi>`);
   const el = root.querySelector('.cheered-by');

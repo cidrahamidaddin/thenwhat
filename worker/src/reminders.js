@@ -33,14 +33,12 @@ function existedIn(g, n, tz) {
 }
 const missing = (goals, n, tz) => goals.some((g) => existedIn(g, n, tz) && !g.weeks?.[String(n)]);
 
-// 'month' | 'weekLast' | 'week' | null
+// 'weekLast' | 'week' | null (no monthly reminder: months light up from the weekly checks)
 export function reminderFor(allGoals, when, tz) {
   const today = localDate(when, tz);
   if (today.year !== YEAR) return null;
   const goals = allGoals.filter((g) => g.id !== DEMO_GOAL_ID && !isComplete(g));
   if (!goals.length) return null;
-  const lastOfMonth = new Date(Date.UTC(today.year, today.month + 1, 0)).getUTCDate() === today.date;
-  if (lastOfMonth) return 'month';
   // A week is answered from its last day until the day before the next
   // week ends: remind on its last day, and on that last chance.
   const n = weekOf(today.day);

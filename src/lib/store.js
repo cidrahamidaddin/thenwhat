@@ -242,6 +242,19 @@ function sharedWeek(goal) {
   return clean({ n, a, note });
 }
 export const sharesWeeks = () => profile.shareWeeks !== false;
+
+// A note about each month (optional), on your private profile:
+// monthNotes: { "0": "January was rough but I kept going" }
+export const MONTH_NOTE_MAX = 200;
+export const getMonthNotes = () => profile.monthNotes || {};
+export function setMonthNote(m, text) {
+  const note = (text || '').trim().slice(0, MONTH_NOTE_MAX);
+  const monthNotes = { ...getMonthNotes() };
+  if (note) monthNotes[m] = note; else delete monthNotes[m];
+  profile = { ...profile, monthNotes };
+  setDoc(userDoc(), { monthNotes: { [m]: note || deleteField() } }, { merge: true }).catch(report);
+  onChange();
+}
 export function setShareWeeks(on) {
   profile = { ...profile, shareWeeks: on };
   setDoc(userDoc(), { shareWeeks: on }, { merge: true }).catch(report);

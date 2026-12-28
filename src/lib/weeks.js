@@ -72,3 +72,26 @@ export function existedIn(goal, n) {
   const added = new Date(goal.createdAt);
   return daysBetween(added, end) >= 0;
 }
+
+// ---- Months in the jar ------------------------------------------------------
+//
+// There's no separate monthly check-in: a month's marbles light up in its
+// colour once any week of it has an answer (for any goal). A week counts
+// for the month it ends in, so Jan 29 - Feb 4 is February's.
+export const monthOfWeek = (n) => weekRange(n).end.getMonth();
+
+// Is week n the last one of its month? (Its month's note is asked then.)
+export const lastWeekOfMonth = (n) => n === WEEKS || monthOfWeek(n + 1) !== monthOfWeek(n);
+
+// The months (0-11) that are lit, from your goals' weekly answers.
+export function monthsLit(goals) {
+  const lit = new Set();
+  for (const g of goals) {
+    if (g.id === 'tour-demo') continue;
+    for (const [n, a] of Object.entries(g.weeks || {})) {
+      const w = Number(n);
+      if (a && w >= 1 && w <= WEEKS) lit.add(monthOfWeek(w));
+    }
+  }
+  return lit;
+}

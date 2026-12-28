@@ -15,7 +15,6 @@
        - the last day of each week of 2027 (weeks from Jan 1: Jan 1-7, ...):
          the weekly check, if a goal isn't answered yet; the day before
          the next week ends: "last week's closes tonight", if still not
-       - the last day of each month: check-in day
      Each device saves `slot`: the minute of the day, in UTC, when it's
      8pm there (plus 0-50 minutes, so not everyone is sent to at once).
      A run only reads the devices whose slot it is.

@@ -210,6 +210,16 @@ export async function startTour() {
       </div>
     </div>`;
   document.body.append(layer);
+  // Keep the layer over the part of the page that's on screen (it sits on
+  // the page, not fixed to the screen: see .tour in app.css).
+  const pin = () => {
+    layer.style.top = `${window.scrollY}px`;
+    layer.style.height = `${innerHeight}px`;
+  };
+  document.activeElement?.blur?.(); // close the keyboard if it's open
+  pin();
+  window.addEventListener('scroll', pin, { passive: true });
+  window.addEventListener('resize', pin);
   // The zoom makes the page a little wider than the screen. Don't let it
   // scroll sideways (in Arabic it otherwise slides the whole page over).
   document.documentElement.classList.add('touring');
@@ -322,6 +332,7 @@ export async function startTour() {
     zoomOut();
     void app.offsetWidth; // apply it now
     scrollToShow(el, extra);
+    pin();
     const r = areaOf(el, extra);
     const a = app.getBoundingClientRect();
     const cx = r.left + r.width / 2;
@@ -640,6 +651,8 @@ export async function startTour() {
     else redraw(); // put home back to today (it may have been drawn for August)
     await sleep(reducedMotion() ? 0 : 250);
     layer.remove();
+    window.removeEventListener('scroll', pin);
+    window.removeEventListener('resize', pin);
     running = false;
   }
 }

@@ -41,7 +41,8 @@ service cloud.firestore {
 
     // The person's own settings document.
     function validProfile(data) {
-      return data.keys().hasOnly(['customCategories', 'theme', 'lang', 'timezone', 'letterSealedAt', 'googlePhoto', 'shareWeeks'])
+      return data.keys().hasOnly(['customCategories', 'theme', 'lang', 'timezone', 'letterSealedAt', 'googlePhoto', 'shareWeeks', 'monthNotes'])
+        && (!('monthNotes' in data) || (data.monthNotes is map && data.monthNotes.size() <= 12))
         && (!('shareWeeks' in data) || data.shareWeeks is bool)
         && (!('googlePhoto' in data) || data.googlePhoto is bool)
         && (!('customCategories' in data) || (data.customCategories is list && data.customCategories.size() <= 30))

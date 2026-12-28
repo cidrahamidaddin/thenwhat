@@ -7,10 +7,11 @@
                updates the note card and the jar's highlight.
 */
 import {
-  YEAR, DAYS_IN_YEAR, dayOfYear, lastDayOfMonth,
-  countdownText, formatMonthDay,
+  YEAR, DAYS_IN_YEAR, dayOfYear,
 } from '../lib/dates.js';
 import { jarSvg, MONTH_COLORS } from '../components/jar.js';
+import { monthNoteArea, openMonthNote } from '../components/monthNote.js';
+import { tourRunning } from '../components/tour.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { t, num, monthName, monthShort } from '../lib/i18n.js';
@@ -30,18 +31,20 @@ function monthState(m, today, checkedIn) {
 }
 
 // The text in the note card under the chips.
+// A month lights up once any of its weeks has a weekly answer (weeks.js).
+// Its note can be added or changed here, for a month that's lit or over
+// (in the tour's pretend year, the sample notes are only shown).
 function noteCard(m, today, checkedIn, notes) {
   const state = monthState(m, today, checkedIn);
+  const editable = !tourRunning();
   let body;
   if (state === 'done') {
-    body = notes[m]
-      ? `<p class="note-text" dir="auto">${escapeHtml(notes[m])}</p>`
-      : `<p class="meta">${t('noNote')}</p>`;
+    body = editable ? monthNoteArea(m)
+      : notes[m] ? `<p class="note-text" dir="auto">${escapeHtml(notes[m])}</p>` : `<p class="meta">${t('noNote')}</p>`;
   } else if (state === 'current') {
-    const end = lastDayOfMonth(YEAR, m);
-    body = `<p class="meta">${t('checkInOn', formatMonthDay(end), countdownText(today, end))}</p>`;
+    body = `<p class="meta">${t('monthLightsUp', monthName(m))}</p>`;
   } else if (state === 'missed') {
-    body = `<p class="meta">${t('noCheckIn')}</p>`;
+    body = `<p class="meta">${t('noCheckIn')}</p>${editable ? monthNoteArea(m) : ''}`;
   } else {
     body = `<p class="meta">${t('notStarted')}</p>`;
   }
@@ -107,6 +110,14 @@ export function mountJar(root, ctx, { ctxForDay, onTestDay }) {
     root.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', !wasOn && c === chip));
     jar.className = wasOn ? 'jar-big' : `jar-big focus-${m}`;
     card.innerHTML = wasOn ? hint() : noteCard(m, ctx.today, ctx.checkedIn, ctx.notes);
+  });
+
+  // "+ Add a note" / "Edit" on a month's note.
+  card.addEventListener('click', (e) => {
+    const btn = e.target.closest('.month-note-btn');
+    if (!btn) return;
+    const m = Number(btn.dataset.month);
+    openMonthNote(btn, () => { card.innerHTML = noteCard(m, ctx.today, ctx.checkedIn, ctx.notes); });
   });
 
   const range = root.querySelector('#test-range');

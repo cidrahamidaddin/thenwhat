@@ -87,6 +87,8 @@ export function shouldShowInstall() {
 const shareIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>`;
 const plusIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`;
 const menuIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>`;
+// Newer Safari (iOS 26) has a round ⋯ button next to the address bar instead.
+const moreIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>`;
 const dotsIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>`;
 
 // On a computer: Chrome or Edge's own install box if it's ready, or else
@@ -122,7 +124,7 @@ function steps() {
     // own Share menu has it. So we show the way there.
     return `
       <ol class="install-steps">
-        <li>${t('installIos1', menuIcon, shareIcon)}</li>
+        <li>${t('installIos1', moreIcon, menuIcon, shareIcon)}</li>
         <li>${t('installIos2', plusIcon)}</li>
         <li>${t('installIos3')}</li>
         <li>${t('installIos4')}</li>

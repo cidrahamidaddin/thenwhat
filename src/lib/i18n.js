@@ -58,6 +58,7 @@ export const monthShort = (m) => (getLang() === 'ar' ? monthName(m) : monthName(
 export const dateLong = (d) => fmt(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 // "March 31" / "٣١ مارس"
 export const dateMonthDay = (d) => fmt(d, { month: 'long', day: 'numeric' });
+export const dateWeekday = (d) => fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }); // Thursday, January 7
 // "March 31, 2027" / "٣١ مارس ٢٠٢٧"
 export const dateFull = (d) => fmt(d, { month: 'long', day: 'numeric', year: 'numeric' });
 
@@ -124,6 +125,11 @@ const STRINGS = {
     account: 'Account and more',
     startsIn: (year, n) => `${year} starts in ${n} ${n === 1 ? 'day' : 'days'}`,
     firstCheckIn: 'First check-in',
+    firstWeekCheck: 'First weekly check',
+    nextWeekCheck: 'Next weekly check',
+    weekCheckLabel: 'Weekly check',
+    weekCheckNow: 'Open now',
+    weekAllDone: 'All done for 2027',
     yearDone: (year) => `${year} is done`,
     yourYear: 'Your year',
     seeReview: 'See the review',
@@ -204,7 +210,11 @@ const STRINGS = {
     jarHint: 'Choose a month to see its layer and read its note.',
     noNote: 'No note this month.',
     checkInOn: (date, when) => `Check-in on ${date}, ${when.toLowerCase()}.`,
-    noCheckIn: 'No check-in this month.',
+    noCheckIn: 'No weekly checks this month.',
+    monthLightsUp: (m) => `${m} lights up in your jar once you answer one of its weekly checks.`,
+    monthAddNote: (m) => `+ Add a note about ${m}`,
+    monthNoteLabel: (m) => `A note about ${m}`,
+    monthNotePlaceholder: 'How did this month go?',
     notStarted: "This month hasn't started yet.",
 
     // Goal editor
@@ -403,8 +413,8 @@ const STRINGS = {
     blockedByTitle: 'You can’t see this account',
     blockedByText: 'This person’s page isn’t available to you.',
     installTitle: 'Add it to your home screen',
-    installWhy: 'Add it to get <strong>notifications</strong> reminding you to check in on your goals every month. Phones only send them once the app is on your home screen.',
-    installIos1: (menu, share) => `Tap the menu ${menu} in the address bar, then <strong>Share</strong> ${share}. (On some iPhones, ${share} is right at the bottom.)`,
+    installWhy: 'Add it to get <strong>notifications</strong> reminding you to check in on your goals every week. Phones only send them once the app is on your home screen.',
+    installIos1: (dots, menu, share) => `Tap ${dots} next to the address bar (or ${menu} inside it), then <strong>Share</strong> ${share}. (On some iPhones, ${share} is right at the bottom.)`,
     installIos2: (icon) => `Tap <strong>View More</strong>, scroll down and tap <strong>Add to Home Screen</strong> ${icon}.`,
     installIos3: 'Open Then What? from your home screen.',
     installAndroid1: (icon) => `Tap the browser menu ${icon} at the top.`,
@@ -502,13 +512,13 @@ const STRINGS = {
     tourCount: (n, total) => `${n} of ${total}`,
     tourWelcomeTitle: 'Welcome to Then what?',
     tourWelcome: 'Most New Year’s goals are forgotten by February. This app keeps yours with you all through 2027, for the other 364 days too. Here’s a quick tour of how it works.',
-    tourHome: 'This is your home screen. It shows today’s date, how far into 2027 you are, and when your next check-in is.',
+    tourHome: 'This is your home screen. It shows today’s date, how far into 2027 you are, and when your next weekly check is.',
     tourJar: 'This jar is your year. Every day of 2027 drops one marble into it. Let’s open it.',
     tourJarNow: (day) => (day < 1
       ? 'Here’s your jar today. It’s empty for now: the first marble drops in on January 1.'
       : `Here’s your jar today: ${day === 1 ? 'one marble' : `${day} marbles`}, one for every day of 2027 so far.`),
-    tourMonths: (m) => `At the end of each month you check in: how did it go? You can write a short note too. Here’s one from ${m}.`,
-    tourLayer: (m) => `And ${m}’s marbles light up in the jar. Every month you check in becomes a layer of your jar.`,
+    tourMonths: (m) => `Every week you answer one question: did you work on your goals? At the end of each month you can add a short note too. Here’s one from ${m}.`,
+    tourLayer: (m) => `And ${m}’s marbles light up in the jar. Every month you do your weekly checks becomes a layer of your jar.`,
     tourAdd: 'Now, your goals. Tap + to add one.',
     tourTitleField: 'First, write your goal. Short and clear works best.',
     tourKinds: 'Then choose how you’ll track it. There are three kinds: yes or no, a number, or steps.',
@@ -530,7 +540,7 @@ const STRINGS = {
 
     // Sign-in
     tagline: 'For the other 364 days.',
-    signInText: (year) => `Set your ${year} goals, check in at the end of every month, and see what you did on December 31.`,
+    signInText: (year) => `Set your ${year} goals, check in on them every week, and see what you did on December 31.`,
     continueGoogle: 'Continue with Google',
     signInJar: 'A jar filling with marbles',
     errPopupBlocked: 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
@@ -606,6 +616,11 @@ const STRINGS = {
     account: 'الحساب والمزيد',
     startsIn: (year, n) => `يبدأ ${year} بعد ${arDays(n)}`,
     firstCheckIn: 'أول متابعة',
+    firstWeekCheck: 'أول سؤال أسبوعي',
+    nextWeekCheck: 'سؤال الأسبوع القادم',
+    weekCheckLabel: 'سؤال الأسبوع',
+    weekCheckNow: 'جاوب الآن',
+    weekAllDone: 'خلّصت ٢٠٢٧',
     yearDone: (year) => `انتهى عام ${year}`,
     yourYear: 'سنتك',
     seeReview: 'شاهد المراجعة',
@@ -685,7 +700,11 @@ const STRINGS = {
     jarHint: 'اختر شهرًا لترى طبقته وتقرأ ملاحظته.',
     noNote: 'لا توجد ملاحظة لهذا الشهر.',
     checkInOn: (date, when) => `المتابعة في ${date}، ${when}.`,
-    noCheckIn: 'لم تُسجَّل متابعة هذا الشهر.',
+    noCheckIn: 'لا توجد أسئلة أسبوعية مجاوبة هذا الشهر.',
+    monthLightsUp: (m) => `تضيء كرات ${m} في جرتك عندما تجاوب أحد أسئلته الأسبوعية.`,
+    monthAddNote: (m) => `+ أضف ملاحظة عن ${m}`,
+    monthNoteLabel: (m) => `ملاحظة عن ${m}`,
+    monthNotePlaceholder: 'كيف كان هذا الشهر؟',
     notStarted: 'لم يبدأ هذا الشهر بعد.',
 
     kindNumber: 'رقم',
@@ -885,8 +904,8 @@ const STRINGS = {
     blockedByTitle: 'لا يمكنك رؤية هذا الحساب',
     blockedByText: 'صفحة هذا الشخص غير متاحة لك.',
     installTitle: 'أضفه إلى الشاشة الرئيسية',
-    installWhy: 'أضفه لتصلك <strong>إشعارات</strong> تذكّرك بمتابعة أهدافك كل شهر. الجوال لا يرسلها إلا إذا كان التطبيق على شاشتك الرئيسية.',
-    installIos1: (menu, share) => `اضغط القائمة ${menu} في شريط العنوان، ثم <strong>مشاركة</strong> ${share}. (في بعض أجهزة iPhone تجد ${share} أسفل الشاشة مباشرة.)`,
+    installWhy: 'أضفه لتصلك <strong>إشعارات</strong> تذكّرك بمتابعة أهدافك كل أسبوع. الجوال لا يرسلها إلا إذا كان التطبيق على شاشتك الرئيسية.',
+    installIos1: (dots, menu, share) => `اضغط ${dots} بجانب شريط العنوان (أو ${menu} داخله)، ثم <strong>مشاركة</strong> ${share}. (في بعض أجهزة iPhone تجد ${share} أسفل الشاشة مباشرة.)`,
     installIos2: (icon) => `اضغط <strong>عرض المزيد</strong>، ثم مرّر للأسفل واضغط <strong>إضافة إلى الشاشة الرئيسية</strong> ${icon}.`,
     installIos3: 'افتح «وبعدين؟» من شاشتك الرئيسية.',
     installAndroid1: (icon) => `اضغط قائمة المتصفح ${icon} في الأعلى.`,
@@ -984,13 +1003,13 @@ const STRINGS = {
     tourCount: (n, total) => `${n} من ${total}`,
     tourWelcomeTitle: 'أهلًا بك في وبعدين؟',
     tourWelcome: 'معظم أهداف السنة الجديدة تُنسى قبل فبراير. هذا التطبيق يُبقي أهدافك معك طوال عام ٢٠٢٧، في باقي الأيام الـ٣٦٤ أيضًا. إليك جولة سريعة لترى كيف يعمل.',
-    tourHome: 'هذه شاشتك الرئيسية. تعرض تاريخ اليوم، وأين وصلت من عام ٢٠٢٧، وموعد متابعتك القادمة.',
+    tourHome: 'هذه شاشتك الرئيسية. تعرض تاريخ اليوم، وأين وصلت من عام ٢٠٢٧، وموعد سؤال الأسبوع القادم.',
     tourJar: 'هذه الجرة هي سنتك. كل يوم من ٢٠٢٧ تسقط فيها كرة واحدة. لنفتحها.',
     tourJarNow: (day) => (day < 1
       ? 'هذه جرتك اليوم. فارغة الآن: أول كرة تسقط فيها يوم ١ يناير.'
       : `هذه جرتك اليوم، اليوم ${arNum(day)}: كرة لكل يوم مضى من ٢٠٢٧.`),
-    tourMonths: (m) => `في نهاية كل شهر تتابع: كيف كان شهرك؟ ويمكنك كتابة ملاحظة قصيرة أيضًا. هذه ملاحظة من ${m}.`,
-    tourLayer: (m) => `وتضيء كرات ${m} في الجرة. كل شهر تتابعه يصبح طبقة في جرتك.`,
+    tourMonths: (m) => `كل أسبوع تجاوب سؤالًا واحدًا: هل اشتغلت على أهدافك؟ وفي نهاية كل شهر يمكنك كتابة ملاحظة قصيرة أيضًا. هذه ملاحظة من ${m}.`,
+    tourLayer: (m) => `وتضيء كرات ${m} في الجرة. كل شهر تجاوب فيه أسئلتك الأسبوعية يصبح طبقة في جرتك.`,
     tourAdd: 'والآن أهدافك. اضغط على + لتضيف هدفًا.',
     tourTitleField: 'أولًا، اكتب هدفك. الأقصر والأوضح أفضل.',
     tourKinds: 'ثم اختر كيف ستتابعه. هناك ثلاثة أنواع: نعم أو لا، أو رقم، أو خطوات.',
@@ -1011,7 +1030,7 @@ const STRINGS = {
     signOutMessage: 'تبقى أهدافك محفوظة في حسابك. سجّل الدخول مرة أخرى لتراها.',
 
     tagline: `للأيام الـ${arNum(364)} الأخرى.`,
-    signInText: (year) => `ضع أهدافك لعام ${year}، وتابعها في نهاية كل شهر، وانظر ماذا أنجزت في ${arNum(31)} ديسمبر.`,
+    signInText: (year) => `ضع أهدافك لعام ${year}، وتابعها كل أسبوع، وانظر ماذا أنجزت في ${arNum(31)} ديسمبر.`,
     continueGoogle: 'المتابعة باستخدام Google',
     signInJar: 'جرّة تمتلئ بالكرات',
     errPopupBlocked: 'منع متصفحك نافذة تسجيل الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى.',

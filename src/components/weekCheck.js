@@ -13,7 +13,8 @@
   one line about it ("ran 3 km, legs died"). Notes are private too, and
   the goal's page lists them under the year grid.
 */
-import { WEEKS, ANSWERS, weekRange, openWeek, endsToday, lastAnswerDay, answerFor, existedIn } from '../lib/weeks.js';
+import { WEEKS, ANSWERS, weekRange, openWeek, endsToday, lastAnswerDay, answerFor, existedIn, monthOfWeek, lastWeekOfMonth } from '../lib/weeks.js';
+import { monthNoteArea, openMonthNote } from './monthNote.js';
 import { setWeekAnswer, setWeekNote, getGoal, DEMO_GOAL_ID } from '../lib/store.js';
 import { isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
@@ -85,7 +86,9 @@ export function weekCard(goals, today) {
 
   const asked = askable(goals, n);
   if (!asked.length) return '';
-  const rows = asked.map((g) => goalRow(g, n)).join('');
+  // The month's last week: one more, optional line for a note about it.
+  const monthNote = lastWeekOfMonth(n) ? `<div class="wk-row wk-month-note">${monthNoteArea(monthOfWeek(n))}</div>` : '';
+  const rows = asked.map((g) => goalRow(g, n)).join('') + monthNote;
   if (allAnswered(asked, n)) {
     // All done: just a thin line, which opens to change an answer.
     return `
@@ -168,6 +171,9 @@ export function mountWeekButtons(el, after = () => {}) {
       after();
       return;
     }
+    // The month's note (its own form, monthNote.js).
+    const monthBtn = e.target.closest('.month-note-btn');
+    if (monthBtn) { openMonthNote(monthBtn, after); return; }
     // "+ Add a note" or "Edit": a one-line box in its place.
     const noteBtn = e.target.closest('.wk-note-btn');
     if (noteBtn) {
@@ -190,7 +196,7 @@ export function mountWeekButtons(el, after = () => {}) {
   });
   el.addEventListener('submit', (e) => {
     const form = e.target.closest('.wk-note-form');
-    if (!form) return;
+    if (!form || form.classList.contains('month-note-form')) return;
     e.preventDefault();
     setWeekNote(form.dataset.goal, Number(form.dataset.week), form.note.value.trim().slice(0, NOTE_MAX), form.share.checked);
     after();

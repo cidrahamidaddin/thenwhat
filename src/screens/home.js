@@ -6,10 +6,13 @@
   ("Add from a list" lives on the new-goal screen.)
 */
 import {
-  YEAR, DAYS_IN_YEAR, dayOfYear, daysBetween, nextCheckIn,
+  YEAR, DAYS_IN_YEAR, dayOfYear, daysBetween,
   countdownText, formatLong, formatMonthDay, getNow,
 } from '../lib/dates.js';
 import { jarSvg, sandJarSvg } from '../components/jar.js';
+import { WEEKS, weekOf, weekRange, openWeek, answerFor, existedIn } from '../lib/weeks.js';
+import { dateWeekday as formatWeekday } from '../lib/i18n.js';
+import { getGoals, DEMO_GOAL_ID } from '../lib/store.js';
 import { categoryColor, progress, isComplete } from '../lib/goals.js';
 import { escapeHtml } from '../lib/html.js';
 import { appHeader, pageHeading } from '../components/header.js';
@@ -33,18 +36,25 @@ function topCard(today, checkedIn) {
     const n = daysBetween(today, new Date(YEAR, 0, 1));
     main = `<p class="eyebrow">${formatLong(today)}</p>
             <h2 class="day">${t('startsIn', num(YEAR), n)}</h2>`;
-    box = `<span>${t('firstCheckIn')}</span><strong>${formatMonthDay(new Date(YEAR, 0, 31))}</strong>`;
+    box = `<span>${t('firstWeekCheck')}</span><strong>${formatWeekday(weekRange(1).end)}</strong>`;
   } else if (today.getFullYear() > YEAR) {
     main = `<p class="eyebrow">${formatLong(today)}</p><h2 class="day">${t('yearDone', num(YEAR))}</h2>`;
     box = `<span>${t('yourYear')}</span><strong>${t('seeReview')}</strong>`;
   } else {
-    const next = nextCheckIn(today);
-    const when = countdownText(today, next);
     main = `<p class="eyebrow">${formatLong(today)}</p>
             <h2 class="day">${t('dayOf', num(day), num(DAYS_IN_YEAR))}</h2>`;
-    box = when === t('today')
-      ? `<span>${t('checkIn')}</span><strong>${t('today')}</strong>`
-      : `<span>${t('nextCheckIn')}</span><strong><span class="nowrap">${formatMonthDay(next)} ·</span> <span class="nowrap">${when}</span></strong>`;
+    // The weekly check: open now (and not all answered), or when the next one is.
+    const open = openWeek(today);
+    const goals = getGoals().filter((g) => g.id !== DEMO_GOAL_ID && !isComplete(g) && existedIn(g, open));
+    if (open && goals.some((g) => !answerFor(g, open))) {
+      box = `<span>${t('weekCheckLabel')}</span><strong>${t('weekCheckNow')}</strong>`;
+    } else {
+      const w = weekOf(today);
+      const next = weekRange(daysBetween(weekRange(w).end, today) >= 0 ? w + 1 : w).end;
+      box = w >= WEEKS && daysBetween(weekRange(WEEKS).end, today) >= 0
+        ? `<span>${t('weekCheckLabel')}</span><strong>${t('weekAllDone')}</strong>`
+        : `<span>${t('nextWeekCheck')}</span><strong><span class="nowrap">${formatWeekday(next)} ·</span> <span class="nowrap">${countdownText(today, next)}</span></strong>`;
+    }
   }
 
   // Before 2027 the home screen shows the countdown hourglass (not in the tour).

@@ -31,11 +31,12 @@ import { onUser, redirectError } from './lib/auth.js';
 import { refreshPush } from './lib/push.js';
 import { markCheerOpen } from './components/cheerRain.js';
 import {
-  startSync, stopSync, getGoals, getShownGoals, needsUsername, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
+  startSync, stopSync, getGoals, getShownGoals, getMonthNotes, needsUsername, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
 } from './lib/store.js';
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
 import { sampleCheckedIn, sampleNotes } from './lib/sample.js';
+import { monthsLit } from './lib/weeks.js';
 import { renderHome, mountHome } from './screens/home.js';
 import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
@@ -54,7 +55,7 @@ import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
 import { renderPrivacy } from './screens/privacy.js';
 import { isDeleting, needsReauth, deleteAccount, DELETE_AFTER_REAUTH, GOODBYE } from './lib/account.js';
-import { shouldAutoStart, startTour, configureTour } from './components/tour.js';
+import { shouldAutoStart, startTour, configureTour, tourRunning } from './components/tour.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 import { shouldShowInstall, renderInstall, mountInstall } from './screens/install.js';
 
@@ -109,8 +110,10 @@ function context(date) {
   return {
     today: date,
     goals: getShownGoals(),
-    checkedIn: sampleCheckedIn(date), // real check-ins arrive with the January milestone
-    notes: sampleNotes(date),
+    // The tour's pretend year uses sample months; otherwise they come from
+    // your weekly answers and your month notes.
+    checkedIn: tourRunning() ? sampleCheckedIn(date) : monthsLit(getGoals()),
+    notes: tourRunning() ? sampleNotes(date) : getMonthNotes(),
     testMode,
   };
 }

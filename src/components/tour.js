@@ -217,6 +217,10 @@ export async function startTour() {
     layer.style.height = `${innerHeight}px`;
   };
   document.activeElement?.blur?.(); // close the keyboard if it's open
+  // Where the layer really is on screen. Positions are measured on screen
+  // and set inside the layer, so taking this off makes them match even when
+  // an iPhone reports the scroll a little wrong (just after the keyboard).
+  const at = () => layer.getBoundingClientRect();
   pin();
   window.addEventListener('scroll', pin, { passive: true });
   window.addEventListener('resize', pin);
@@ -371,8 +375,9 @@ export async function startTour() {
     const radius = extra ? 18 : parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
     const round = !extra && radius >= Math.min(r.width, r.height) / 2 - 1;
     const corner = round ? Math.min(box.width, box.height) / 2 : Math.max(10, radius * z + pad);
+    const o = at();
     Object.assign(spot.style, {
-      left: left + 'px', top: top + 'px', width: box.width + 'px', height: box.height + 'px',
+      left: left - o.left + 'px', top: top - o.top + 'px', width: box.width + 'px', height: box.height + 'px',
       borderRadius: corner + 'px',
     });
     spot.classList.remove('full');
@@ -400,7 +405,7 @@ export async function startTour() {
       const w = Math.min(cardW, Math.max(roomRight, roomLeft));
       card.classList.add('side');
       card.style.width = w + 'px';
-      card.style.left = (roomRight >= roomLeft ? right + 32 : box.left - 32 - w) + 'px';
+      card.style.left = (roomRight >= roomLeft ? right + 32 : box.left - 32 - w) - at().left + 'px';
       top = Math.min(Math.max(12, box.top + box.height / 2 - card.offsetHeight / 2), innerHeight - card.offsetHeight - 12);
     } else {
       // No room anywhere (a tall box on a short screen): the card sits at
@@ -408,7 +413,7 @@ export async function startTour() {
       // (cutting it short looked like part of the box was missing).
       top = innerHeight - cardH - 16;
     }
-    card.style.top = top + 'px';
+    card.style.top = top - at().top + 'px';
   }
 
   // Type the text one letter at a time. Screen readers get it all at once.
@@ -458,13 +463,14 @@ export async function startTour() {
     // button is near the bottom of the screen.
     const below = r.bottom + 70 < innerHeight;
     arrow.classList.toggle('down', !below);
-    arrow.style.left = x - 20 + 'px';
-    arrow.style.top = (below ? r.bottom + 8 : r.top - 64) + 'px';
+    const o = at();
+    arrow.style.left = x - 20 - o.left + 'px';
+    arrow.style.top = (below ? r.bottom + 8 : r.top - 64) - o.top + 'px';
     arrow.classList.add('show');
     await wait(long ? 1800 : 1100);
     if (stopped) return;
-    tap.style.left = x - 24 + 'px';
-    tap.style.top = r.top + r.height / 2 - 24 + 'px';
+    tap.style.left = x - 24 - o.left + 'px';
+    tap.style.top = r.top + r.height / 2 - 24 - o.top + 'px';
     tap.classList.remove('go');
     void tap.offsetWidth; // restart the animation
     tap.classList.add('go');

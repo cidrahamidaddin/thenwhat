@@ -141,7 +141,11 @@ svg { display: block; }
 .focus-0 circle:not(.m0), .focus-1 circle:not(.m1), .focus-2 circle:not(.m2),
 .focus-3 circle:not(.m3), .focus-4 circle:not(.m4), .focus-5 circle:not(.m5),
 .focus-6 circle:not(.m6), .focus-7 circle:not(.m7), .focus-8 circle:not(.m8),
-.focus-9 circle:not(.m9), .focus-10 circle:not(.m10), .focus-11 circle:not(.m11) { opacity: 0.3; }
+.focus-9 circle:not(.m9), .focus-10 circle:not(.m10), .focus-11 circle:not(.m11) { opacity: 0.15; }
+/* The tour's "July lights up": its marbles start gray and fill with color. */
+.jar-big.lighting circle.lit { animation: light-up 1.1s ease-out 0.7s both; }
+@keyframes light-up { from { fill: var(--marble-unchecked); } }
+@media (prefers-reduced-motion: reduce) { .jar-big.lighting circle.lit { animation: none; } }
 
 .jar-count { text-align: center; font-size: 13px; color: var(--text-soft); margin: 8px 0 20px; }
 

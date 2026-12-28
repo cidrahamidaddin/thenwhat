@@ -145,6 +145,12 @@ const STEPS = [
   { pretend: true, press: () => `.chip[data-month="${month}"]`, spot: '.jar-screen .chips', extra: '.jar-screen .note-card',
     text: () => ['tourMonths', monthName(month)] },
   { spot: '.jar-screen .jar-big', text: () => ['tourLayer', monthName(month)],
+    // The month's marbles light up (gray to color) once the box is on the jar.
+    before: () => {
+      const jar = document.querySelector('.jar-screen .jar-big');
+      jar?.querySelectorAll(`circle.m${month}`).forEach((c) => c.classList.add('lit'));
+      jar?.classList.remove('lighting'); void jar?.offsetWidth; jar?.classList.add('lighting');
+    },
     // Back home with the back button, like a person would. (On laptops
     // there's no back button there; the next step's `go` takes over.)
     tap: '.topbar .topbar-back', beforeTap: () => setDemoDate(null) },

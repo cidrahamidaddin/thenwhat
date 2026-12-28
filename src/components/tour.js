@@ -127,7 +127,11 @@ function demoGoal() {
     tap        a button that leads somewhere else, pressed at the end
     beforeTap  something to do just before pressing it
     finish     the celebration you get when a goal is finished
+    yourTap    a button YOU press (the tour waits): taps on it go through the
+               dark layer. Next becomes "Not now". The step ends when
+               doneWhen shows up on the screen, or on "Not now".
 */
+let pushDeclined = false; // "Not now" on turning notifications on (startTour)
 const STEPS = [
   // Home
   { go: '#/home', spot: '.top-card .top-info', text: 'tourHome' },
@@ -158,13 +162,21 @@ const STEPS = [
   { go: '#/home', before: () => setDemoGoal(demoGoal()), spot: `.home .goal-card[href="#/goal/${DEMO_GOAL_ID}"]`,
     text: 'tourView', tap: `.home .goal-card[href="#/goal/${DEMO_GOAL_ID}"]` },
   { spot: '.goal-view-card', text: 'tourViewPage', tap: '.goal-view .edit-btn' },
-  { press: '.goal-form .steps-list .step-row:nth-child(3) .step-done', spot: '.goal-form .steps-list', text: 'tourTick' },
+  // Say it first, then tick the step (ticking first, then saying "tick it
+  // off", sounded like it hadn't happened yet).
+  { spot: '.goal-form .steps-list', text: 'tourTick', tap: '.goal-form .steps-list .step-row:nth-child(3) .step-done' },
   { finish: true },
 
   // Notifications: the bell, then turning phone notifications on
   { go: '#/home', before: () => setDemoGoal(null), spot: '.topbar-bell', text: 'tourBell', tap: '.topbar-bell' },
-  { spot: '.notes-screen .push-card, .notes-screen .push-line',
-    text: () => [document.querySelector('.notes-screen .push-line') ? 'tourPushOn' : 'tourPush'] },
+  // Notifications off: you turn them on yourself (a phone only asks for
+  // permission after a real tap). Then the quiet "on" line, if you did.
+  { spot: '.notes-screen .push-card', when: () => !!document.querySelector('.notes-screen .push-toggle'),
+    text: 'tourPushTap', yourTap: '.notes-screen .push-toggle', doneWhen: '.notes-screen .push-line' },
+  // Only once they're on. Not installed, blocked or not supported: no
+  // notification step at all (nothing to turn on from here).
+  { spot: '.notes-screen .push-line', when: () => !pushDeclined && !!document.querySelector('.notes-screen .push-line'),
+    text: 'tourPushOn' },
 
   // Account page, sharing, the letter
   { go: '#/home', spot: '.topbar-profile', text: 'tourAccount', tap: '.topbar-profile' },
@@ -245,8 +257,19 @@ export async function startTour() {
   const skipBtn = $('.tour-skip');
   const nextBtn = $('.tour-next');
 
+  // A tap on the dark layer over the button you're asked to press goes
+  // through to it (yourTap steps). A real tap, so the phone can ask.
+  let yourTarget = null;
+  layer.addEventListener('click', (e) => {
+    if (!yourTarget || card.contains(e.target)) return;
+    const b = document.querySelector(yourTarget);
+    const r = b?.getBoundingClientRect();
+    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) b.click();
+  });
+
   // Ending early: every wait below checks `stopped`.
   let stopped = false;
+  pushDeclined = false;
   let hurry = null; // set during a wait; Next (or a tap on the card) calls it
   const stop = () => { stopped = true; hurry?.(); };
   skipBtn.addEventListener('click', stop);
@@ -619,6 +642,22 @@ export async function startTour() {
         if (input) await typeInto(input, example[exampleKey]);
       }
       if (stopped) break;
+
+      // Your turn: wait for the screen to change (doneWhen), or "Not now".
+      if (step.yourTap) {
+        yourTarget = step.yourTap;
+        nextBtn.textContent = t('tourNotNow');
+        nextBtn.classList.add('quiet'); // the button on the page is the main one
+        const poll = setInterval(() => { if (document.querySelector(step.doneWhen)) hurry?.(); }, 300);
+        await waitForNext();
+        clearInterval(poll);
+        yourTarget = null;
+        nextBtn.textContent = t('tourNext');
+        nextBtn.classList.remove('quiet');
+        pushDeclined = !document.querySelector(step.doneWhen);
+        if (stopped) break;
+        continue;
+      }
 
       // Wait for Next: read at your own pace.
       await waitForNext();

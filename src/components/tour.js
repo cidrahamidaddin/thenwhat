@@ -41,7 +41,8 @@ import { opensOn } from '../screens/letter.js';
 import { YEAR, DAYS_IN_YEAR, dayOfYear, getToday } from '../lib/dates.js';
 import { jarSvg } from './jar.js';
 import { sampleCheckedIn } from '../lib/sample.js';
-import { setDemoGoal, DEMO_GOAL_ID } from '../lib/store.js';
+import { setDemoGoal, DEMO_GOAL_ID, getUid } from '../lib/store.js';
+import { pushState, pushChoices } from '../lib/push.js';
 import { celebrate } from './dialog.js';
 
 const SEEN = 'thenwhat.tourSeen';
@@ -534,7 +535,20 @@ export async function startTour() {
   }
 
   const example = EXAMPLE[getLang()] || EXAMPLE.en;
-  const total = STEPS.length;
+  // The counter ("3 of 19") counts only the steps you'll see. Known ahead:
+  // the notification step (only with something to turn on, or already on),
+  // the letter (sealed or not: one of its two last steps), and the
+  // celebration isn't a numbered step.
+  const pushOn = () => { const c = pushChoices(getUid()); return c.social || c.reminders; };
+  const willShow = (step) => {
+    if (step.finish) return false;
+    if (step.yourTap) return pushState() === 'ready' && !pushOn();
+    if (step.spot === '.notes-screen .push-line') return pushState() === 'ready' && pushOn();
+    if (step.spot === '.letter-screen .envelope' && step.when) return false; // counted with the seal step
+    return true;
+  };
+  let total = STEPS.filter(willShow).length;
+  let shown = 0;
   try {
     await goTo('#/home');
     await centerCard(t('tourWelcomeTitle'), t('tourWelcome'), t('tourStart'));
@@ -616,7 +630,8 @@ export async function startTour() {
         if (stopped) break;
         spot.classList.remove('clear');
       }
-      count.textContent = t('tourCount', num(i + 1), num(total));
+      shown++;
+      count.textContent = t('tourCount', num(shown), num(total));
       text.textContent = '';
       // 3. The spotlight moves to the new box. Wait until it's there.
       const box = focus(el, step.extra);
@@ -655,6 +670,7 @@ export async function startTour() {
         nextBtn.textContent = t('tourNext');
         nextBtn.classList.remove('quiet');
         pushDeclined = !document.querySelector(step.doneWhen);
+        if (!pushDeclined) total++; // the "they're on" step comes next
         if (stopped) break;
         continue;
       }

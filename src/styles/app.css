@@ -1093,6 +1093,8 @@ a.btn-secondary { display: flex; align-items: center; justify-content: center; t
     text-align: start; padding: 40px;
   }
   .signin-jar { width: clamp(200px, 24vw, 340px); margin: 0; }
+  .install-screen .install-jar { width: 90px; margin: 0 0 8px; }
+  .install-screen { justify-content: center; }
   .signin-body { align-items: flex-start; width: auto; max-width: 440px; }
   .signin-title { font-size: clamp(40px, 4.4vw, 64px); }
   .signin-tagline { font-size: clamp(18px, 1.6vw, 24px); }

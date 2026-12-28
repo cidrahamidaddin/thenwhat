@@ -63,10 +63,20 @@ export async function promptInstall() {
 // Tests use the emulator; they see this screen only with ?install.
 const testing = usingEmulator && !new URLSearchParams(location.search).has('install');
 
+// Computers that can install it: Chrome and Edge, and Safari on a Mac.
+// (Firefox can't, so it gets no install page.)
+const isPhone = isIOS || isAndroid;
+const isMac = /Macintosh/.test(ua);
+const isEdge = /Edg\//.test(ua);
+const isChrome = /Chrome\//.test(ua) && !isEdge && !/OPR\/|Firefox/.test(ua);
+const computerCanInstall = !isPhone && (isChrome || isEdge || isMacSafari);
+
+// The page after sign-in (once, until "Not now" or it's installed):
+// phones, and computers that can install it.
 export function shouldShowInstall() {
   let skipped = false;
   try { skipped = localStorage.getItem(SKIP) === '1'; } catch { /* private mode */ }
-  return (isIOS || isAndroid) && !standalone() && !skipped && !testing;
+  return (isPhone || computerCanInstall) && !standalone() && !skipped && !testing;
 }
 
 const shareIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>`;
@@ -74,8 +84,25 @@ const plusIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true
 const menuIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>`;
 const dotsIcon = `<svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>`;
 
+// On a computer: Chrome or Edge's own install box if it's ready, or else
+// the way through their menu; Safari: File, Add to Dock.
+function computerSteps() {
+  if (installEvent) {
+    return `<button type="button" class="btn-primary install-btn">${t('installButton')}</button>
+       <p class="meta install-after">${t('installPcAfter')}</p>`;
+  }
+  const first = isMacSafari ? t('installSafari1') : isEdge ? t('installEdge1', dotsIcon) : t('installChrome1', dotsIcon);
+  return `
+      <ol class="install-steps">
+        <li>${first}</li>
+        <li>${t(isMacSafari ? 'installSafari2' : 'installPc2')}</li>
+        <li>${t('installPcAfter')}</li>
+      </ol>`;
+}
+
 function steps() {
-  if (installed) return `<p class="install-done">${t('installDone')}</p>`;
+  if (installed) return `<p class="install-done">${t(isPhone ? 'installDone' : isMac ? 'installDoneMac' : 'installDonePc')}</p>`;
+  if (!isPhone) return computerSteps();
   if (inAppBrowser) {
     return `
       <ol class="install-steps">
@@ -114,8 +141,8 @@ export function renderInstall() {
       ? '<button type="button" class="lang-switch" data-lang="en" lang="en">English</button>'
       : '<button type="button" class="lang-switch" data-lang="ar" lang="ar">العربية</button>'}
     <div class="signin-jar install-jar">${jarSvg({ day: 120, checkedIn: new Set([0, 1, 2]), label: t('signInJar') })}</div>
-    <h1 class="signin-title">${t('installTitle')}</h1>
-    <p class="signin-text">${t('installWhy')}</p>
+    <h1 class="signin-title">${t(isPhone ? 'installTitle' : 'installPcTitle')}</h1>
+    <p class="signin-text">${t(isPhone ? 'installWhy' : 'installPcWhy')}</p>
     <div class="card install-card">${steps()}</div>
     <button type="button" class="text-btn install-skip">${t('installSkip')}</button>
   </div>`;

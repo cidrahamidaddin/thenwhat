@@ -40,6 +40,11 @@ window.addEventListener('beforeinstallprompt', (e) => {
   changed();
 });
 window.addEventListener('appinstalled', () => { installed = true; installEvent = null; redraw(); changed(); });
+// On a computer, Chrome and Edge move the open page into the new app's
+// window as soon as it's installed: then go on into the app, instead of
+// still showing this page inside it.
+let finish = () => {};
+matchMedia('(display-mode: standalone)').addEventListener('change', (e) => { if (e.matches) finish(); });
 
 // Computers: Chrome and Edge offer the same install box as Android
 // ('prompt'); Safari 17+ on a Mac can "Add to Dock" from its File menu
@@ -152,6 +157,12 @@ export function renderInstall() {
 // Android's install box becomes available). done(): carry on to the app.
 export function mountInstall(root, { draw, done }) {
   redraw = () => { if (root.querySelector('.install-screen')) draw(); };
+  finish = () => {
+    if (!root.querySelector('.install-screen')) return;
+    redraw = () => {};
+    finish = () => {};
+    done();
+  };
   root.querySelector('.lang-switch').addEventListener('click', (e) => {
     setLang(e.currentTarget.dataset.lang);
     draw();

@@ -213,7 +213,7 @@ export async function startTour() {
   // Keep the layer over the part of the page that's on screen (it sits on
   // the page, not fixed to the screen: see .tour in app.css).
   const pin = () => {
-    layer.style.top = `${window.scrollY}px`;
+    layer.style.top = `${Math.max(0, window.scrollY)}px`;
     layer.style.height = `${innerHeight}px`;
   };
   document.activeElement?.blur?.(); // close the keyboard if it's open
@@ -315,7 +315,7 @@ export async function startTour() {
   // top bar, leaving room for the text card under it.
   function scrollToShow(el, extra) {
     zoomOut();
-    if (inTopBar(el)) { window.scrollTo(0, 0); return; }
+    if (inTopBar(el)) { if (scrollY !== 0) window.scrollTo(0, 0); return; }
     const bar = document.querySelector('.topbar');
     const barH = bar ? bar.getBoundingClientRect().height : 0;
     const r = areaOf(el, extra);
@@ -323,7 +323,11 @@ export async function startTour() {
     // Small boxes: centered at 35% of the space under the bar.
     // Tall ones: their top just under the bar.
     const wanted = r.height < room * 0.4 ? barH + room * 0.35 - r.height / 2 : barH + 20;
-    window.scrollBy(0, r.top - wanted);
+    // Never ask to scroll past the top or the bottom: iPhone Safari lets the
+    // page bounce there for a moment, so the boxes were measured too low.
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const y = Math.round(Math.min(Math.max(0, scrollY + r.top - wanted), Math.max(0, max)));
+    if (Math.abs(y - scrollY) >= 1) window.scrollTo(0, y);
   }
 
   // Zoom into the box and move the spotlight onto it.

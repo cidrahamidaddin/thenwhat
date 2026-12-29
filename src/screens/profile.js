@@ -40,7 +40,8 @@ export function renderProfile({ setup = false } = {}) {
   const title = setup ? t('setupTitle') : t('publicPage');
   const name = me?.name || (setup ? suggestedName() : '');
   return `
-  ${appHeader(setup ? { minimal: true } : { title, back: '#/menu' })}
+  ${appHeader(setup ? { minimal: true } : { title, back: '#/menu', action: me?.name
+    ? `<button type="button" class="icon-btn topbar-action share-page" aria-label="${t('sharePage')}" title="${t('sharePage')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>` : '' })}
   <div class="screen profile-screen ${setup ? 'is-setup' : ''}">
     ${setup ? `<h1 class="setup-title">${title}</h1><p class="setup-intro">${t('setupIntro')}</p>` : pageHeading(title)}
     <form class="card profile-form" novalidate>
@@ -100,16 +101,15 @@ function pageSettings(me) {
     <h2 class="section-title page-goals-title">${t('goalsOnPage')}</h2>
     <p class="meta">${goals.length ? t('goalsOnPageHelp') : t('noGoalsYet')}</p>
     ${goals.length ? `<div class="card import-list shown-goals">${rows}</div>` : ''}
-    <div class="page-links">
-      <button type="button" class="btn-secondary share-page">${t('sharePage')}</button>
-      <a class="import-link see-page" href="#/u/${encodeURIComponent(getUid())}">${t('seeMyPage')}</a>
-    </div>
-    <p class="meta share-page-done" role="status" hidden>${t('linkCopied')}</p>`;
+    <a class="import-link see-page" href="#/u/${encodeURIComponent(getUid())}">${t('seeMyPage')}</a>
+    <p class="toast share-page-done" role="status" hidden>${t('linkCopied')}</p>`;
 }
 
-// A link to your page, with your username: thenwhat.web.app/#/@lina
-// (main.js finds whose it is). Changing your username changes it.
-export const pageLink = (name) => `${location.origin}/#/@${encodeURIComponent(name)}`;
+// A link to your page, with your username: thenwhat.web.app/follow/lina.
+// A real address (not #/@lina) so WhatsApp and Messages show the invite
+// card from public/follow.html; that page then opens #/@lina in the app.
+// Changing your username changes it.
+export const pageLink = (name) => `${location.origin}/follow/${encodeURIComponent(name)}`;
 
 // "Share my page": the phone's share sheet, or else copy the link.
 async function sharePage(root) {
@@ -117,7 +117,7 @@ async function sharePage(root) {
   if (!me?.name) return;
   const url = pageLink(me.name);
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: t('sharePageTitle', me.name), url }); return; }
+    try { await navigator.share({ title: t('sharePageTitle', me.name), text: t('sharePageText'), url }); return; }
     catch (err) { if (err.name === 'AbortError') return; } // closed the sheet
   }
   try {
@@ -129,7 +129,9 @@ async function sharePage(root) {
 }
 
 export function mountProfile(root, { leaveTo }) {
-  root.querySelector('.share-page')?.addEventListener('click', () => sharePage(root));
+  // onclick, not addEventListener: the top bar is reused between screens.
+  const shareBtn = root.querySelector('.share-page');
+  if (shareBtn) shareBtn.onclick = () => sharePage(root);
   const form = root.querySelector('.profile-form');
   const input = form.username;
   const status = form.querySelector('.name-status');

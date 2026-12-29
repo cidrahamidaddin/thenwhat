@@ -54,7 +54,9 @@ const LINKS = [
   { page: 'letter', href: '#/letter', label: 'navLetter' },
 ];
 
-export function appHeader({ page = '', title = '', back = '', backLabel = t('back'), minimal = false } = {}) {
+// `action`: one extra icon button for this screen, in the top right corner
+// (e.g. Share on Your public page).
+export function appHeader({ page = '', title = '', back = '', backLabel = t('back'), minimal = false, action = '' } = {}) {
   const links = LINKS.map((l) => `
     <a href="${l.href}" ${l.page === page ? 'aria-current="page"' : ''}>${t(l.label)}</a>`).join('');
   const inLinks = LINKS.some((l) => l.page === page);
@@ -75,13 +77,14 @@ export function appHeader({ page = '', title = '', back = '', backLabel = t('bac
     <a class="icon-btn topbar-bell" href="#/notifications" aria-label="${bellLabel(count)}" title="${t('notifications')}" ${here('notifications')}>${icons.bell}<span class="badge" aria-hidden="true" ${count ? '' : 'hidden'}>${badgeText(count)}</span></a>`;
 
   return `
-  <header class="topbar ${back ? 'has-back' : ''} ${back && !inLinks ? 'wide-back' : ''} ${minimal ? 'minimal' : ''}">
+  <header class="topbar ${back ? 'has-back' : ''} ${back && !inLinks ? 'wide-back' : ''} ${minimal ? 'minimal' : ''} ${action ? 'has-action' : ''}">
     <a class="icon-btn topbar-back js-back" href="${back || '#/home'}" aria-label="${backLabel}" ${back ? '' : 'hidden'}>${icons.back}</a>
     <a class="brand" href="#/home">${logo}<span>${t('appName')}</span></a>
     <p class="topbar-title" aria-hidden="true" ${title ? '' : 'hidden'}>${title}</p>
     <nav class="topbar-nav" aria-label="${t('navLabel')}">${links}</nav>
     ${tools}
     ${profile}
+    ${action}
   </header>`;
 }
 

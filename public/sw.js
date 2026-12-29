@@ -63,7 +63,8 @@ self.addEventListener('fetch', (event) => {
         // cache: 'no-cache' = ask the server even if the browser has a copy,
         // so a new version shows up on the next open.
         const fresh = await fetch(request, { cache: 'no-cache' });
-        if (fresh.ok) (await caches.open(CACHE)).put('/', fresh.clone());
+        // Keep a copy of the app's page for offline use (not of follow.html).
+        if (fresh.ok && url.pathname === '/') (await caches.open(CACHE)).put('/', fresh.clone());
         return fresh;
       } catch {
         return (await caches.match('/')) || Response.error(); // offline

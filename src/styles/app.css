@@ -965,9 +965,17 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .shown-goals { padding: 4px 0; margin-top: 10px; }
 .shown-goals .import-row { cursor: pointer; }
 .shown-goals bdi { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.see-page { margin-top: 0; }
-.page-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; }
-.share-page-done { margin-top: 8px; }
+.see-page { margin-top: 16px; }
+/* The extra icon in the top bar (Share on Your public page): replaces the
+   empty space on phones, and sits after the profile button on laptops. */
+.topbar.has-action::after { display: none; }
+.topbar-action svg { stroke-linejoin: round; }
+.toast {
+  position: fixed; inset-inline: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 50;
+  max-width: 420px; margin: 0 auto; padding: 12px 16px; border-radius: 12px;
+  background: var(--text); color: var(--bg); text-align: center; font-weight: 600;
+}
+.toast[hidden] { display: none; }
 .show-row { margin-top: 10px; font-weight: 500; }
 
 /* ---------- Search (#/search) and lists of people ---------- */

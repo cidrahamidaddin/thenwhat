@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#FAF6ED" />
+    <!--
+      thenwhat.web.app/follow/<username> (firebase.json sends every
+      /follow/... address here). This page is only for the card that
+      WhatsApp, Messages and others show for a shared profile link: they
+      read these tags and never run the script. A person opening it goes
+      straight on to that profile in the app (#/@<username>).
+    -->
+    <title>You're invited to follow me on Then What?</title>
+    <meta name="description" content="Follow me and keep up with my 2027 goals, all year long." />
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Then What?" />
+    <meta property="og:title" content="You're invited to follow me on Then What?" />
+    <meta property="og:description" content="Follow me and keep up with my 2027 goals, all year long." />
+    <meta property="og:image" content="https://thenwhat.web.app/og-follow.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="An invitation card: Follow me on Then What?, next to a jar of coloured marbles." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      var who = location.pathname.split('/')[2] || '';
+      location.replace('/' + location.search + (who ? '#/@' + who : ''));
+    </script>
+  </head>
+  <body style="background:#FAF6ED;font-family:system-ui,sans-serif;text-align:center;padding-top:30vh">
+    <a href="/">Open Then What?</a>
+  </body>
+</html>

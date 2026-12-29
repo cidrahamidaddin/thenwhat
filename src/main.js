@@ -180,6 +180,12 @@ const routes = {
 // A shared link opened before signing in (#/@lina or #/u/<id>): kept, so
 // that after signing in (and choosing a username) you land on that page.
 const OPEN_AFTER = 'thenwhat.openAfter';
+// thenwhat.web.app/follow/lina normally loads public/follow.html, which
+// moves on to #/@lina. If the app itself opened at that address, do the same.
+if (location.pathname.startsWith('/follow/')) {
+  const who = location.pathname.slice('/follow/'.length).split('/')[0];
+  history.replaceState(null, '', `/${location.search}#/@${who}`);
+}
 const FROM_LINK = 'thenwhat.fromLink';
 const isPersonLink = (hash) => /^#\/(@|u\/)/.test(hash || '');
 function openAfterSignIn() {

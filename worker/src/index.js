@@ -39,7 +39,6 @@ const TEXT = {
     cheer: (n, g) => (g ? `${n} cheered you on “${g}”.` : `${n} cheered you on one of your goals.`),
     week: 'Did you work on your goals this week?',
     weekLast: 'Last week’s check closes tonight.',
-    month: 'It’s check-in day. How are your goals going?',
   },
   ar: {
     app: 'وبعدين؟',
@@ -51,7 +50,6 @@ const TEXT = {
     cheer: (n, g) => (g ? `${n} شجّعك على «${g}».` : `${n} شجّعك على أحد أهدافك.`),
     week: 'هل اشتغلت على أهدافك هذا الأسبوع؟',
     weekLast: 'سؤال الأسبوع الماضي يُقفل الليلة.',
-    month: 'اليوم يوم المتابعة. كيف أهدافك؟',
   },
 };
 const words = (user) => TEXT[user?.lang] || TEXT.en;

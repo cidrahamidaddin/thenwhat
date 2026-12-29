@@ -36,9 +36,14 @@ const missing = (goals, n, tz) => goals.some((g) => existedIn(g, n, tz) && !g.we
 // 'weekLast' | 'week' | null (no monthly reminder: months light up from the weekly checks)
 export function reminderFor(allGoals, when, tz) {
   const today = localDate(when, tz);
-  if (today.year !== YEAR) return null;
+  if (today.year !== YEAR && today.year !== YEAR + 1) return null;
   const goals = allGoals.filter((g) => g.id !== DEMO_GOAL_ID && !isComplete(g));
   if (!goals.length) return null;
+  // The year's last week (Dec 24-31) can still be answered until January 6:
+  // its last-chance reminder comes that day.
+  if (today.year === YEAR + 1) {
+    return today.day === Date.UTC(YEAR + 1, 0, 6) && missing(goals, WEEKS, tz) ? 'weekLast' : null;
+  }
   // A week is answered from its last day until the day before the next
   // week ends: remind on its last day, and on that last chance.
   const n = weekOf(today.day);

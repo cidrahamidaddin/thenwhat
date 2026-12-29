@@ -96,6 +96,11 @@ export function renderJar({ today, checkedIn, notes, testMode }) {
   </div>`;
 }
 
+// The month you chose, kept while the app is open: the screen is drawn
+// again when your data changes (an answer from another device), and the
+// choice shouldn't disappear then.
+let chosen = null;
+
 export function mountJar(root, ctx, { ctxForDay, onTestDay }) {
   const jar = root.querySelector('.jar-big');
   const card = root.querySelector('.note-card');
@@ -110,7 +115,15 @@ export function mountJar(root, ctx, { ctxForDay, onTestDay }) {
     root.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', !wasOn && c === chip));
     jar.className = wasOn ? 'jar-big' : `jar-big focus-${m}`;
     card.innerHTML = wasOn ? hint() : noteCard(m, ctx.today, ctx.checkedIn, ctx.notes);
+    chosen = wasOn ? null : m;
   });
+  // Drawn again: choose the same month again.
+  const again = chosen !== null && !tourRunning() && root.querySelector(`.chip[data-month="${chosen}"]:not(:disabled)`);
+  if (again) {
+    again.setAttribute('aria-pressed', 'true');
+    jar.className = `jar-big focus-${chosen}`;
+    card.innerHTML = noteCard(chosen, ctx.today, ctx.checkedIn, ctx.notes);
+  }
 
   // "+ Add a note" / "Edit" on a month's note.
   card.addEventListener('click', (e) => {

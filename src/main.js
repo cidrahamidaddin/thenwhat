@@ -31,7 +31,7 @@ import { onUser, redirectError } from './lib/auth.js';
 import { refreshPush } from './lib/push.js';
 import { markCheerOpen } from './components/cheerRain.js';
 import {
-  startSync, stopSync, getGoals, getShownGoals, getMonthNotes, needsUsername, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
+  startSync, stopSync, getGoals, getShownGoals, getMonthNotes, needsUsername, meIsKnown, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
 } from './lib/store.js';
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
@@ -55,6 +55,9 @@ import { renderShare, mountShare } from './screens/share.js';
 import { renderImport, mountImport } from './screens/import.js';
 import { renderPrivacy } from './screens/privacy.js';
 import { isDeleting, needsReauth, deleteAccount, DELETE_AFTER_REAUTH, GOODBYE } from './lib/account.js';
+import { escapeHtml } from './lib/html.js';
+import { uidOf } from './lib/people.js';
+import { renderLinkPreview, mountLinkPreview, PREVIEW_DONE } from './screens/linkPreview.js';
 import { shouldAutoStart, startTour, configureTour, tourRunning } from './components/tour.js';
 import { renderSignIn, mountSignIn, showSignInError } from './screens/signin.js';
 import { shouldShowInstall, renderInstall, mountInstall } from './screens/install.js';
@@ -160,7 +163,32 @@ const routes = {
   '/import': () => ({ html: renderImport(), mount: mountImport }),
   '/privacy': () => renderPrivacy(),
   '/notfound': () => renderNotFound(),
+  // "#/@lina": a shared link to someone's page. Looks up whose username it
+  // is, then shows their page (#/u/<id>). See "Share my page" in profile.js.
+  '/at': (rest) => ({
+    html: `<div class="screen"><p class="meta">${t('loading')}</p></div>`,
+    mount: async (root) => {
+      const name = rest[0] || '';
+      const uid = await uidOf(name).catch(() => null);
+      if (location.hash.slice(2) !== '@' + encodeURIComponent(name) && location.hash.slice(2) !== '@' + name) return; // left meanwhile
+      if (uid) location.replace(`#/u/${encodeURIComponent(uid)}`);
+      else root.innerHTML = `<div class="screen"><p class="meta">${t('noSuchUser', `<bdi>${escapeHtml(name)}</bdi>`)}</p></div>`;
+    },
+  }),
 };
+
+// A shared link opened before signing in (#/@lina or #/u/<id>): kept, so
+// that after signing in (and choosing a username) you land on that page.
+const OPEN_AFTER = 'thenwhat.openAfter';
+const FROM_LINK = 'thenwhat.fromLink';
+const isPersonLink = (hash) => /^#\/(@|u\/)/.test(hash || '');
+function openAfterSignIn() {
+  const hash = sessionStorage.getItem(OPEN_AFTER);
+  sessionStorage.removeItem(OPEN_AFTER);
+  if (!hash || location.hash === hash) return false;
+  location.replace(hash); // hashchange draws it
+  return true;
+}
 
 // ---- Drawing the screen --------------------------------------------------------
 let authState = 'loading';
@@ -170,6 +198,7 @@ function currentRoute() {
   // "/goal/g1" → base "/goal", rest ["g1"]
   const [, first, ...rest] = path.split('/');
   // "#/" or "#" is home; an address that isn't a screen is "not found".
+  if (first?.startsWith('@')) return { base: '/at', rest: [decodeURIComponent(first.slice(1))] };
   const base = !first ? '/home' : routes['/' + first] ? '/' + first : '/notfound';
   return { base, rest: rest.map(decodeURIComponent) };
 }
@@ -194,7 +223,11 @@ function loadErrorScreen(err) {
 function render({ onlyIfChanged = false } = {}) {
   // On a phone, in the browser: "Add to your home screen" comes first
   // (with a link to carry on in the browser). See install.js.
-  if (shouldShowInstall() && currentRoute().base !== '/privacy') {
+  // Came from a shared link (signed out): straight to that person, no
+  // install page this visit (installing would open Home and lose the link;
+  // Settings still offers it).
+  if (isPersonLink(location.hash)) sessionStorage.setItem(FROM_LINK, '1');
+  if (shouldShowInstall() && currentRoute().base !== '/privacy' && !sessionStorage.getItem(FROM_LINK)) {
     if (lastBase === 'install') return; // already showing it
     const draw = () => {
       lastBase = 'install';
@@ -220,6 +253,15 @@ function render({ onlyIfChanged = false } = {}) {
     return;
   }
   if (authState === 'signedOut') {
+    if (isPersonLink(location.hash)) {
+      sessionStorage.setItem(OPEN_AFTER, location.hash);
+      if (!sessionStorage.getItem(PREVIEW_DONE)) {
+        lastBase = 'preview';
+        app.innerHTML = renderLinkPreview();
+        mountLinkPreview(app, render);
+        return;
+      }
+    }
     // The privacy page can be read before signing in.
     if (currentRoute().base === '/privacy') {
       show(renderPrivacy({ signedIn: false }));
@@ -248,9 +290,12 @@ function render({ onlyIfChanged = false } = {}) {
     lastHtml = '';
     lastBase = 'setup';
     show(renderProfile({ setup: true }));
-    mountProfile(app, { leaveTo: () => location.replace('#/home') });
+    // Done: Home, unless you came from a shared link (then that page).
+    mountProfile(app, { leaveTo: () => { if (!sessionStorage.getItem(OPEN_AFTER) && !isPersonLink(location.hash)) location.replace('#/home'); } });
     return;
   }
+  // Signed in from a shared link, with a username: go to that page now.
+  if (sessionStorage.getItem(OPEN_AFTER) && meIsKnown() && openAfterSignIn()) return;
   const screen = routes[base](rest);
   const { html, mount } = typeof screen === 'string' ? { html: screen } : screen;
 
@@ -355,7 +400,9 @@ function dataChanged() {
   lastHadData = hasData();
   // The username screen comes or goes (the server answered, or you saved one).
   const gateChanged = needsUsername() !== (lastBase === 'setup');
-  if (firstData || langChanged || gateChanged) render();
+  // A shared link waiting for sign-in, and now we know about the username.
+  const linkWaiting = sessionStorage.getItem(OPEN_AFTER) && meIsKnown() && !needsUsername();
+  if (firstData || langChanged || gateChanged || linkWaiting) render();
   else if (['/home', '/jar', '/notifications', '/following', '/blocked', '/menu'].includes(currentRoute().base)) render({ onlyIfChanged: true });
   updateBell(app);
   maybeStartTour();

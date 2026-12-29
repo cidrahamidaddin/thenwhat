@@ -39,7 +39,7 @@ const icons = {
 };
 
 // A tiny jar as the logo: lid, glass, and three marbles in the month colors.
-const logo = `
+export const logo = `
 <svg class="logo" viewBox="0 0 28 36" aria-hidden="true">
   <rect class="logo-lid" x="7" y="1" width="14" height="5" rx="1.5"/>
   <path class="logo-glass" d="M9,6 L9,9 C9,11 3,11.5 3,15 L3,31 Q3,34 6,34 L22,34 Q25,34 25,31 L25,15 C25,11.5 19,11 19,9 L19,6"/>

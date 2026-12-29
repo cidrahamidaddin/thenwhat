@@ -100,10 +100,36 @@ function pageSettings(me) {
     <h2 class="section-title page-goals-title">${t('goalsOnPage')}</h2>
     <p class="meta">${goals.length ? t('goalsOnPageHelp') : t('noGoalsYet')}</p>
     ${goals.length ? `<div class="card import-list shown-goals">${rows}</div>` : ''}
-    <a class="import-link see-page" href="#/u/${encodeURIComponent(getUid())}">${t('seeMyPage')}</a>`;
+    <div class="page-links">
+      <button type="button" class="btn-secondary share-page">${t('sharePage')}</button>
+      <a class="import-link see-page" href="#/u/${encodeURIComponent(getUid())}">${t('seeMyPage')}</a>
+    </div>
+    <p class="meta share-page-done" role="status" hidden>${t('linkCopied')}</p>`;
+}
+
+// A link to your page, with your username: thenwhat.web.app/#/@lina
+// (main.js finds whose it is). Changing your username changes it.
+export const pageLink = (name) => `${location.origin}/#/@${encodeURIComponent(name)}`;
+
+// "Share my page": the phone's share sheet, or else copy the link.
+async function sharePage(root) {
+  const me = getMe();
+  if (!me?.name) return;
+  const url = pageLink(me.name);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: t('sharePageTitle', me.name), url }); return; }
+    catch (err) { if (err.name === 'AbortError') return; } // closed the sheet
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    const done = root.querySelector('.share-page-done');
+    done.hidden = false;
+    setTimeout(() => { done.hidden = true; }, 2500);
+  } catch { window.prompt(t('copyThisLink'), url); }
 }
 
 export function mountProfile(root, { leaveTo }) {
+  root.querySelector('.share-page')?.addEventListener('click', () => sharePage(root));
   const form = root.querySelector('.profile-form');
   const input = form.username;
   const status = form.querySelector('.name-status');

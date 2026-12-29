@@ -174,7 +174,15 @@ export function mountPerson(root) {
       </div>` : ''}
       <button type="button" class="${relation === 'none' ? 'btn-primary' : 'btn-secondary'} follow-btn"
       aria-pressed="${relation !== 'none'}">${label}</button><p class="meta follow-error" role="alert" hidden></p>`;
-    action.querySelector('.follow-btn').addEventListener('click', onFollowTap);
+    const followBtn = action.querySelector('.follow-btn');
+    followBtn.addEventListener('click', onFollowTap);
+    // You tapped Follow on their shared link before you had an account.
+    let wanted = null;
+    try { wanted = JSON.parse(sessionStorage.getItem('thenwhat.followAfter')); } catch { /* none */ }
+    if (wanted?.uid === uid) {
+      sessionStorage.removeItem('thenwhat.followAfter');
+      if (relation === 'none') followBtn.click();
+    }
     action.querySelectorAll('.accept-btn, .decline-btn').forEach((btn) => btn.addEventListener('click', async () => {
       const card = btn.closest('.request-card');
       card.querySelectorAll('button').forEach((b) => { b.disabled = true; });

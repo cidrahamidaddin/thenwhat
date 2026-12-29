@@ -26,6 +26,19 @@ export async function isTaken(name, myUid) {
   return snap.exists() && snap.data().uid !== myUid;
 }
 
+// Whose username is this? (For shared links like #/@lina.) null if no one's.
+export async function uidOf(name) {
+  const snap = await getDoc(nameDoc(keyOf(name)));
+  return snap.exists() ? snap.data().uid : null;
+}
+
+// One person's public card ({ name, photo, private }), read once. Works
+// before signing in (shared links).
+export async function personOnce(uid) {
+  const snap = await getDoc(personDoc(uid));
+  return snap.exists() ? snap.data() : null;
+}
+
 // Save your username and photo. `current` is your profile as it is now
 // (null the first time). Rejects with code 'taken' if the name is taken.
 export async function savePerson(uid, current, { name, photo }) {

@@ -389,6 +389,8 @@ export const unseenCount = () => getRequests().length + getNotifications().filte
 // Signed in but no username yet: the app asks for one before anything else.
 // (Automatic tests skip this unless they ask for it; see auth.js.)
 export const needsUsername = () => meKnown && !me && !sessionStorage.getItem('thenwhat.testNoName');
+// Has the server told us yet whether you have a username?
+export const meIsKnown = () => meKnown;
 
 // When the letter was sealed (an ISO date string), or undefined. Kept on the
 // profile because the letter itself can't be read until it opens.

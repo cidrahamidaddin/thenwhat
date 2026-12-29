@@ -965,7 +965,9 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .shown-goals { padding: 4px 0; margin-top: 10px; }
 .shown-goals .import-row { cursor: pointer; }
 .shown-goals bdi { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.see-page { margin-top: 16px; }
+.see-page { margin-top: 0; }
+.page-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; }
+.share-page-done { margin-top: 8px; }
 .show-row { margin-top: 10px; font-weight: 500; }
 
 /* ---------- Search (#/search) and lists of people ---------- */
@@ -1434,3 +1436,13 @@ button.menu-row[hidden] { display: none; }
   .grain { animation: none; }
   .newyear-year, .newyear-text, .newyear-tap { transition: none; }
 }
+
+/* A shared link opened before signing in (linkPreview.js). */
+.link-preview { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding-top: 12vh; max-width: 420px; margin: 0 auto; }
+.link-preview .person-title { margin: 4px 0 0; font: 700 26px var(--font-heading); }
+.link-preview .preview-text { color: var(--text-soft); margin: 0 0 8px; }
+.link-preview .btn-primary { min-width: 200px; }
+.link-preview .text-btn { align-self: center; }
+.preview-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font: 700 18px var(--font-heading); color: var(--text); }
+.preview-brand svg { width: 22px; height: auto; }
+.signin-follow { font-weight: 600; color: var(--accent-strong, var(--text)); }

@@ -1,6 +1,7 @@
 /*
   Sign-in screen: shown to anyone who isn't signed in.
 */
+import { escapeHtml } from '../lib/html.js';
 import { jarSvg } from '../components/jar.js';
 import { signIn } from '../lib/auth.js';
 import { t, num, getLang, setLang } from '../lib/i18n.js';
@@ -23,6 +24,11 @@ const googleLogo = `<svg viewBox="0 0 48 48" aria-hidden="true" class="g-logo">
   <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/>
 </svg>`;
 
+// Came from a shared link and tapped Follow (linkPreview.js): whose page.
+function followName() {
+  try { return JSON.parse(sessionStorage.getItem('thenwhat.followAfter'))?.name || ''; } catch { return ''; }
+}
+
 export function renderSignIn() {
   const intro = wantIntro();
   return `
@@ -35,6 +41,7 @@ export function renderSignIn() {
       <h1 class="signin-title">${intro ? '' : t('appName')}</h1>
       <p class="signin-tagline">${t('tagline')}</p>
       <p class="signin-text">${t('signInText', num(YEAR))}</p>
+      ${followName() ? `<p class="signin-follow">${t('signInToFollow', `<bdi>${escapeHtml(followName())}</bdi>`)}</p>` : ''}
       <button class="btn-google" type="button">${googleLogo}<span>${t('continueGoogle')}</span></button>
       <p class="error signin-error" role="alert" hidden></p>
       ${credit()}

@@ -1,0 +1,143 @@
+/*
+  #/admin: a page only for the app's owner (ADMIN_UID). How many people have
+  made a profile, how that grew day by day, and their usernames (never
+  emails: those aren't in the database's public part at all).
+
+  It reads people/, the public profiles (username, photo, join date, private
+  or not), which any signed-in account may already list (that's how search
+  works), so the security rules don't change. Accounts that signed in but
+  never chose a username have no profile and aren't counted.
+  English only: nobody else ever sees it.
+*/
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '../lib/firebase.js';
+import { getUid } from '../lib/store.js';
+import { appHeader, pageHeading } from '../components/header.js';
+import { avatar } from '../components/avatar.js';
+import { escapeHtml } from '../lib/html.js';
+
+export const ADMIN_UID = 'G3HSL4eQ1zeY4RkIRsQrfqRcCwk2';
+export const isAdmin = () => getUid() === ADMIN_UID;
+
+const DAY = 864e5;
+const dayKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const short = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const when = (d) => d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+export function renderAdmin() {
+  return `
+  ${appHeader({ title: 'Sign-ups', back: '#/menu' })}
+  <div class="screen admin-screen">
+    ${pageHeading('Sign-ups')}
+    <p class="meta admin-loading">Loading…</p>
+  </div>`;
+}
+
+export async function mountAdmin(root) {
+  const box = root.querySelector('.admin-screen');
+  let people;
+  try {
+    const snap = await getDocs(collection(db, 'people'));
+    people = snap.docs.map((d) => ({ uid: d.id, ...d.data(), at: new Date(d.data().joinedAt || 0) }));
+  } catch {
+    box.querySelector('.admin-loading').textContent = "Couldn't load. Check your connection and try again.";
+    return;
+  }
+  if (!root.isConnected) return;
+  people.sort((a, b) => b.at - a.at); // newest first
+
+  // Day by day, from the first sign-up to today.
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const first = new Date(Math.min(...people.map((p) => p.at), today)); first.setHours(0, 0, 0, 0);
+  const perDay = new Map();
+  for (const p of people) perDay.set(dayKey(p.at), (perDay.get(dayKey(p.at)) || 0) + 1);
+  const days = [];
+  let total = 0;
+  for (let d = new Date(first); d <= today; d = new Date(d.getTime() + DAY)) {
+    const n = perDay.get(dayKey(d)) || 0;
+    total += n;
+    days.push({ d, n, total });
+  }
+  const newToday = days.at(-1).n;
+  const week = days.slice(-7).reduce((s, x) => s + x.n, 0);
+
+  box.innerHTML = `
+    ${pageHeading('Sign-ups')}
+    <div class="admin-tiles">
+      <div class="card admin-tile"><span class="admin-num">${people.length}</span><span class="meta">profiles</span></div>
+      <div class="card admin-tile"><span class="admin-num">${newToday}</span><span class="meta">new today</span></div>
+      <div class="card admin-tile"><span class="admin-num">${week}</span><span class="meta">last 7 days</span></div>
+    </div>
+    <section class="card admin-chart">
+      <h2 class="admin-h">Profiles over time</h2>
+      ${chart(days)}
+    </section>
+    <h2 class="section-title">Everyone (${people.length})</h2>
+    <div class="card admin-list">
+      ${people.map((p) => `
+        <a class="admin-row" href="#/u/${encodeURIComponent(p.uid)}">
+          ${avatar(p, 'small')}
+          <span class="admin-name"><bdi>${escapeHtml(p.name || '?')}</bdi>${p.private ? ' <span class="meta">· private</span>' : ''}</span>
+          <span class="meta admin-when">${when(p.at)}</span>
+        </a>`).join('')}
+    </div>
+    <p class="meta">Accounts that signed in but haven't chosen a username yet aren't counted: they have no profile.</p>`;
+  wireChart(box.querySelector('.admin-chart'), days);
+}
+
+// A line of the running total, one point per day, with a hover readout.
+const W = 600, H = 200, PAD = { l: 8, r: 8, t: 16, b: 26 };
+function geometry(days) {
+  const max = Math.max(1, days.at(-1).total);
+  const x = (i) => PAD.l + (days.length === 1 ? (W - PAD.l - PAD.r) / 2 : (i * (W - PAD.l - PAD.r)) / (days.length - 1));
+  const y = (v) => PAD.t + (1 - v / max) * (H - PAD.t - PAD.b);
+  return { x, y, max };
+}
+function chart(days) {
+  const { x, y } = geometry(days);
+  const pts = days.map((d, i) => `${x(i).toFixed(1)},${y(d.total).toFixed(1)}`);
+  const base = H - PAD.b;
+  return `
+  <div class="admin-plot">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img"
+      aria-label="Profiles over time: from ${days[0].total} on ${short(days[0].d)} to ${days.at(-1).total} today">
+      <line class="admin-base" x1="${PAD.l}" x2="${W - PAD.r}" y1="${base}" y2="${base}"/>
+      <polygon class="admin-area" points="${x(0)},${base} ${pts.join(' ')} ${x(days.length - 1)},${base}"/>
+      <polyline class="admin-line" points="${pts.join(' ')}"/>
+      <line class="admin-cross" y1="${PAD.t}" y2="${base}" hidden/>
+    </svg>
+    <span class="admin-dot" hidden></span>
+    <span class="admin-tip" hidden></span>
+    <span class="meta admin-axis" style="left:0">${short(days[0].d)}</span>
+    <span class="meta admin-axis" style="right:0">Today</span>
+  </div>`;
+}
+function wireChart(card, days) {
+  const plot = card.querySelector('.admin-plot');
+  const svg = plot.querySelector('svg');
+  const cross = svg.querySelector('.admin-cross');
+  const dot = plot.querySelector('.admin-dot');
+  const tip = plot.querySelector('.admin-tip');
+  const { x, y } = geometry(days);
+  const show = (i) => {
+    const d = days[i];
+    const r = svg.getBoundingClientRect();
+    const px = (x(i) / W) * r.width, py = (y(d.total) / H) * r.height;
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.hidden = false;
+    dot.style.left = px + 'px'; dot.style.top = py + 'px'; dot.hidden = false;
+    tip.textContent = `${short(d.d)} · ${d.total} total${d.n ? ` (+${d.n})` : ''}`;
+    tip.hidden = false;
+    tip.style.left = Math.min(Math.max(px, 70), r.width - 70) + 'px';
+  };
+  const pick = (e) => {
+    const r = svg.getBoundingClientRect();
+    const fx = ((e.clientX - r.left) / r.width) * W;
+    let best = 0;
+    days.forEach((_, i) => { if (Math.abs(x(i) - fx) < Math.abs(x(best) - fx)) best = i; });
+    show(best);
+  };
+  plot.addEventListener('pointermove', pick);
+  plot.addEventListener('pointerdown', pick);
+  plot.addEventListener('pointerleave', () => show(days.length - 1));
+  show(days.length - 1); // start on today
+}

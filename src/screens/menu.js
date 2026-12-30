@@ -20,6 +20,7 @@ import { confirmDialog } from '../components/dialog.js';
 import { needsReauth, confirmIdentity, deleteAccount, DELETE_AFTER_REAUTH } from '../lib/account.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { credit } from '../components/credit.js';
+import { isAdmin } from './admin.js';
 
 const chevron = `<svg class="dir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 
@@ -68,6 +69,10 @@ export function renderMenu() {
       <a class="menu-row" href="#/settings"><span>${t('settings')}</span>${chevron}</a>
       <button type="button" class="menu-row install-row" ${desktopInstall() ? '' : 'hidden'}><span>${t('installComputer')}</span>${chevron}</button>
     </nav>
+
+    ${isAdmin() ? `<nav class="card menu-list" aria-label="Admin">
+      <a class="menu-row" href="#/admin"><span>Sign-ups (only you see this)</span>${chevron}</a>
+    </nav>` : ''}
 
     <button type="button" class="text-btn sign-out">${t('signOut')}</button>
     ${credit()}

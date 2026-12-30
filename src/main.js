@@ -42,6 +42,7 @@ import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderGoalView, mountGoalView } from './screens/goalView.js';
 import { renderProfile, mountProfile } from './screens/profile.js';
+import { renderAdmin, mountAdmin, isAdmin } from './screens/admin.js';
 import { renderSearch, mountSearch } from './screens/search.js';
 import { renderPerson, mountPerson } from './screens/person.js';
 import { renderNotifications, mountNotifications } from './screens/notifications.js';
@@ -150,6 +151,8 @@ const routes = {
   '/settings': () => ({ html: renderSettings(), mount: (root) => mountSettings(root, render) }),
   '/blocked': () => ({ html: renderBlocked(), mount: (root) => mountBlocked(root, render) }),
   '/profile': () => ({ html: renderProfile(), mount: (root) => mountProfile(root, { leaveTo }) }),
+  // The owner's sign-ups page (admin.js); anyone else gets "page not found".
+  '/admin': () => (isAdmin() ? { html: renderAdmin(), mount: mountAdmin } : renderNotFound()),
   '/search': () => ({ html: renderSearch(), mount: mountSearch }),
   // "#/u/<id>": someone's page
   '/u': (rest) => ({ html: renderPerson(rest[0] || ''), mount: mountPerson }),

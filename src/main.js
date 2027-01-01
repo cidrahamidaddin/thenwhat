@@ -532,6 +532,21 @@ document.addEventListener('click', (e) => {
 
 // Only jump to the top when moving to a different screen, not on a redraw.
 window.addEventListener('hashchange', () => { trackVisit(); render(); window.scrollTo(0, 0); });
+
+// A phone notification tapped while the app was already open (sw.js sends
+// its link here): do what opening that link would do.
+function openFromNotification(link) {
+  let u;
+  try { u = new URL(link, location.origin); } catch { return; }
+  if (u.origin !== location.origin) return;
+  if (u.searchParams.has('cheer')) markCheerOpen(u.searchParams.get('cheer'));
+  if (u.searchParams.has('banner')) { sessionStorage.setItem(OPEN_BANNER, '1'); localStorage.setItem(BANNER_NEWS, '1'); }
+  const hash = u.hash || '#/home';
+  if (location.hash === hash) { render(); window.scrollTo(0, 0); } else location.hash = hash;
+}
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data?.type === 'open' && typeof e.data.link === 'string') openFromNotification(e.data.link);
+});
 render();
 
 // ---- Working offline -----------------------------------------------------------

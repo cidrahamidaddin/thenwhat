@@ -104,7 +104,10 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const tab = tabs.find((c) => new URL(c.url).origin === self.location.origin);
-    if (tab) { await tab.focus(); return tab.navigate(url).catch(() => {}); }
+    // Already open: bring it forward and tell the page where to go (it
+    // handles the link itself; iPhones can't move an open app to a new
+    // address from here).
+    if (tab) { await tab.focus(); tab.postMessage({ type: 'open', link: url }); return; }
     return self.clients.openWindow(url);
   })());
 });

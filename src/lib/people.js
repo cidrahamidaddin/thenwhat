@@ -51,6 +51,7 @@ export async function savePerson(uid, current, { name, photo }) {
   const person = { name: tidy(name), nameKey: key, joinedAt: current?.joinedAt || new Date().toISOString() };
   if (photo) person.photo = photo;
   if (current?.private) person.private = true;
+  if (Number.isInteger(current?.goalCount)) person.goalCount = current.goalCount;
   batch.set(personDoc(uid), person);
   try {
     await batch.commit();

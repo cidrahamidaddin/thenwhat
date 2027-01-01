@@ -26,7 +26,10 @@ import { confirmDialog, menuDialog } from '../components/dialog.js';
 import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
 import { isComplete } from '../lib/goals.js';
-import { t } from '../lib/i18n.js';
+import { t, num } from '../lib/i18n.js';
+
+// "<b>5</b> goals", the number standing out like a profile stat.
+const goalCountText = (n) => t('goalCount', `<b>${num(n)}</b>`, n);
 
 export function renderPerson(uid) {
   const person = knownPerson(uid);
@@ -39,6 +42,7 @@ export function renderPerson(uid) {
       <button type="button" class="icon-btn more-btn" aria-label="${t('moreActions')}" hidden>${moreIcon}</button>
       ${avatar(person, 'big')}
       <h2 class="person-title"><bdi>${name}</bdi></h2>
+      <p class="person-count" ${Number.isInteger(person?.goalCount) ? '' : 'hidden'}>${Number.isInteger(person?.goalCount) ? goalCountText(person.goalCount) : ''}</p>
       <div class="person-action"></div>
     </section>
     <div class="person-body" aria-busy="true"></div>
@@ -141,6 +145,10 @@ export function mountPerson(root) {
   function drawHead() {
     head.querySelector('.avatar').outerHTML = avatar(person, 'big');
     head.querySelector('.person-title').innerHTML = `<bdi>${escapeHtml(person.name)}</bdi>`;
+    // "5 goals": every goal they have, even ones they don't show.
+    const count = head.querySelector('.person-count');
+    count.hidden = !Number.isInteger(person.goalCount);
+    if (!count.hidden) count.innerHTML = goalCountText(person.goalCount);
     // The phone's top bar shows the name too.
     const barTitle = root.querySelector('.topbar-title');
     if (barTitle) { barTitle.innerHTML = `<bdi>${escapeHtml(person.name)}</bdi>`; barTitle.hidden = false; }

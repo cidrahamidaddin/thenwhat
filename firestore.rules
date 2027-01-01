@@ -131,8 +131,10 @@ service cloud.firestore {
     // What a public profile may hold. The photo is a small JPEG written as
     // text (the app shrinks it to about 15 KB; 100,000 characters at most).
     function validPerson(data) {
-      return data.keys().hasOnly(['name', 'nameKey', 'photo', 'joinedAt', 'private'])
+      return data.keys().hasOnly(['name', 'nameKey', 'photo', 'joinedAt', 'private', 'goalCount'])
         && (!('private' in data) || data.private is bool)
+        // How many goals you have, hidden ones too (only the number; store.js).
+        && (!('goalCount' in data) || (data.goalCount is int && data.goalCount >= 0 && data.goalCount <= 1000))
         && data.name is string && data.name.size() >= 3 && data.name.size() <= 20
         && data.nameKey is string && data.nameKey.size() >= 3 && data.nameKey.size() <= 40
         && data.joinedAt is string && data.joinedAt.size() <= 40

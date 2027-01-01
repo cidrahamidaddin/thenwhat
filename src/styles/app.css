@@ -1478,3 +1478,8 @@ button.menu-row[hidden] { display: none; }
 .admin-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .admin-when { white-space: nowrap; font-size: 13px; }
 .admin-screen .section-title { margin-top: 20px; }
+
+/* "5 goals" under the name on someone's page (person.js). */
+.person-count { margin: -4px 0 0; color: var(--text-soft); font-size: 15px; }
+.person-count b { color: var(--text); font: 700 17px var(--font-heading); }
+.person-count[hidden] { display: none; }

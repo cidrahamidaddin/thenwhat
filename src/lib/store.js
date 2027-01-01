@@ -150,6 +150,7 @@ export function startSync(userId, changed) {
     // "No profile" only counts once the server says so (an empty offline
     // copy on a new phone doesn't mean you have no username).
     if (me || !snap.metadata.fromCache) meKnown = true;
+    if (me && !snap.metadata.fromCache) syncGoalCount();
     tryGooglePhoto();
     onChange();
   }, report));
@@ -271,11 +272,23 @@ function stable(value) {
   return JSON.stringify(value);
 }
 
+// "5 goals" on your profile counts every goal, hidden ones too, so your
+// public profile keeps just that number (people/{uid}.goalCount). Only once
+// both your goals and your profile have come from the server.
+function syncGoalCount() {
+  if (!goalsLoaded || !me) return;
+  const n = goals.filter((g) => g.id !== DEMO_GOAL_ID).length;
+  if (me.goalCount === n) return;
+  me = { ...me, goalCount: n };
+  setDoc(doc(db, 'people', uid), { goalCount: n }, { merge: true }).catch(report);
+}
+
 // Make the page match your goals: add or update the goals that should
 // show, remove the rest. Runs whenever your goals or the page change.
 // Only once the server has answered for both, so an empty offline copy
 // never wipes your page.
 function syncPage() {
+  syncGoalCount();
   if (pageCopy === null || !goalsLoaded) return;
   const want = new Map(goals.filter((g) => !g.hidden).map((g) => [g.id, pageVersion(g)]));
   for (const [id, goal] of want) {

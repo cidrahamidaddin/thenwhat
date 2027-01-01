@@ -1534,3 +1534,16 @@ button.menu-row[hidden] { display: none; }
 .banner-upload .banner-upload-face > svg:first-child { width: 28px; height: 28px; fill: none; stroke: var(--text-soft); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .banner-upload .banner-plus { position: absolute; right: 6px; bottom: 6px; width: 16px; height: 16px; padding: 2px; border-radius: 50%; background: var(--accent); fill: none; stroke: #10302F; stroke-width: 3; stroke-linecap: round; }
 .banner-upload-face > img { width: 100%; height: 100%; object-fit: cover; }
+
+/* "Move and zoom" for a banner photo (components/bannerCrop.js). */
+.crop-modal { width: min(460px, calc(100vw - 24px)); }
+.crop-body { padding: 22px 20px 18px; display: grid; gap: 12px; }
+.crop-frame { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-radius: 14px; background: var(--track); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.crop-frame:active { cursor: grabbing; }
+.crop-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.crop-img { position: absolute; top: 0; left: 0; max-width: none; height: auto; transform-origin: 0 0; pointer-events: none; }
+/* Where your profile picture will sit over the banner. */
+.crop-avatar { position: absolute; left: 50%; top: 59%; width: 27%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
+.crop-zoom input { flex: 1; accent-color: var(--accent); }
+.crop-zoom svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--text-soft); stroke-width: 1.8; stroke-linecap: round; }

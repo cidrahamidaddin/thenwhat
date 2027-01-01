@@ -105,17 +105,17 @@ export async function bannerPhoto(uid, draw = () => {}) {
   return fresh || shown;
 }
 
-// A photo cut to the banner's shape (2 : 1) and shrunk to a JPEG of at
-// most about 150 KB, as text, like the profile photo.
-export async function shrinkBanner(file) {
-  const img = await createImageBitmap(file);
+// A part of a photo drawn at the banner's shape (2 : 1) and saved as a small
+// JPEG (about 80 KB), as text, like the profile photo.
+// img: the photo; (sx, sy, sw, sh): the part of it to keep, in the photo's
+// own pixels (chosen in "Move and zoom", components/bannerCrop.js).
+export function encodeBanner(img, sx, sy, sw, sh) {
   const W = 960, H = 480; // sharp enough on a phone, and quick to load
-  const scale = Math.max(W / img.width, H / img.height);
-  const sw = W / scale, sh = H / scale;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
-  canvas.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
-  img.close?.();
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
   for (const q of [0.78, 0.7, 0.6, 0.5, 0.4]) {
     const url = canvas.toDataURL('image/jpeg', q);
     if (url.length <= 110000) return url; // about 80 KB

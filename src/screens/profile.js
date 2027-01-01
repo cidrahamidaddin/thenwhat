@@ -18,7 +18,8 @@
 */
 import { auth } from '../lib/firebase.js';
 import { getUid, getMe, getGoals, setGoalHidden, googlePhoto, googlePhotoOffered } from '../lib/store.js';
-import { savePerson, isTaken, shrinkPhoto, setPrivate, setBanner, setBannerPhoto, shrinkBanner, bannerPhoto, knownBannerPhoto } from '../lib/people.js';
+import { cropBanner } from '../components/bannerCrop.js';
+import { savePerson, isTaken, shrinkPhoto, setPrivate, setBanner, setBannerPhoto, bannerPhoto, knownBannerPhoto } from '../lib/people.js';
 import { PRESETS, presetSvg, bannerInner, bannerUnlocked, lockedBanner } from '../components/banner.js';
 import { problemWith, tidy, keyOf, MIN, MAX } from '../lib/username.js';
 import { avatar } from '../components/avatar.js';
@@ -226,7 +227,8 @@ function wireChoices(dialog, root) {
     if (!file) return;
     error.hidden = true;
     let photo;
-    try { photo = await shrinkBanner(file); } catch { fail('bannerPhotoError'); return; }
+    try { photo = await cropBanner(file); } catch { fail('bannerPhotoError'); return; }
+    if (!photo) return; // cancelled
     preview.innerHTML = bannerInner('custom', photo); mark('custom'); refreshFormBanner(root, bannerInner('custom', photo)); showUploadThumb(card, photo);
     try { await setBannerPhoto(getUid(), photo); }
     catch (err) { console.error('Saving banner photo failed:', err); fail('bannerFailed'); }

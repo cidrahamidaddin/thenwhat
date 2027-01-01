@@ -16,6 +16,7 @@ import { escapeHtml } from '../lib/html.js';
 import { t, dateFull } from '../lib/i18n.js';
 import { pushState, pushChoices, setPush } from '../lib/push.js';
 import { markCheerOpen } from '../components/cheerRain.js';
+import { OPEN_BANNER } from './profile.js';
 
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 const BELL_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>';
@@ -66,7 +67,23 @@ function requestRow({ id }) {
   </li>`;
 }
 
+// An announcement from Then What? itself (the admin page): the app's jar as
+// the picture, the text as sent, and where tapping goes.
+const JAR = '<span class="avatar small note-app" aria-hidden="true"><img src="/icon-192.png" alt=""></span>';
+function newsRow(n) {
+  let hash = '#/home', banner = false;
+  try { const u = new URL(n.link, location.origin); hash = u.hash || '#/home'; banner = u.searchParams.has('banner'); } catch { /* home */ }
+  return `
+  <li>
+    <a class="note-row ${n.read ? '' : 'is-new'}" href="${escapeHtml(hash)}"${banner ? ' data-banner="1"' : ''}>
+      ${JAR}
+      <span class="note-text"><span dir="auto">${escapeHtml(n.text || '')}</span><span class="meta">${dateFull(new Date(n.at))}</span></span>
+    </a>
+  </li>`;
+}
+
 function noteRow(n) {
+  if (n.type === 'news') return newsRow(n);
   let text;
   let href = `#/u/${encodeURIComponent(n.from)}`;
   if (n.type === 'cheer') {
@@ -93,7 +110,7 @@ function noteRow(n) {
 export function renderNotifications() {
   const requests = getRequests();
   // Skip notes from accounts that were deleted.
-  const notes = getNotifications().filter((n) => knownPerson(n.from) !== null);
+  const notes = getNotifications().filter((n) => n.type === 'news' || knownPerson(n.from) !== null);
   return `
   ${appHeader({ page: 'notifications', title: t('notifications'), back: '#/home' })}
   <div class="screen notes-screen">
@@ -110,7 +127,7 @@ export function renderNotifications() {
 // redraw: draws the screen again (once names arrive).
 export function mountNotifications(root, redraw) {
   const me = getUid();
-  const who = [...getRequests().map((r) => r.id), ...getNotifications().map((n) => n.from)];
+  const who = [...getRequests().map((r) => r.id), ...getNotifications().filter((n) => n.from).map((n) => n.from)];
   loadPeople(who).then((fetched) => { if (fetched) redraw(); });
 
   root.querySelectorAll('.accept-btn, .decline-btn').forEach((btn) => btn.addEventListener('click', async () => {
@@ -125,6 +142,8 @@ export function mountNotifications(root, redraw) {
   }));
 
   // Opening a cheer rains claps on the goal page.
+  // Opening the banners news opens the banner choices (profile.js).
+  root.querySelectorAll('[data-banner]').forEach((a) => a.addEventListener('click', () => sessionStorage.setItem(OPEN_BANNER, '1')));
   root.querySelectorAll('[data-cheer]').forEach((a) => a.addEventListener('click', () => markCheerOpen(a.dataset.cheer)));
 
   root.querySelector('.push-toggle')?.addEventListener('click', async (e) => {

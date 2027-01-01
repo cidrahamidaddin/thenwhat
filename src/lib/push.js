@@ -143,12 +143,12 @@ export async function refreshPush(uid) {
 
 // The admin page's "Send a notification to everyone" (the server checks it's
 // the owner). send: false only counts who would get it.
-export async function announce({ en, ar, open, send, to }) {
+export async function announce({ en, ar, open, send, to, phone }) {
   const token = await auth.currentUser.getIdToken();
   const res = await fetch(`${server()}/announce`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ en, ar, open, send, ...(to ? { to } : {}) }),
+    body: JSON.stringify({ en, ar, open, send, phone, ...(to ? { to } : {}) }),
   });
   if (!res.ok) throw new Error(`announce ${res.status}`);
   return res.json();

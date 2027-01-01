@@ -19,7 +19,7 @@
      8pm there (plus 0-50 minutes, so not everyone is sent to at once).
      A run only reads the devices whose slot it is.
 
-  3. POST /announce  { en, ar, open, send, to? }
+  3. POST /announce  { en, ar, open, send, to?, phone? }
      Only the app's owner (ADMIN_UID): one message to everyone who turned
      notifications on, in each person's language. Without send: true it
      only counts who would get it (the admin page asks before sending).
@@ -28,7 +28,7 @@
   Devices: users/{uid}/pushSubs/{id}, saved by the app (src/lib/push.js).
 */
 import { sendPush } from './webpush.js';
-import { getDoc, getDocs, query, setFlag, deleteDoc, verifyIdToken } from './google.js';
+import { getDoc, getDocs, query, setFlag, deleteDoc, verifyIdToken, createDocs } from './google.js';
 import { reminderFor } from './reminders.js';
 
 const ORIGINS = ['https://thenwhat.web.app', 'https://thenwhat.firebaseapp.com', 'https://thenwhat-4305e.web.app',
@@ -152,32 +152,49 @@ export async function runReminders(env, when) {
 }
 
 // ---- 3. Announcements (the owner only) --------------------------------------
+// Every chosen person (everyone, or `to`) gets it on the app's notifications
+// page (users/{uid}/notifications/news_...), and, if `phone` and they have
+// notifications on, on their phone too.
 const ADMIN_UID = 'G3HSL4eQ1zeY4RkIRsQrfqRcCwk2'; // same as src/screens/admin.js
 const OPENS = { home: '/#/home', banner: '/?banner#/profile' };
-async function announce(env, { en, ar, open, send, to }) {
+async function announce(env, { en, ar, open, send, to, phone = true }) {
   const clean = (s) => (typeof s === 'string' ? s.trim().slice(0, 140) : '');
   en = clean(en); ar = clean(ar);
   if (!en || !ar || !OPENS[open]) return { error: 'bad' };
-  if (to !== undefined && (!Array.isArray(to) || !to.length || to.some((u) => typeof u !== 'string'))) return { error: 'bad' };
-  // Every device with either kind of notification on.
+  if (to !== undefined && (!Array.isArray(to) || !to.length || to.some((u) => typeof u !== 'string' || !u || u.includes('/')))) return { error: 'bad' };
+  // Who: every account (users/{uid}), or the chosen ones.
+  // (people/{uid} too: someone with a profile may have no users/{uid} yet.)
+  const [accounts, profiles] = await Promise.all([
+    query(env, '', { from: [{ collectionId: 'users' }] }),
+    query(env, '', { from: [{ collectionId: 'people' }] }),
+  ]);
+  const byId = new Map(accounts.map((u) => [u.id, u]));
+  for (const p of profiles) if (!byId.has(p.id)) byId.set(p.id, { id: p.id });
+  const users = [...byId.values()].filter((u) => !to || to.includes(u.id));
+  // Their devices with either kind of phone notification on.
   const subs = (await query(env, '', { from: [{ collectionId: 'pushSubs', allDescendants: true }] }))
     .filter((s) => (s.social || s.reminders) && s.endpoint && s.p256dh && s.auth);
-  const people = new Map();
+  const devicesOf = new Map();
   for (const s of subs) {
     const uid = s.path.split('/')[1];
-    if (!people.has(uid)) people.set(uid, []);
-    people.get(uid).push(s);
+    if (!users.some((u) => u.id === uid)) continue;
+    if (!devicesOf.has(uid)) devicesOf.set(uid, []);
+    devicesOf.get(uid).push(s);
   }
-  if (to) for (const uid of [...people.keys()]) if (!to.includes(uid)) people.delete(uid);
-  const devices = [...people.values()].reduce((n, l) => n + l.length, 0);
-  if (!send) return { people: people.size, devices, uids: [...people.keys()] };
-  const users = people.size ? await getDocs(env, [...people.keys()].map((uid) => `users/${uid}`)) : [];
-  const tag = `news_${Date.now()}`;
-  await Promise.all([...people].map(([uid, list]) => {
-    const lang = users.find((u) => u.path === `users/${uid}`)?.lang;
-    return sendAll(env, list, { title: lang === 'ar' ? ar : en, link: OPENS[open], tag }, 'normal');
-  }));
-  return { people: people.size, devices, sent: true };
+  const devices = [...devicesOf.values()].reduce((n, l) => n + l.length, 0);
+  if (!send) return { people: users.length, devices, uids: [...devicesOf.keys()] };
+
+  const id = `news_${Date.now()}`;
+  const text = (u) => (u.lang === 'ar' ? ar : en);
+  await createDocs(env, users.map((u) => ({
+    path: `users/${u.id}/notifications/${id}`,
+    fields: { type: 'news', text: text(u), link: OPENS[open], at: new Date().toISOString(), read: false },
+  })));
+  if (phone) {
+    await Promise.all(users.filter((u) => devicesOf.has(u.id))
+      .map((u) => sendAll(env, devicesOf.get(u.id), { title: text(u), link: OPENS[open], tag: id }, 'normal')));
+  }
+  return { people: users.length, devices: phone ? devices : 0, sent: true };
 }
 
 // ---- The web part --------------------------------------------------------

@@ -87,6 +87,19 @@ export async function getDocs(env, paths) {
   return (await res.json()).filter((r) => r.found).map((r) => asDoc(r.found));
 }
 
+// Write new documents, up to 500 at once. docs: [{ path, fields: { name: string | boolean } }]
+export async function createDocs(env, docs) {
+  const root = docsUrl(env).replace(/^https?:\/\/[^/]+\/v1\//, '');
+  const enc = (v) => (typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) });
+  for (let i = 0; i < docs.length; i += 500) {
+    const writes = docs.slice(i, i + 500).map((d) => ({
+      update: { name: `${root}/${d.path}`, fields: Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, enc(v)])) },
+    }));
+    const res = await call(env, `${docsUrl(env)}:commit`, { method: 'POST', body: JSON.stringify({ writes }) });
+    if (!res.ok) throw new Error(`Writing documents failed: ${res.status}`);
+  }
+}
+
 // A query; `parent` is "" (the whole database) or a document path.
 export async function query(env, parent, structuredQuery) {
   const res = await call(env, `${docsUrl(env)}${parent ? `/${parent}` : ''}:runQuery`, {

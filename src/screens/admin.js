@@ -86,13 +86,14 @@ export async function mountAdmin(root) {
     <p class="meta">Accounts that signed in but haven't chosen a username yet aren't counted: they have no profile.</p>
     <h2 class="section-title">Send a notification to everyone</h2>
     <form class="card admin-news goal-form" novalidate>
-      <p class="meta">Goes to everyone who turned notifications on, in their language. Keep it short: phones cut long ones.</p>
+      <p class="meta">Shows on everyone's notifications page in the app, in their language, and on the phones of people who turned notifications on. Keep it short: phones cut long ones.</p>
       <label class="field"><span class="label">English</span>
         <textarea name="en" rows="2" maxlength="140" dir="ltr">New: profile banners. Add 5 goals to unlock one for the top of your page.</textarea></label>
       <label class="field"><span class="label">Arabic</span>
         <textarea name="ar" rows="2" maxlength="140" dir="rtl">جديد: صورة الغلاف. أضف ٥ أهداف لتفتح غلافًا لأعلى صفحتك.</textarea></label>
       <label class="field"><span class="label">Tapping it opens</span>
         <select name="open"><option value="banner">The banner choices</option><option value="home">Home</option></select></label>
+      <label class="admin-radio"><input type="checkbox" name="phone" checked> Also as a phone notification</label>
       <fieldset class="admin-who"><legend class="label">Send to</legend>
         <label class="admin-radio"><input type="radio" name="who" value="all" checked> Everyone</label>
         <label class="admin-radio"><input type="radio" name="who" value="some"> Choose people</label>
@@ -111,22 +112,19 @@ function wireNews(form, people) {
   const status = form.querySelector('.admin-news-status');
   const btn = form.querySelector('button[type=submit]');
   const pick = form.querySelector('.admin-pick');
-  // "Choose people": ask the server who has notifications on (only it can
-  // see that), then list them by name with a checkbox each.
+  // "Choose people": everyone with a username, a checkbox each. The server
+  // says who has phone notifications on (only it can see that): marked "phone".
   form.querySelectorAll('input[name=who]').forEach((r) => r.addEventListener('change', async () => {
     pick.hidden = form.who.value !== 'some';
     if (pick.hidden || pick.dataset.loaded) return;
     pick.innerHTML = '<p class="meta">Loading…</p>';
     try {
       const { uids } = await announce({ en: 'x', ar: 'x', open: 'home', send: false });
-      const list = people.filter((p) => uids.includes(p.uid));
-      const extra = uids.length - list.length; // notifications on, no username yet
-      pick.innerHTML = list.length ? `
+      const list = [...people].sort((a, b) => (uids.includes(b.uid) - uids.includes(a.uid)) || (a.name || '').localeCompare(b.name || ''));
+      pick.innerHTML = `
         <button type="button" class="link-btn admin-pick-all">Select all</button>
         ${list.map((p) => `<label class="admin-pick-row"><input type="checkbox" value="${escapeHtml(p.uid)}">
-          ${avatar(p, 'small')}<bdi>${escapeHtml(p.name || '?')}</bdi></label>`).join('')}
-        ${extra ? `<p class="meta">+ ${extra} without a username (only in Everyone).</p>` : ''}`
-        : '<p class="meta">Nobody has notifications on yet.</p>';
+          ${avatar(p, 'small')}<bdi>${escapeHtml(p.name || '?')}</bdi>${uids.includes(p.uid) ? ' <span class="meta">· phone</span>' : ''}</label>`).join('')}`;
       pick.dataset.loaded = '1';
       pick.querySelector('.admin-pick-all')?.addEventListener('click', () => {
         const boxes = [...pick.querySelectorAll('input')];
@@ -139,7 +137,7 @@ function wireNews(form, people) {
   }));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msg = { en: form.en.value.trim(), ar: form.ar.value.trim(), open: form.open.value };
+    const msg = { en: form.en.value.trim(), ar: form.ar.value.trim(), open: form.open.value, phone: form.phone.checked };
     if (!msg.en || !msg.ar) { status.textContent = 'Write both the English and the Arabic.'; return; }
     if (form.who.value === 'some') {
       msg.to = [...pick.querySelectorAll('input:checked')].map((b) => b.value);
@@ -150,16 +148,16 @@ function wireNews(form, people) {
     try {
       const { people, devices } = await announce({ ...msg, send: false });
       status.textContent = '';
-      if (!devices) { status.textContent = 'Nobody has notifications on yet.'; return; }
+      const phones = msg.phone ? devices : 0;
       const ok = await confirmDialog({
         title: `Send to ${people} ${people === 1 ? 'person' : 'people'}?`,
-        message: `${devices} ${devices === 1 ? 'device' : 'devices'}. English: “${msg.en}”`,
+        message: `In the app for all of them${phones ? `, and on ${phones} ${phones === 1 ? 'phone' : 'phones'}` : ', not on phones'}. English: “${msg.en}”`,
         confirmLabel: 'Send',
       });
       if (!ok) return;
       status.textContent = 'Sending…';
       const res = await announce({ ...msg, send: true });
-      status.textContent = `Sent to ${res.people} ${res.people === 1 ? 'person' : 'people'} (${res.devices} devices).`;
+      status.textContent = `Sent to ${res.people} ${res.people === 1 ? 'person' : 'people'}${res.devices ? ` (${res.devices} on phones)` : ''}.`;
     } catch (err) {
       console.error(err);
       status.textContent = "Couldn't send. Check your connection and try again.";

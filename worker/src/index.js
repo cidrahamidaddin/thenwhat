@@ -19,6 +19,12 @@
      8pm there (plus 0-50 minutes, so not everyone is sent to at once).
      A run only reads the devices whose slot it is.
 
+  3. POST /announce  { en, ar, open, send, to? }
+     Only the app's owner (ADMIN_UID): one message to everyone who turned
+     notifications on, in each person's language. Without send: true it
+     only counts who would get it (the admin page asks before sending).
+     to: a list of uids, to send only to those people.
+
   Devices: users/{uid}/pushSubs/{id}, saved by the app (src/lib/push.js).
 */
 import { sendPush } from './webpush.js';
@@ -145,6 +151,35 @@ export async function runReminders(env, when) {
   return sent;
 }
 
+// ---- 3. Announcements (the owner only) --------------------------------------
+const ADMIN_UID = 'G3HSL4eQ1zeY4RkIRsQrfqRcCwk2'; // same as src/screens/admin.js
+const OPENS = { home: '/#/home', banner: '/?banner#/profile' };
+async function announce(env, { en, ar, open, send, to }) {
+  const clean = (s) => (typeof s === 'string' ? s.trim().slice(0, 140) : '');
+  en = clean(en); ar = clean(ar);
+  if (!en || !ar || !OPENS[open]) return { error: 'bad' };
+  if (to !== undefined && (!Array.isArray(to) || !to.length || to.some((u) => typeof u !== 'string'))) return { error: 'bad' };
+  // Every device with either kind of notification on.
+  const subs = (await query(env, '', { from: [{ collectionId: 'pushSubs', allDescendants: true }] }))
+    .filter((s) => (s.social || s.reminders) && s.endpoint && s.p256dh && s.auth);
+  const people = new Map();
+  for (const s of subs) {
+    const uid = s.path.split('/')[1];
+    if (!people.has(uid)) people.set(uid, []);
+    people.get(uid).push(s);
+  }
+  if (to) for (const uid of [...people.keys()]) if (!to.includes(uid)) people.delete(uid);
+  const devices = [...people.values()].reduce((n, l) => n + l.length, 0);
+  if (!send) return { people: people.size, devices, uids: [...people.keys()] };
+  const users = people.size ? await getDocs(env, [...people.keys()].map((uid) => `users/${uid}`)) : [];
+  const tag = `news_${Date.now()}`;
+  await Promise.all([...people].map(([uid, list]) => {
+    const lang = users.find((u) => u.path === `users/${uid}`)?.lang;
+    return sendAll(env, list, { title: lang === 'ar' ? ar : en, link: OPENS[open], tag }, 'normal');
+  }));
+  return { people: people.size, devices, sent: true };
+}
+
 // ---- The web part --------------------------------------------------------
 function cors(req) {
   const origin = req.headers.get('Origin');
@@ -172,6 +207,19 @@ export default {
         return new Response(result, { status: result === 'bad' ? 400 : 200, headers });
       } catch (err) {
         console.error('notify', err.message);
+        return new Response('Error', { status: 500, headers });
+      }
+    }
+    if (url.pathname === '/announce' && req.method === 'POST') {
+      const from = await verifyIdToken(env, (req.headers.get('Authorization') || '').replace(/^Bearer /, ''));
+      if (from !== ADMIN_UID) return new Response('Not allowed', { status: 403, headers });
+      let body;
+      try { body = await req.json(); } catch { return new Response('Bad request', { status: 400, headers }); }
+      try {
+        const result = await announce(env, body || {});
+        return Response.json(result, { status: result.error ? 400 : 200, headers });
+      } catch (err) {
+        console.error('announce', err.message);
         return new Response('Error', { status: 500, headers });
       }
     }

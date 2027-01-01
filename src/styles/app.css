@@ -1547,3 +1547,13 @@ button.menu-row[hidden] { display: none; }
 .crop-zoom { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
 .crop-zoom input { flex: 1; accent-color: var(--accent); }
 .crop-zoom svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--text-soft); stroke-width: 1.8; stroke-linecap: round; }
+
+/* Admin: who gets the notification (screens/admin.js). */
+.admin-who { border: 0; padding: 0; margin: 0; display: flex; gap: 18px; flex-wrap: wrap; }
+.admin-who legend { margin-bottom: 4px; }
+.admin-radio { display: flex; align-items: center; gap: 8px; min-height: var(--tap); }
+.admin-pick { display: grid; gap: 2px; max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; }
+.admin-pick-row { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
+.admin-pick-all { justify-self: start; min-height: var(--tap); }
+.link-btn { background: none; border: 0; padding: 0 4px; color: var(--accent-ink, var(--accent)); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.admin-news input[type=radio], .admin-news input[type=checkbox] { accent-color: var(--accent); width: 20px; height: 20px; }

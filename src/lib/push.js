@@ -141,6 +141,19 @@ export async function refreshPush(uid) {
   }
 }
 
+// The admin page's "Send a notification to everyone" (the server checks it's
+// the owner). send: false only counts who would get it.
+export async function announce({ en, ar, open, send, to }) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(`${server()}/announce`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ en, ar, open, send, ...(to ? { to } : {}) }),
+  });
+  if (!res.ok) throw new Error(`announce ${res.status}`);
+  return res.json();
+}
+
 // Ask the server to send someone the notification we just saved for them.
 // If it fails, they still see it in the app.
 export async function notifyServer(to, type, goal) {

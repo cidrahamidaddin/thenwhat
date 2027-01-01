@@ -95,12 +95,21 @@ document.addEventListener('pointerdown', (e) => {
 //  ?test             show the jar view's day slider
 //  ?emulator         use the local Firebase emulators (this computer only)
 //  ?emulator&sample  ...and give a new test account the sample goals
+const BANNER_NEWS = 'thenwhat.bannerNewsSeen';
 const params = new URLSearchParams(location.search);
 // Tapping a cheer's phone notification opens /?cheer=<goal>#/goal/<goal>:
 // note it for the goal page (clapping rain), then tidy the address.
 if (params.has('cheer')) {
   markCheerOpen(params.get('cheer'));
   params.delete('cheer');
+  history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+}
+// The "New: banners" notification opens /?banner#/profile: open the banner
+// choices there (profile.js), and don't show the same news as a pop-up.
+if (params.has('banner')) {
+  sessionStorage.setItem(OPEN_BANNER, '1');
+  localStorage.setItem(BANNER_NEWS, '1');
+  params.delete('banner');
   history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
 }
 const testMode = params.has('test');
@@ -335,7 +344,6 @@ configureTour({
 // who already have a username (not over the tour, the new-year moment or
 // another pop-up). "See banners" opens Your public page with the banner
 // choices open (profile.js).
-const BANNER_NEWS = 'thenwhat.bannerNewsSeen';
 async function maybeBannerNews() {
   if (localStorage.getItem(BANNER_NEWS) || authState !== 'signedIn' || !hasData() || needsUsername()) return;
   if (currentRoute().base !== '/home' || tourRunning() || isBrandNew() || document.querySelector('.newyear, dialog[open]')) return;

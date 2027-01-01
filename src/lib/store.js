@@ -470,6 +470,7 @@ export async function deleteAllData() {
     batch.delete(doc(db, 'people', d.id, 'requests', uid));
   });
   batch.delete(doc(db, 'users', uid, 'letter', '2027'));
+  batch.delete(doc(db, 'people', uid, 'banner', 'img'));
   batch.delete(userDoc());
   // Your public page, and your username (so someone else can take it).
   batch.delete(doc(db, 'people', uid));

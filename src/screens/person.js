@@ -27,6 +27,8 @@ import { appHeader, pageHeading } from '../components/header.js';
 import { escapeHtml } from '../lib/html.js';
 import { isComplete } from '../lib/goals.js';
 import { t, num } from '../lib/i18n.js';
+import { bannerUnlocked, bannerInner, lockedBanner } from '../components/banner.js';
+import { bannerPhoto } from '../lib/people.js';
 
 // "<b>5</b> goals", the number standing out like a profile stat.
 const goalCountText = (n) => t('goalCount', `<b>${num(n)}</b>`, n);
@@ -39,6 +41,7 @@ export function renderPerson(uid) {
   <div class="screen person-screen" data-uid="${escapeHtml(uid)}">
     ${pageHeading(name ? `<bdi>${name}</bdi>` : t('loading'))}
     <section class="person-head">
+      <div class="person-banner" hidden></div>
       <button type="button" class="icon-btn more-btn" aria-label="${t('moreActions')}" hidden>${moreIcon}</button>
       ${avatar(person, 'big')}
       <h2 class="person-title"><bdi>${name}</bdi></h2>
@@ -145,6 +148,7 @@ export function mountPerson(root) {
   function drawHead() {
     head.querySelector('.avatar').outerHTML = avatar(person, 'big');
     head.querySelector('.person-title').innerHTML = `<bdi>${escapeHtml(person.name)}</bdi>`;
+    drawBanner();
     // "5 goals": every goal they have, even ones they don't show.
     const count = head.querySelector('.person-count');
     count.hidden = !Number.isInteger(person.goalCount);
@@ -153,6 +157,26 @@ export function mountPerson(root) {
     const barTitle = root.querySelector('.topbar-title');
     if (barTitle) { barTitle.innerHTML = `<bdi>${escapeHtml(person.name)}</bdi>`; barTitle.hidden = false; }
     root.querySelector('.page-heading').innerHTML = `<bdi>${escapeHtml(person.name)}</bdi>`;
+  }
+
+  // Their banner (banner.js), once they've unlocked it. On your own page
+  // before that: what you need to unlock it.
+  let bannerKey = '';
+  function drawBanner() {
+    const box = head.querySelector('.person-banner');
+    const on = bannerUnlocked(person) && person.banner;
+    const key = on ? person.banner : uid === me ? `locked${person.goalCount || 0}` : '';
+    if (key === bannerKey) return;
+    bannerKey = key;
+    head.classList.toggle('has-banner', !!key);
+    box.hidden = !key;
+    box.classList.toggle('is-locked', !on && !!key);
+    if (!key) { box.innerHTML = ''; return; }
+    if (!on) { box.innerHTML = `<a href="#/profile" class="banner-locked-link">${lockedBanner(person.goalCount)}</a>`; return; }
+    box.innerHTML = bannerInner(person.banner);
+    if (person.banner === 'custom') {
+      bannerPhoto(uid).then((photo) => { if (bannerKey === 'custom' && photo) box.innerHTML = bannerInner('custom', photo); }).catch(() => {});
+    }
   }
 
   function drawAction() {

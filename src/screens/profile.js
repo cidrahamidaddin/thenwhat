@@ -18,7 +18,8 @@
 */
 import { auth } from '../lib/firebase.js';
 import { getUid, getMe, getGoals, setGoalHidden, googlePhoto, googlePhotoOffered } from '../lib/store.js';
-import { savePerson, isTaken, shrinkPhoto, setPrivate } from '../lib/people.js';
+import { savePerson, isTaken, shrinkPhoto, setPrivate, setBanner, setBannerPhoto, shrinkBanner, bannerPhoto } from '../lib/people.js';
+import { PRESETS, presetSvg, bannerInner, bannerUnlocked, lockedBanner } from '../components/banner.js';
 import { problemWith, tidy, keyOf, MIN, MAX } from '../lib/username.js';
 import { avatar } from '../components/avatar.js';
 import { appHeader, pageHeading } from '../components/header.js';
@@ -87,6 +88,7 @@ function pageSettings(me) {
       <bdi>${escapeHtml(g.title)}</bdi>
     </label>`).join('');
   return `
+    ${bannerSection(me)}
     <section class="card page-settings">
       <label class="switch-row">
         <span class="switch-text">
@@ -128,7 +130,65 @@ async function sharePage(root) {
   } catch { window.prompt(t('copyThisLink'), url); }
 }
 
+// "Banner": locked until 5 goals, then a row of designs, your own photo,
+// or none. Tapping one saves it straight away.
+function bannerSection(me) {
+  if (!bannerUnlocked(me)) {
+    return `<h2 class="section-title">${t('bannerTitle')}</h2>
+      <section class="card banner-card">${lockedBanner(me.goalCount)}</section>`;
+  }
+  const opt = (id, inner, label) => `
+    <button type="button" class="banner-opt" data-banner="${id}" aria-pressed="${(me.banner || '') === id}" aria-label="${label}">${inner}</button>`;
+  return `<h2 class="section-title">${t('bannerTitle')}</h2>
+    <section class="card banner-card">
+      <p class="meta">${t('bannerHelp')}</p>
+      <div class="banner-preview">${bannerInner(me.banner)}</div>
+      <div class="banner-opts">
+        ${opt('', `<span>${t('bannerNone')}</span>`, t('bannerNone'))}
+        ${Object.keys(PRESETS).map((id) => opt(id, presetSvg(id), PRESETS[id].name)).join('')}
+        <label class="banner-opt banner-upload ${me.banner === 'custom' ? 'is-on' : ''}">
+          <input type="file" accept="image/*" class="visually-hidden banner-file">
+          <span>${t('bannerUpload')}</span>
+        </label>
+      </div>
+      <p class="meta banner-error" role="alert" hidden></p>
+    </section>`;
+}
+
+function mountBanner(root) {
+  const card = root.querySelector('.banner-card');
+  if (!card || !card.querySelector('.banner-opts')) return;
+  const preview = card.querySelector('.banner-preview');
+  const error = card.querySelector('.banner-error');
+  const mark = (id) => {
+    card.querySelectorAll('[data-banner]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.banner === id)));
+    card.querySelector('.banner-upload').classList.toggle('is-on', id === 'custom');
+  };
+  const fail = (key) => { error.textContent = t(key); error.hidden = false; };
+  if (getMe()?.banner === 'custom') bannerPhoto(getUid()).then((p) => { if (p) preview.innerHTML = bannerInner('custom', p); }).catch(() => {});
+  card.querySelectorAll('[data-banner]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = btn.dataset.banner;
+    const before = preview.innerHTML;
+    error.hidden = true;
+    preview.innerHTML = bannerInner(id); mark(id);
+    try { await setBanner(getUid(), id || null); }
+    catch (err) { console.error('Saving banner failed:', err); preview.innerHTML = before; mark(getMe()?.banner || ''); fail('bannerFailed'); }
+  }));
+  card.querySelector('.banner-file').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    error.hidden = true;
+    let photo;
+    try { photo = await shrinkBanner(file); } catch { fail('bannerPhotoError'); return; }
+    preview.innerHTML = bannerInner('custom', photo); mark('custom');
+    try { await setBannerPhoto(getUid(), photo); }
+    catch (err) { console.error('Saving banner photo failed:', err); fail('bannerFailed'); }
+  });
+}
+
 export function mountProfile(root, { leaveTo }) {
+  mountBanner(root);
   // onclick, not addEventListener: the top bar is reused between screens.
   const shareBtn = root.querySelector('.share-page');
   if (shareBtn) shareBtn.onclick = () => sharePage(root);

@@ -13,7 +13,7 @@
   Changing your username, in one batch (all of it, or none):
     create usernames/<new>, delete usernames/<old>, update people/{uid}.
 */
-import { doc, getDoc, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, deleteField, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { keyOf, tidy } from './username.js';
 
@@ -52,6 +52,7 @@ export async function savePerson(uid, current, { name, photo }) {
   if (photo) person.photo = photo;
   if (current?.private) person.private = true;
   if (Number.isInteger(current?.goalCount)) person.goalCount = current.goalCount;
+  if (current?.banner) person.banner = current.banner;
   batch.set(personDoc(uid), person);
   try {
     await batch.commit();
@@ -65,6 +66,47 @@ export async function savePerson(uid, current, { name, photo }) {
 }
 
 // Private account on or off. Only changes that one field.
+// Your banner: a design ('p1'..'p6'), or null for none (banner.js).
+export async function setBanner(uid, id) {
+  await setDoc(personDoc(uid), { banner: id || deleteField() }, { merge: true });
+  if (id !== 'custom') deleteDoc(doc(db, 'people', uid, 'banner', 'img')).catch(() => {});
+}
+
+// Your own photo as the banner: saved next to your profile, not in it.
+export async function setBannerPhoto(uid, photo) {
+  await setDoc(doc(db, 'people', uid, 'banner', 'img'), { data: photo });
+  await setDoc(personDoc(uid), { banner: 'custom' }, { merge: true });
+  bannerPhotos.set(uid, photo);
+}
+
+// Someone's banner photo, read once per visit.
+const bannerPhotos = new Map();
+export async function bannerPhoto(uid) {
+  if (!bannerPhotos.has(uid)) {
+    const snap = await getDoc(doc(db, 'people', uid, 'banner', 'img'));
+    bannerPhotos.set(uid, snap.exists() ? snap.data().data : null);
+  }
+  return bannerPhotos.get(uid);
+}
+
+// A photo cut to the banner's shape (3 : 1) and shrunk to a JPEG of at
+// most about 150 KB, as text, like the profile photo.
+export async function shrinkBanner(file) {
+  const img = await createImageBitmap(file);
+  const W = 1200, H = 400;
+  const scale = Math.max(W / img.width, H / img.height);
+  const sw = W / scale, sh = H / scale;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  canvas.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
+  img.close?.();
+  for (const q of [0.8, 0.7, 0.6, 0.5, 0.4]) {
+    const url = canvas.toDataURL('image/jpeg', q);
+    if (url.length <= 200000) return url;
+  }
+  return canvas.toDataURL('image/jpeg', 0.3);
+}
+
 export function setPrivate(uid, on) {
   return setDoc(personDoc(uid), { private: on }, { merge: true });
 }

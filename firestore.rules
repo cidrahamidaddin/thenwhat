@@ -131,7 +131,9 @@ service cloud.firestore {
     // What a public profile may hold. The photo is a small JPEG written as
     // text (the app shrinks it to about 15 KB; 100,000 characters at most).
     function validPerson(data) {
-      return data.keys().hasOnly(['name', 'nameKey', 'photo', 'joinedAt', 'private', 'goalCount'])
+      return data.keys().hasOnly(['name', 'nameKey', 'photo', 'joinedAt', 'private', 'goalCount', 'banner'])
+        // Banner: one of the designs, or 'custom' (a photo in banner/img).
+        && (!('banner' in data) || (data.banner is string && data.banner.matches('^(p[1-6]|custom)$')))
         && (!('private' in data) || data.private is bool)
         // How many goals you have, hidden ones too (only the number; store.js).
         && (!('goalCount' in data) || (data.goalCount is int && data.goalCount >= 0 && data.goalCount <= 1000))
@@ -151,8 +153,16 @@ service cloud.firestore {
       // Listing or searching people still needs an account.
       allow get: if true;
       allow list: if request.auth != null;
-      allow create, update: if signedInAs(uid) && validPerson(request.resource.data)
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.nameKey)).data.uid == uid;
+      // A banner can only be set or changed with at least 5 goals (it's
+      // unlocked then); one already set may stay if the goals go down.
+      allow create: if signedInAs(uid) && validPerson(request.resource.data)
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.nameKey)).data.uid == uid
+        && (!('banner' in request.resource.data) || request.resource.data.get('goalCount', 0) >= 5);
+      allow update: if signedInAs(uid) && validPerson(request.resource.data)
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.nameKey)).data.uid == uid
+        && (request.resource.data.get('banner', null) == resource.data.get('banner', null)
+            || !('banner' in request.resource.data)
+            || request.resource.data.get('goalCount', 0) >= 5);
       allow delete: if signedInAs(uid);
 
       // The goals on their page. A copy of their goals without "why", kept
@@ -177,6 +187,19 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/people/$(uid)/goals/$(goalId)).data.week.n == request.resource.data.n;
           allow delete: if request.auth != null && (request.auth.uid == uid || resource.data.from == request.auth.uid);
         }
+      }
+
+      // Their own banner photo (id 'img'), when people/{uid}.banner is
+      // 'custom'. Anyone can see it, like the profile photo; only the owner
+      // writes it, once they have 5 goals.
+      match /banner/{bid} {
+        allow get: if true;
+        allow create, update: if signedInAs(uid) && bid == 'img'
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 250000
+          && request.resource.data.data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+          && get(/databases/$(database)/documents/people/$(uid)).data.get('goalCount', 0) >= 5;
+        allow delete: if signedInAs(uid);
       }
 
       // Followers. You can follow a public account yourself. For a private

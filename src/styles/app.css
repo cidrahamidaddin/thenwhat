@@ -1491,9 +1491,14 @@ button.menu-row[hidden] { display: none; }
 /* The photo sits over the bottom of the banner, with a ring in the page's colour. */
 .person-head.has-banner .avatar.big { margin-top: -64px; box-shadow: 0 0 0 5px var(--bg); position: relative; }
 .person-head.has-banner .more-btn { top: 10px; inset-inline-end: 10px; }
-.person-banner.is-locked { aspect-ratio: auto; background: none; border: 2px dashed var(--border); }
-.person-head.has-banner:has(.is-locked) .avatar.big { margin-top: 0; }
-.banner-locked-link { display: block; color: inherit; }
+.person-banner.is-locked { background: var(--track); border: 2px dashed var(--border); }
+/* Locked, on your own page: the same strip behind your photo, with the
+   message along the top (the photo covers the middle of the bottom). */
+.banner-locked-link { display: block; height: 100%; color: inherit; }
+.person-banner .banner-locked { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 12px 14px; }
+.person-banner .banner-lock { width: 18px; height: 18px; flex: none; }
+.person-banner .banner-locked-text { font-size: 14px; }
+.person-banner .banner-progress { display: none; }
 .banner-locked { display: grid; justify-items: center; gap: 8px; padding: 18px 16px; text-align: center; }
 .banner-lock { width: 26px; height: 26px; fill: none; stroke: var(--text-soft); stroke-width: 1.8; stroke-linecap: round; }
 .banner-locked-text { font-weight: 600; color: var(--text); }

@@ -45,7 +45,10 @@ export function renderProfile({ setup = false } = {}) {
     ? `<button type="button" class="icon-btn topbar-action share-page" aria-label="${t('sharePage')}" title="${t('sharePage')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>` : '' })}
   <div class="screen profile-screen ${setup ? 'is-setup' : ''}">
     ${setup ? `<h1 class="setup-title">${title}</h1><p class="setup-intro">${t('setupIntro')}</p>` : pageHeading(title)}
-    <form class="card profile-form" novalidate>
+    <form class="card profile-form ${setup ? '' : 'has-banner'}" novalidate>
+      ${setup ? '' : `<div class="form-banner">${formBannerInner(me)}
+        <button type="button" class="banner-edit" aria-haspopup="dialog" aria-label="${t('editBanner')}">${pen}</button>
+      </div>`}
       <!-- The picture is the button: tap it to add a photo, or (if there is
            one) to choose between changing and removing it. -->
       <div class="photo-row">
@@ -88,7 +91,6 @@ function pageSettings(me) {
       <bdi>${escapeHtml(g.title)}</bdi>
     </label>`).join('');
   return `
-    ${bannerSection(me)}
     <section class="card page-settings">
       <label class="switch-row">
         <span class="switch-text">
@@ -130,17 +132,23 @@ async function sharePage(root) {
   } catch { window.prompt(t('copyThisLink'), url); }
 }
 
-// "Banner": locked until 5 goals, then a row of designs, your own photo,
-// or none. Tapping one saves it straight away.
-function bannerSection(me) {
+// The strip at the top of the card: your banner, or (locked) what you need.
+function formBannerInner(me) {
+  if (!bannerUnlocked(me)) return `<div class="form-banner-locked">${lockedBanner(me?.goalCount)}</div>`;
+  return `<div class="form-banner-pic">${bannerInner(me.banner)}</div>`;
+}
+
+// The banner pop-up (the pencil on the banner): locked until 5 goals, then
+// a row of designs, your own photo, or none. Tapping one saves it.
+function bannerChoices(me) {
   if (!bannerUnlocked(me)) {
-    return `<h2 class="section-title">${t('bannerTitle')}</h2>
-      <section class="card banner-card">${lockedBanner(me.goalCount)}</section>`;
+    return `<h2 id="banner-title">${t('bannerTitle')}</h2>
+      <section class="banner-card">${lockedBanner(me.goalCount)}</section>`;
   }
   const opt = (id, inner, label) => `
     <button type="button" class="banner-opt" data-banner="${id}" aria-pressed="${(me.banner || '') === id}" aria-label="${label}">${inner}</button>`;
-  return `<h2 class="section-title">${t('bannerTitle')}</h2>
-    <section class="card banner-card">
+  return `<h2 id="banner-title">${t('bannerTitle')}</h2>
+    <section class="banner-card">
       <p class="meta">${t('bannerHelp')}</p>
       <div class="banner-preview">${bannerInner(me.banner)}</div>
       <div class="banner-opts">
@@ -155,9 +163,40 @@ function bannerSection(me) {
     </section>`;
 }
 
+// Opened from the pencil on the banner, or straight away when you came
+// from the "New: banners" pop-up (main.js sets OPEN_BANNER).
+export const OPEN_BANNER = 'thenwhat.openBanner';
 function mountBanner(root) {
-  const card = root.querySelector('.banner-card');
-  if (!card || !card.querySelector('.banner-opts')) return;
+  const btn = root.querySelector('.banner-edit');
+  if (!btn) return;
+  btn.onclick = () => openBannerDialog(root);
+  if (sessionStorage.getItem(OPEN_BANNER)) { sessionStorage.removeItem(OPEN_BANNER); openBannerDialog(root); }
+}
+
+// Draw your banner again at the top of the card (after choosing).
+function refreshFormBanner(root, inner) {
+  const pic = root.querySelector('.form-banner-pic');
+  if (pic) pic.innerHTML = inner;
+}
+
+function openBannerDialog(root) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'modal banner-modal';
+  dialog.setAttribute('aria-labelledby', 'banner-title');
+  // Inside a wrapper with the padding, so a tap on the edge still counts as inside.
+  dialog.innerHTML = `<div class="banner-modal-body">${bannerChoices(getMe())}
+    <div class="modal-actions one"><button type="button" class="modal-btn is-primary banner-done">${t('bannerDone')}</button></div></div>`;
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.querySelector('.banner-done').addEventListener('click', () => dialog.close());
+  document.body.append(dialog);
+  dialog.showModal();
+  wireChoices(dialog, root);
+}
+
+function wireChoices(dialog, root) {
+  const card = dialog.querySelector('.banner-card');
+  if (!card.querySelector('.banner-opts')) return;
   const preview = card.querySelector('.banner-preview');
   const error = card.querySelector('.banner-error');
   const mark = (id) => {
@@ -170,9 +209,9 @@ function mountBanner(root) {
     const id = btn.dataset.banner;
     const before = preview.innerHTML;
     error.hidden = true;
-    preview.innerHTML = bannerInner(id); mark(id);
+    preview.innerHTML = bannerInner(id); mark(id); refreshFormBanner(root, bannerInner(id));
     try { await setBanner(getUid(), id || null); }
-    catch (err) { console.error('Saving banner failed:', err); preview.innerHTML = before; mark(getMe()?.banner || ''); fail('bannerFailed'); }
+    catch (err) { console.error('Saving banner failed:', err); preview.innerHTML = before; refreshFormBanner(root, before); mark(getMe()?.banner || ''); fail('bannerFailed'); }
   }));
   card.querySelector('.banner-file').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
@@ -181,7 +220,7 @@ function mountBanner(root) {
     error.hidden = true;
     let photo;
     try { photo = await shrinkBanner(file); } catch { fail('bannerPhotoError'); return; }
-    preview.innerHTML = bannerInner('custom', photo); mark('custom');
+    preview.innerHTML = bannerInner('custom', photo); mark('custom'); refreshFormBanner(root, bannerInner('custom', photo));
     try { await setBannerPhoto(getUid(), photo); }
     catch (err) { console.error('Saving banner photo failed:', err); fail('bannerFailed'); }
   });
@@ -189,6 +228,9 @@ function mountBanner(root) {
 
 export function mountProfile(root, { leaveTo }) {
   mountBanner(root);
+  if (getMe()?.banner === 'custom' && bannerUnlocked(getMe())) {
+    bannerPhoto(getUid()).then((p) => { if (p) refreshFormBanner(root, bannerInner('custom', p)); }).catch(() => {});
+  }
   // onclick, not addEventListener: the top bar is reused between screens.
   const shareBtn = root.querySelector('.share-page');
   if (shareBtn) shareBtn.onclick = () => sharePage(root);

@@ -26,12 +26,13 @@ import { YEAR, getToday, getNow } from './lib/dates.js';
 import { startSandClock, newYearDue, celebrate } from './components/newYear.js';
 import { usingEmulator } from './lib/firebase.js';
 import { getThemeChoice, setThemeChoice } from './lib/theme.js';
-import { t, getLang, setLang } from './lib/i18n.js';
+import { t, num, getLang, setLang } from './lib/i18n.js';
+import { confirmDialog } from './components/dialog.js';
 import { onUser, redirectError } from './lib/auth.js';
 import { refreshPush } from './lib/push.js';
 import { markCheerOpen } from './components/cheerRain.js';
 import {
-  startSync, stopSync, getGoals, getShownGoals, getMonthNotes, needsUsername, meIsKnown, hasData, getSavedLang, saveLang, getLoadError, isBrandNew,
+  startSync, stopSync, getGoals, getShownGoals, getMonthNotes, needsUsername, meIsKnown, hasData, getSavedLang, saveLang, getLoadError, isBrandNew, getMe,
 } from './lib/store.js';
 import { LANG_PICKED } from './screens/signin.js';
 import { signOut } from './lib/auth.js';
@@ -41,7 +42,8 @@ import { renderHome, mountHome } from './screens/home.js';
 import { renderJar, mountJar } from './screens/jar.js';
 import { renderEditor, mountEditor } from './screens/editor.js';
 import { renderGoalView, mountGoalView } from './screens/goalView.js';
-import { renderProfile, mountProfile } from './screens/profile.js';
+import { renderProfile, mountProfile, OPEN_BANNER } from './screens/profile.js';
+import { BANNER_GOALS } from './components/banner.js';
 import { renderAdmin, mountAdmin, isAdmin } from './screens/admin.js';
 import { renderSearch, mountSearch } from './screens/search.js';
 import { renderPerson, mountPerson } from './screens/person.js';
@@ -329,10 +331,32 @@ configureTour({
   redraw: () => render(),
 });
 
+// "New: profile banners", once per phone or computer, on Home, for people
+// who already have a username (not over the tour, the new-year moment or
+// another pop-up). "See banners" opens Your public page with the banner
+// choices open (profile.js).
+const BANNER_NEWS = 'thenwhat.bannerNewsSeen';
+async function maybeBannerNews() {
+  if (localStorage.getItem(BANNER_NEWS) || authState !== 'signedIn' || !hasData() || needsUsername()) return;
+  if (currentRoute().base !== '/home' || tourRunning() || isBrandNew() || document.querySelector('.newyear, dialog[open]')) return;
+  const me = getMe();
+  if (!me || !Number.isInteger(me.goalCount)) return; // wait until the count is in
+  localStorage.setItem(BANNER_NEWS, '1');
+  const left = Math.max(0, BANNER_GOALS - me.goalCount);
+  const go = await confirmDialog({
+    title: t('bannerNewsTitle'),
+    message: left ? t('bannerNewsLocked', num(left), left) : t('bannerNewsOpen'),
+    confirmLabel: t('bannerNewsGo'),
+    cancelLabel: t('notNow'),
+  });
+  if (go) { sessionStorage.setItem(OPEN_BANNER, '1'); location.hash = '#/profile'; }
+}
+
 function maybeStartTour() {
   // Not until we know about the username, and not over the username screen.
   if (authState === 'signedIn' && hasData() && !needsUsername() && currentRoute().base === '/home'
     && shouldAutoStart(isBrandNew())) startTour();
+  else setTimeout(maybeBannerNews, 1200); // after the screen has settled
 }
 let lastHtml = '';
 let lastBase = '';

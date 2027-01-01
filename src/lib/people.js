@@ -89,11 +89,11 @@ export async function bannerPhoto(uid) {
   return bannerPhotos.get(uid);
 }
 
-// A photo cut to the banner's shape (3 : 1) and shrunk to a JPEG of at
+// A photo cut to the banner's shape (2 : 1) and shrunk to a JPEG of at
 // most about 150 KB, as text, like the profile photo.
 export async function shrinkBanner(file) {
   const img = await createImageBitmap(file);
-  const W = 1200, H = 400;
+  const W = 1200, H = 600;
   const scale = Math.max(W / img.width, H / img.height);
   const sw = W / scale, sh = H / scale;
   const canvas = document.createElement('canvas');

@@ -19,27 +19,27 @@ function dots(seed, n, colors, rMin, rMax) {
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   let out = '';
   for (let i = 0; i < n; i++) {
-    out += `<circle cx="${(rnd() * 600).toFixed(0)}" cy="${(rnd() * 200).toFixed(0)}" r="${(rMin + rnd() * (rMax - rMin)).toFixed(1)}" fill="${colors[i % colors.length]}"/>`;
+    out += `<circle cx="${(rnd() * 600).toFixed(0)}" cy="${(rnd() * 300).toFixed(0)}" r="${(rMin + rnd() * (rMax - rMin)).toFixed(1)}" fill="${colors[i % colors.length]}"/>`;
   }
   return out;
 }
-const jar = (x, c) => `<g transform="translate(${x},34)"><rect x="14" y="0" width="32" height="12" rx="4" fill="${SALMON}"/>
+const jar = (x, c) => `<g transform="translate(${x},86)"><rect x="14" y="0" width="32" height="12" rx="4" fill="${SALMON}"/>
   <path d="M18,12 v6 c0,6 -14,8 -14,16 v72 q0,8 8,8 h36 q8,0 8,-8 v-72 c0,-8 -14,-10 -14,-16 v-6" fill="#fff" stroke="#CFC8B8" stroke-width="2"/>
   <circle cx="20" cy="98" r="7" fill="${c[0]}"/><circle cx="36" cy="98" r="7" fill="${c[1]}"/><circle cx="28" cy="85" r="7" fill="${c[2]}"/></g>`;
 
 export const PRESETS = {
-  p1: { name: 'Marbles', svg: `<rect width="600" height="200" fill="${TEAL}"/>${dots(11, 46, [SALMON, BUTTER, '#fff', '#8CC4C3'], 5, 16)}` },
+  p1: { name: 'Marbles', svg: `<rect width="600" height="300" fill="${TEAL}"/>${dots(11, 60, [SALMON, BUTTER, '#fff', '#8CC4C3'], 5, 16)}` },
   p2: { name: 'Sunrise', svg: `<defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SALMON}"/><stop offset="1" stop-color="${BUTTER}"/></linearGradient></defs>
-    <rect width="600" height="200" fill="url(#g2)"/><circle cx="470" cy="150" r="70" fill="#fff" opacity=".35"/><circle cx="470" cy="150" r="42" fill="#fff" opacity=".45"/>` },
-  p3: { name: 'Waves', svg: `<rect width="600" height="200" fill="${BUTTER}"/>
-    <path d="M0,120 C100,80 200,160 300,120 S500,80 600,120 V200 H0Z" fill="${SALMON}"/>
-    <path d="M0,150 C100,115 200,185 300,150 S500,115 600,150 V200 H0Z" fill="${TEAL}"/>` },
-  p4: { name: 'Night', svg: `<rect width="600" height="200" fill="${INK}"/>${dots(5, 70, [BUTTER, '#fff', SALMON, TEAL], 1.2, 4.5)}<circle cx="520" cy="52" r="24" fill="${BUTTER}"/><circle cx="531" cy="45" r="21" fill="${INK}"/>` },
-  p5: { name: 'Stripes', svg: `<rect width="600" height="200" fill="${CREAM}"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `<path d="M${i * 70 - 200},200 L${i * 70},0 h35 L${i * 70 - 165},200Z" fill="${[TEAL, SALMON, BUTTER][i % 3]}"/>`).join('')}` },
-  p6: { name: 'Jars', svg: `<rect width="600" height="200" fill="${CREAM}"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => jar(12 + i * 75, [[TEAL, SALMON, BUTTER], [SALMON, BUTTER, TEAL], [BUTTER, TEAL, SALMON]][i % 3])).join('')}` },
+    <rect width="600" height="300" fill="url(#g2)"/><circle cx="470" cy="210" r="90" fill="#fff" opacity=".35"/><circle cx="470" cy="210" r="55" fill="#fff" opacity=".45"/>` },
+  p3: { name: 'Waves', svg: `<rect width="600" height="300" fill="${BUTTER}"/>
+    <path d="M0,170 C100,120 200,220 300,170 S500,120 600,170 V300 H0Z" fill="${SALMON}"/>
+    <path d="M0,215 C100,170 200,260 300,215 S500,170 600,215 V300 H0Z" fill="${TEAL}"/>` },
+  p4: { name: 'Night', svg: `<rect width="600" height="300" fill="${INK}"/>${dots(5, 95, [BUTTER, '#fff', SALMON, TEAL], 1.2, 4.5)}<circle cx="520" cy="52" r="24" fill="${BUTTER}"/><circle cx="531" cy="45" r="21" fill="${INK}"/>` },
+  p5: { name: 'Stripes', svg: `<rect width="600" height="300" fill="${CREAM}"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => `<path d="M${i * 70 - 300},300 L${i * 70},0 h35 L${i * 70 - 265},300Z" fill="${[TEAL, SALMON, BUTTER][i % 3]}"/>`).join('')}` },
+  p6: { name: 'Jars', svg: `<rect width="600" height="300" fill="${CREAM}"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => jar(12 + i * 75, [[TEAL, SALMON, BUTTER], [SALMON, BUTTER, TEAL], [BUTTER, TEAL, SALMON]][i % 3])).join('')}` },
 };
 
-export const presetSvg = (id) => `<svg viewBox="0 0 600 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PRESETS[id]?.svg || ''}</svg>`;
+export const presetSvg = (id) => `<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PRESETS[id]?.svg || ''}</svg>`;
 
 // What goes in the banner strip: a design, a photo (data URL), or nothing.
 export function bannerInner(id, photo) {

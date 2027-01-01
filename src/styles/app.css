@@ -1485,11 +1485,11 @@ button.menu-row[hidden] { display: none; }
 .person-count[hidden] { display: none; }
 
 /* ---------- Banners (components/banner.js) ----------------------------------- */
-.person-banner { grid-column: 1 / -1; justify-self: stretch; aspect-ratio: 3 / 1; border-radius: 18px; overflow: hidden; background: var(--track); }
+.person-banner { grid-column: 1 / -1; justify-self: stretch; aspect-ratio: 2 / 1; border-radius: 18px; overflow: hidden; background: var(--track); }
 .person-banner[hidden] { display: none; }
 .person-banner > svg, .person-banner > img, .banner-preview svg, .banner-preview img, .banner-opt svg { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The photo sits over the bottom of the banner, with a ring in the page's colour. */
-.person-head.has-banner .avatar.big { margin-top: -64px; box-shadow: 0 0 0 5px var(--bg); position: relative; }
+.person-head.has-banner .avatar.big { margin-top: -122px; box-shadow: 0 0 0 5px var(--bg); position: relative; }
 .person-head.has-banner .more-btn { top: 10px; inset-inline-end: 10px; }
 .person-banner.is-locked { background: var(--track); border: 2px dashed var(--border); }
 /* Locked, on your own page: the same strip behind your photo, with the
@@ -1505,7 +1505,7 @@ button.menu-row[hidden] { display: none; }
 .banner-progress { width: min(220px, 80%); height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .banner-progress span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
 .banner-card { display: grid; gap: 12px; }
-.banner-preview { aspect-ratio: 3 / 1; border-radius: 14px; overflow: hidden; background: var(--track); }
+.banner-preview { aspect-ratio: 2 / 1; border-radius: 14px; overflow: hidden; background: var(--track); }
 .banner-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .banner-opt { position: relative; aspect-ratio: 3 / 2; min-height: 44px; padding: 0; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg); color: var(--text-soft); font: 600 13px var(--font-body); display: grid; place-items: center; cursor: pointer; }
 .banner-opt[aria-pressed="true"], .banner-upload.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }

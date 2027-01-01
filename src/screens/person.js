@@ -28,7 +28,7 @@ import { escapeHtml } from '../lib/html.js';
 import { isComplete } from '../lib/goals.js';
 import { t, num } from '../lib/i18n.js';
 import { bannerUnlocked, bannerInner, lockedBanner } from '../components/banner.js';
-import { bannerPhoto } from '../lib/people.js';
+import { bannerPhoto, knownBannerPhoto } from '../lib/people.js';
 
 // "<b>5</b> goals", the number standing out like a profile stat.
 const goalCountText = (n) => t('goalCount', `<b>${num(n)}</b>`, n);
@@ -139,6 +139,8 @@ export function mountPerson(root) {
   const body = screen.querySelector('.person-body');
   let person = null;
   let relation = 'none';
+  // Their banner photo, fetched alongside their profile rather than after it.
+  if (knownPerson(uid)?.banner === 'custom') bannerPhoto(uid).catch(() => {});
 
   const fail = (key) => {
     body.innerHTML = `<p class="meta person-empty">${t(key)}</p>`;
@@ -173,9 +175,9 @@ export function mountPerson(root) {
     box.classList.toggle('is-locked', !on && !!key);
     if (!key) { box.innerHTML = ''; return; }
     if (!on) { box.innerHTML = `<a href="#/profile" class="banner-locked-link">${lockedBanner(person.goalCount)}</a>`; return; }
-    box.innerHTML = bannerInner(person.banner);
+    box.innerHTML = bannerInner(person.banner, person.banner === 'custom' ? knownBannerPhoto(uid) : null);
     if (person.banner === 'custom') {
-      bannerPhoto(uid).then((photo) => { if (bannerKey === 'custom' && photo) box.innerHTML = bannerInner('custom', photo); }).catch(() => {});
+      bannerPhoto(uid, (photo) => { if (bannerKey === 'custom') box.innerHTML = bannerInner('custom', photo); }).catch(() => {});
     }
   }
 

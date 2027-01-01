@@ -23,7 +23,7 @@ import {
   query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, auth, usingEmulator } from './firebase.js';
-import { shrinkPhoto } from './people.js';
+import { shrinkPhoto, bannerPhoto } from './people.js';
 import { letterDb } from './letterdb.js';
 import { SAMPLE_GOALS, CATEGORIES } from './goals.js';
 
@@ -151,6 +151,7 @@ export function startSync(userId, changed) {
     // copy on a new phone doesn't mean you have no username).
     if (me || !snap.metadata.fromCache) meKnown = true;
     if (me && !snap.metadata.fromCache) syncGoalCount();
+    if (me?.banner === 'custom') bannerPhoto(uid).catch(() => {}); // ready before you open your page
     tryGooglePhoto();
     onChange();
   }, report));

@@ -18,7 +18,7 @@
 */
 import { auth } from '../lib/firebase.js';
 import { getUid, getMe, getGoals, setGoalHidden, googlePhoto, googlePhotoOffered } from '../lib/store.js';
-import { savePerson, isTaken, shrinkPhoto, setPrivate, setBanner, setBannerPhoto, shrinkBanner, bannerPhoto } from '../lib/people.js';
+import { savePerson, isTaken, shrinkPhoto, setPrivate, setBanner, setBannerPhoto, shrinkBanner, bannerPhoto, knownBannerPhoto } from '../lib/people.js';
 import { PRESETS, presetSvg, bannerInner, bannerUnlocked, lockedBanner } from '../components/banner.js';
 import { problemWith, tidy, keyOf, MIN, MAX } from '../lib/username.js';
 import { avatar } from '../components/avatar.js';
@@ -132,10 +132,17 @@ async function sharePage(root) {
   } catch { window.prompt(t('copyThisLink'), url); }
 }
 
+// The "your photo" choice: a picture icon, or your photo once you have one.
+const photoIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg><svg class="banner-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v10M7 12h10"/></svg>`;
+function showUploadThumb(card, photo) {
+  const face = card.querySelector('.banner-upload-face');
+  if (face && photo) face.innerHTML = `<img src="${photo}" alt="">`;
+}
+
 // The strip at the top of the card: your banner, or (locked) what you need.
 function formBannerInner(me) {
   if (!bannerUnlocked(me)) return `<div class="form-banner-locked">${lockedBanner(me?.goalCount)}</div>`;
-  return `<div class="form-banner-pic">${bannerInner(me.banner)}</div>`;
+  return `<div class="form-banner-pic">${bannerInner(me.banner, me.banner === 'custom' ? knownBannerPhoto(getUid()) : null)}</div>`;
 }
 
 // The banner pop-up (the pencil on the banner): locked until 5 goals, then
@@ -150,13 +157,13 @@ function bannerChoices(me) {
   return `<h2 id="banner-title">${t('bannerTitle')}</h2>
     <section class="banner-card">
       <p class="meta">${t('bannerHelp')}</p>
-      <div class="banner-preview">${bannerInner(me.banner)}</div>
+      <div class="banner-preview">${bannerInner(me.banner, me.banner === 'custom' ? knownBannerPhoto(getUid()) : null)}</div>
       <div class="banner-opts">
         ${opt('', `<span>${t('bannerNone')}</span>`, t('bannerNone'))}
         ${Object.keys(PRESETS).map((id) => opt(id, presetSvg(id), PRESETS[id].name)).join('')}
-        <label class="banner-opt banner-upload ${me.banner === 'custom' ? 'is-on' : ''}">
+        <label class="banner-opt banner-upload ${me.banner === 'custom' ? 'is-on' : ''}" aria-label="${t('bannerUpload')}" title="${t('bannerUpload')}">
           <input type="file" accept="image/*" class="visually-hidden banner-file">
-          <span>${t('bannerUpload')}</span>
+          <span class="banner-upload-face">${photoIcon}</span>
         </label>
       </div>
       <p class="meta banner-error" role="alert" hidden></p>
@@ -204,7 +211,7 @@ function wireChoices(dialog, root) {
     card.querySelector('.banner-upload').classList.toggle('is-on', id === 'custom');
   };
   const fail = (key) => { error.textContent = t(key); error.hidden = false; };
-  if (getMe()?.banner === 'custom') bannerPhoto(getUid()).then((p) => { if (p) preview.innerHTML = bannerInner('custom', p); }).catch(() => {});
+  if (getMe()?.banner === 'custom') bannerPhoto(getUid(), (p) => { preview.innerHTML = bannerInner('custom', p); showUploadThumb(card, p); }).catch(() => {});
   card.querySelectorAll('[data-banner]').forEach((btn) => btn.addEventListener('click', async () => {
     const id = btn.dataset.banner;
     const before = preview.innerHTML;
@@ -220,7 +227,7 @@ function wireChoices(dialog, root) {
     error.hidden = true;
     let photo;
     try { photo = await shrinkBanner(file); } catch { fail('bannerPhotoError'); return; }
-    preview.innerHTML = bannerInner('custom', photo); mark('custom'); refreshFormBanner(root, bannerInner('custom', photo));
+    preview.innerHTML = bannerInner('custom', photo); mark('custom'); refreshFormBanner(root, bannerInner('custom', photo)); showUploadThumb(card, photo);
     try { await setBannerPhoto(getUid(), photo); }
     catch (err) { console.error('Saving banner photo failed:', err); fail('bannerFailed'); }
   });
@@ -229,7 +236,7 @@ function wireChoices(dialog, root) {
 export function mountProfile(root, { leaveTo }) {
   mountBanner(root);
   if (getMe()?.banner === 'custom' && bannerUnlocked(getMe())) {
-    bannerPhoto(getUid()).then((p) => { if (p) refreshFormBanner(root, bannerInner('custom', p)); }).catch(() => {});
+    bannerPhoto(getUid(), (p) => refreshFormBanner(root, bannerInner('custom', p))).catch(() => {});
   }
   // onclick, not addEventListener: the top bar is reused between screens.
   const shareBtn = root.querySelector('.share-page');

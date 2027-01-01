@@ -13,7 +13,7 @@
   Changing your username, in one batch (all of it, or none):
     create usernames/<new>, delete usernames/<old>, update people/{uid}.
 */
-import { doc, getDoc, setDoc, deleteDoc, deleteField, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, getDocFromCache, setDoc, deleteDoc, deleteField, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { keyOf, tidy } from './username.js';
 
@@ -79,30 +79,46 @@ export async function setBannerPhoto(uid, photo) {
   bannerPhotos.set(uid, photo);
 }
 
-// Someone's banner photo, read once per visit.
+// Someone's banner photo. Fast when we've seen it before: first from this
+// visit's memory, else from the copy the database keeps on this phone
+// (offline persistence), and only then from the server. draw(photo) may be
+// called twice: with the saved copy straight away, then with the server's
+// if it changed. Returns a promise for the newest one.
 const bannerPhotos = new Map();
-export async function bannerPhoto(uid) {
-  if (!bannerPhotos.has(uid)) {
-    const snap = await getDoc(doc(db, 'people', uid, 'banner', 'img'));
-    bannerPhotos.set(uid, snap.exists() ? snap.data().data : null);
+const fetching = new Map();
+export const knownBannerPhoto = (uid) => bannerPhotos.get(uid) || null;
+export async function bannerPhoto(uid, draw = () => {}) {
+  const ref = doc(db, 'people', uid, 'banner', 'img');
+  let shown = bannerPhotos.get(uid) || null;
+  if (!shown) shown = await getDocFromCache(ref).then((s) => (s.exists() ? s.data().data : null), () => null);
+  if (shown) { bannerPhotos.set(uid, shown); draw(shown); }
+  // Once per visit, ask the server too (someone may have changed theirs).
+  if (!fetching.has(uid)) {
+    fetching.set(uid, getDoc(ref).then((s) => {
+      const fresh = s.exists() ? s.data().data : null;
+      if (fresh) bannerPhotos.set(uid, fresh);
+      return fresh;
+    }));
   }
-  return bannerPhotos.get(uid);
+  const fresh = await fetching.get(uid);
+  if (fresh && fresh !== shown) draw(fresh);
+  return fresh || shown;
 }
 
 // A photo cut to the banner's shape (2 : 1) and shrunk to a JPEG of at
 // most about 150 KB, as text, like the profile photo.
 export async function shrinkBanner(file) {
   const img = await createImageBitmap(file);
-  const W = 1200, H = 600;
+  const W = 960, H = 480; // sharp enough on a phone, and quick to load
   const scale = Math.max(W / img.width, H / img.height);
   const sw = W / scale, sh = H / scale;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   canvas.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
   img.close?.();
-  for (const q of [0.8, 0.7, 0.6, 0.5, 0.4]) {
+  for (const q of [0.78, 0.7, 0.6, 0.5, 0.4]) {
     const url = canvas.toDataURL('image/jpeg', q);
-    if (url.length <= 200000) return url;
+    if (url.length <= 110000) return url; // about 80 KB
   }
   return canvas.toDataURL('image/jpeg', 0.3);
 }

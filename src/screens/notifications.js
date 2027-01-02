@@ -71,11 +71,16 @@ function requestRow({ id }) {
 // the picture, the text as sent, and where tapping goes.
 const JAR = '<span class="avatar small note-app" aria-hidden="true"><img src="/icon-192.png" alt=""></span>';
 function newsRow(n) {
-  let hash = '#/home', banner = false;
-  try { const u = new URL(n.link, location.origin); hash = u.hash || '#/home'; banner = u.searchParams.has('banner'); } catch { /* home */ }
+  let href = '#/home', banner = false, outside = false;
+  try {
+    const u = new URL(n.link, location.origin);
+    outside = u.origin !== location.origin;
+    href = outside ? (u.protocol === 'https:' ? u.href : '#/home') : (u.hash || '#/home');
+    banner = !outside && u.searchParams.has('banner');
+  } catch { /* home */ }
   return `
   <li>
-    <a class="note-row ${n.read ? '' : 'is-new'}" href="${escapeHtml(hash)}"${banner ? ' data-banner="1"' : ''}>
+    <a class="note-row ${n.read ? '' : 'is-new'}" href="${escapeHtml(href)}"${banner ? ' data-banner="1"' : ''}${outside ? ' target="_blank" rel="noopener"' : ''}>
       ${JAR}
       <span class="note-text"><span dir="auto">${escapeHtml(n.text || '')}</span><span class="meta">${dateFull(new Date(n.at))}</span></span>
     </a>

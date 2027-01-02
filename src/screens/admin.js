@@ -84,15 +84,20 @@ export async function mountAdmin(root) {
         </a>`).join('')}
     </div>
     <p class="meta">Accounts that signed in but haven't chosen a username yet aren't counted: they have no profile.</p>
+    <h2 class="section-title">Reports</h2>
+    <div class="admin-reports"><p class="meta">Loading…</p></div>
     <h2 class="section-title">Send a notification to everyone</h2>
     <form class="card admin-news goal-form" novalidate>
       <p class="meta">Shows on everyone's notifications page in the app, in their language, and on the phones of people who turned notifications on. Keep it short: phones cut long ones.</p>
       <label class="field"><span class="label">English</span>
-        <textarea name="en" rows="2" maxlength="140" dir="ltr">New: profile banners. Add 5 goals to unlock one for the top of your page.</textarea></label>
+        <textarea name="en" rows="2" maxlength="140" dir="ltr" placeholder="What's new?"></textarea></label>
       <label class="field"><span class="label">Arabic</span>
-        <textarea name="ar" rows="2" maxlength="140" dir="rtl">جديد: صورة الغلاف. أضف ٥ أهداف لتفتح غلافًا لأعلى صفحتك.</textarea></label>
+        <textarea name="ar" rows="2" maxlength="140" dir="rtl" placeholder="إيش الجديد؟"></textarea></label>
       <label class="field"><span class="label">Tapping it opens</span>
-        <select name="open"><option value="banner">The banner choices</option><option value="home">Home</option></select></label>
+        <select name="open"><option value="home">Home</option><option value="banner">The banner choices</option><option value="link">A link…</option></select></label>
+      <label class="field admin-link" hidden><span class="label">Link</span>
+        <input name="link" type="url" inputmode="url" dir="ltr" autocomplete="off" placeholder="https://thenwhat.web.app/#/…"></label>
+      <p class="meta admin-link" hidden>A link to a page of the app (copy it from the address bar) opens in the app. Any other link opens in the browser.</p>
       <label class="admin-radio"><input type="checkbox" name="phone" checked> Also as a phone notification</label>
       <fieldset class="admin-who"><legend class="label">Send to</legend>
         <label class="admin-radio"><input type="radio" name="who" value="all" checked> Everyone</label>
@@ -104,6 +109,30 @@ export async function mountAdmin(root) {
     </form>`;
   wireChart(box.querySelector('.admin-chart'), days);
   wireNews(box.querySelector('.admin-news'), people);
+  showReports(box.querySelector('.admin-reports'), people);
+}
+
+// Reports (reports/{from}_{target}), newest first: who reported whom, the
+// reason they picked and what they wrote. Tap the name to open their page.
+const REASONS = { spam: 'Spam', harassment: 'Harassment', inappropriate: 'Inappropriate', hate: 'Hate', other: 'Other' };
+async function showReports(box, people) {
+  let reports;
+  try {
+    reports = (await getDocs(collection(db, 'reports'))).docs.map((d) => d.data());
+  } catch {
+    box.innerHTML = "<p class=\"meta\">Couldn't load the reports.</p>";
+    return;
+  }
+  reports.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const who = (uid) => {
+    const p = people.find((x) => x.uid === uid);
+    return p ? `<a href="#/u/${encodeURIComponent(uid)}"><bdi>${escapeHtml(p.name || '?')}</bdi></a>` : '<span class="meta">a deleted account</span>';
+  };
+  box.innerHTML = reports.length ? `<ul class="card admin-report-list">${reports.map((r) => `
+    <li class="admin-report">
+      <p>${who(r.from)} reported ${who(r.target)} <span class="meta">· ${escapeHtml(REASONS[r.reason] || r.reason || '')} · ${when(new Date(r.at))}</span></p>
+      <p class="admin-report-text" dir="auto">${escapeHtml(r.details || '')}</p>
+    </li>`).join('')}</ul>` : '<p class="meta">No reports.</p>';
 }
 
 // Count first, ask, then send. The button stays off while it works, so one
@@ -112,6 +141,7 @@ function wireNews(form, people) {
   const status = form.querySelector('.admin-news-status');
   const btn = form.querySelector('button[type=submit]');
   const pick = form.querySelector('.admin-pick');
+  form.open.addEventListener('change', () => form.querySelectorAll('.admin-link').forEach((el) => { el.hidden = form.open.value !== 'link'; }));
   // "Choose people": everyone with a username, a checkbox each. The server
   // says who has phone notifications on (only it can see that): marked "phone".
   form.querySelectorAll('input[name=who]').forEach((r) => r.addEventListener('change', async () => {
@@ -137,7 +167,9 @@ function wireNews(form, people) {
   }));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msg = { en: form.en.value.trim(), ar: form.ar.value.trim(), open: form.open.value, phone: form.phone.checked };
+    const link = form.link.value.trim();
+    const msg = { en: form.en.value.trim(), ar: form.ar.value.trim(), open: form.open.value === 'link' ? link : form.open.value, phone: form.phone.checked };
+    if (form.open.value === 'link' && !/^https:\/\/\S+$/.test(link)) { status.textContent = 'Paste a full link, starting with https://'; return; }
     if (!msg.en || !msg.ar) { status.textContent = 'Write both the English and the Arabic.'; return; }
     if (form.who.value === 'some') {
       msg.to = [...pick.querySelectorAll('input:checked')].map((b) => b.value);

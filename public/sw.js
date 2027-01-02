@@ -107,7 +107,8 @@ self.addEventListener('notificationclick', (event) => {
     // Already open: bring it forward and tell the page where to go (it
     // handles the link itself; iPhones can't move an open app to a new
     // address from here).
-    if (tab) { await tab.focus(); tab.postMessage({ type: 'open', link: url }); return; }
+    const ours = new URL(url).origin === self.location.origin; // an outside link opens in the browser
+    if (tab && ours) { await tab.focus(); tab.postMessage({ type: 'open', link: url }); return; }
     return self.clients.openWindow(url);
   })());
 });

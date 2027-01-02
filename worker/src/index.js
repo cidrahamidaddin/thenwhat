@@ -157,10 +157,22 @@ export async function runReminders(env, when) {
 // notifications on, on their phone too.
 const ADMIN_UID = 'G3HSL4eQ1zeY4RkIRsQrfqRcCwk2'; // same as src/screens/admin.js
 const OPENS = { home: '/#/home', banner: '/?banner#/profile' };
+const OWN = ['thenwhat.web.app', 'thenwhat.firebaseapp.com', 'thenwhat-4305e.web.app', 'thenwhat-4305e.firebaseapp.com'];
+// open: 'home', 'banner', or a link (https://...). A link to the app itself
+// is kept as just its page (/#/...), so it opens inside the app.
+function whereTo(open) {
+  if (OPENS[open]) return OPENS[open];
+  if (typeof open !== 'string' || open.length > 300) return null;
+  let u;
+  try { u = new URL(open); } catch { return null; }
+  if (u.protocol !== 'https:') return null;
+  return OWN.includes(u.hostname) ? (u.pathname + u.search + u.hash) || '/' : u.href;
+}
 async function announce(env, { en, ar, open, send, to, phone = true }) {
   const clean = (s) => (typeof s === 'string' ? s.trim().slice(0, 140) : '');
   en = clean(en); ar = clean(ar);
-  if (!en || !ar || !OPENS[open]) return { error: 'bad' };
+  const link = whereTo(open);
+  if (!en || !ar || !link) return { error: 'bad' };
   if (to !== undefined && (!Array.isArray(to) || !to.length || to.some((u) => typeof u !== 'string' || !u || u.includes('/')))) return { error: 'bad' };
   // Who: every account (users/{uid}), or the chosen ones.
   // (people/{uid} too: someone with a profile may have no users/{uid} yet.)
@@ -188,11 +200,11 @@ async function announce(env, { en, ar, open, send, to, phone = true }) {
   const text = (u) => (u.lang === 'ar' ? ar : en);
   await createDocs(env, users.map((u) => ({
     path: `users/${u.id}/notifications/${id}`,
-    fields: { type: 'news', text: text(u), link: OPENS[open], at: new Date().toISOString(), read: false },
+    fields: { type: 'news', text: text(u), link, at: new Date().toISOString(), read: false },
   })));
   if (phone) {
     await Promise.all(users.filter((u) => devicesOf.has(u.id))
-      .map((u) => sendAll(env, devicesOf.get(u.id), { title: text(u), link: OPENS[open], tag: id }, 'normal')));
+      .map((u) => sendAll(env, devicesOf.get(u.id), { title: text(u), link, tag: id }, 'normal')));
   }
   return { people: users.length, devices: phone ? devices : 0, sent: true };
 }

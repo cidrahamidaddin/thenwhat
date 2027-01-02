@@ -268,6 +268,8 @@ service cloud.firestore {
         && request.resource.data.details.size() >= 5 && request.resource.data.details.size() <= 500
         && request.resource.data.at is string && request.resource.data.at.size() <= 40
         && exists(person(request.resource.data.target));
+      // Only the app's owner reads them (the admin page, src/screens/admin.js).
+      allow list, get: if request.auth != null && request.auth.uid == 'G3HSL4eQ1zeY4RkIRsQrfqRcCwk2';
     }
 
     // a blocked b.
